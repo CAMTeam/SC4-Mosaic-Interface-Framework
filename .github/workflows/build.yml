@@ -1,6 +1,6 @@
 name: Build
 
-# Builds every .dat package from its sources on every push to staging or master and every pull request into them.
+# Builds SC4Mosaic.dll and every .dat package from the sources on every push to staging or master and every pull request into them.
 
 on:
   push:
@@ -42,3 +42,29 @@ jobs:
           name: ${{ github.event.repository.name }}-${{ github.sha }}
           path: build/
           if-no-files-found: ignore
+
+  build-dll:
+    if: ${{ github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/staging' }}
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Build SC4Mosaic.dll
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S . -B build/dll -A Win32
+          cmake --build build/dll --config Release --target SC4Mosaic --parallel
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item build/dll/Release/SC4Mosaic.dll, SC4Mosaic.ini package
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SC4Mosaic-dll-${{ github.sha }}
+          path: package/
+          if-no-files-found: error

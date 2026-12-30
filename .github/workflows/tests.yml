@@ -40,3 +40,33 @@ jobs:
 
       - name: Test check_pr.py
         run: python3 .github/scripts/test_check_pr.py
+
+  population-panel:
+    # The population panel without the game: the numbers it shows, and a picture of it to look at.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Test the model
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/population_model_test.cpp src/population/PopulationModel.cpp -o model_test
+          ./model_test
+
+      - name: Draw the panel
+        run: |
+          imgui=vendor/sc4-render-services/vendor/imgui
+          g++ -std=c++20 -O1 -Isrc -I$imgui tests/preview.cpp src/population/PopulationModel.cpp \
+            src/population/PopulationPanel.cpp $imgui/imgui.cpp $imgui/imgui_draw.cpp $imgui/imgui_tables.cpp \
+            $imgui/imgui_widgets.cpp -o preview
+          ./preview "$(fc-match -f '%{file}' 'DejaVu Sans')" 1.5 population-panel.ppm
+
+      - name: Upload the picture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: population-panel-preview
+          path: population-panel.ppm
+          if-no-files-found: error

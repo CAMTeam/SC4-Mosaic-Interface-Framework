@@ -53,6 +53,10 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: |
           version=$(tr -d '[:space:]' < VERSION)
+          if ! grep -q "MOSAIC_VERSION_STR *\"$version\"" src/version.h; then
+            echo "::error::src/version.h does not have the version of VERSION, $version"
+            exit 1
+          fi
           if [[ "${TAG_NAME#v}" != "$version" && "${TAG_NAME#v}" != "$version"-* ]]; then
             echo "::error::Tag $TAG_NAME does not match $version in VERSION"
             exit 1
@@ -70,21 +74,25 @@ jobs:
     # The commit SC4SIM pins. Change --signer-digest in the README with the pin.
     uses: memo33/sc4-dll-actions/.github/workflows/attested-build.yaml@c7aa3d2d748a9bd52a573a79f1f6ba78dde6f25f
     with:
-      build-os: ubuntu-latest
+      build-os: windows-2022
       build-script: |
-        set -euo pipefail
-        python3 tools/build_dat.py -b release-package
-        if [[ -z "$(find release-package -name '*.dat' 2>/dev/null)" ]]; then
-          echo "::error::No .dat was built" >&2
-          exit 1
-        fi
-        cp LICENSE README.md release-package/
-        cd release-package
-        find . -type f ! -name SHA256SUMS.txt -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum > ../SHA256SUMS.txt
-        mv ../SHA256SUMS.txt .
+        $PSNativeCommandUseErrorActionPreference = $true
+        cmake -S . -B build/dll -A Win32
+        cmake --build build/dll --config Release --target SC4Mosaic --parallel
+        python tools/build_dat.py -b release-package
+        if (-not (Get-ChildItem release-package -Recurse -Filter *.dat)) { throw 'No .dat was built' }
+        $out = Get-Item release-package
+        Copy-Item build/dll/Release/SC4Mosaic.dll, SC4Mosaic.ini, LICENSE, README.md -Destination $out
+        # Code of these projects is inside SC4Mosaic.dll.
+        Copy-Item vendor/gzcom-dll/LICENSE (Join-Path $out 'LICENSE-gzcom-dll.txt')
+        Copy-Item vendor/sc4-render-services/vendor/imgui/LICENSE.txt (Join-Path $out 'LICENSE-imgui.txt')
+        # LF line endings, so sha256sum -c reads it on any system.
+        $sums = Get-ChildItem -File -Recurse $out | Get-FileHash -Algorithm SHA256 |
+          ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetRelativePath($out.FullName, $_.Path).Replace('\','/'))`n" }
+        [IO.File]::WriteAllText((Join-Path $out.FullName 'SHA256SUMS.txt'), -join $sums)
       build-output: release-package
       artifact-name: SC4-Mosaic-${{ github.ref_name }}.zip
-      attestation-subject-path: '**/*.dat'
+      attestation-subject-path: SC4Mosaic.dll
       prerelease: ${{ contains(github.ref_name, '-') }}
     permissions:
       id-token: write
