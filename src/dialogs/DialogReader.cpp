@@ -162,10 +162,10 @@ namespace
 		{
 			if (combo->GetEditable()) return {};
 			int32_t chosen = 0;
-			cRZBaseString text;
+			cRZBaseString choice;
 			control.kind = Kind::Button;
 			control.isDropDown = true;
-			if (combo->GetSelection(chosen, text)) control.text = TextOf(&text);
+			if (combo->GetSelection(chosen, choice)) control.text = TextOf(&choice);
 		}
 		else if (const auto slider = As<cIGZWinSlider>(source, GZIID_cIGZWinSlider))
 		{
