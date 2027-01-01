@@ -16,6 +16,10 @@ namespace City
 		Menu,            // the same, for a menu that stays open when the button is clicked again
 		Panel,           // the same, for a window that closes when the button is clicked again
 		Original,        // show the original interface again
+		Catalogue,       // open the window of the buildings; the id is a Catalogue::Category
+		Place,           // start placing a building; the id is its lot
+		Map,             // show or hide the small map
+		News,            // show or hide the news of the game
 	};
 
 	struct Action

@@ -14,6 +14,11 @@ set(GZCOM ${CMAKE_SOURCE_DIR}/vendor/gzcom-dll/gzcom-dll)
 
 set(MOSAIC_SOURCES
   src/MosaicDllDirector.cpp
+  src/catalogue/BuildingReader.cpp
+  src/catalogue/CatalogueFeature.cpp
+  src/catalogue/CatalogueModel.cpp
+  src/catalogue/CataloguePanel.cpp
+  src/catalogue/IconTextures.cpp
   src/city/CityBar.cpp
   src/city/CityFeature.cpp
   src/city/GameInterface.cpp
@@ -26,6 +31,9 @@ set(MOSAIC_SOURCES
   src/core/Settings.cpp
   src/core/Ui.cpp
   src/icons/IconSet.cpp
+  src/map/MapFeature.cpp
+  src/map/MapModel.cpp
+  src/map/MapPanel.cpp
   src/population/PopulationFeature.cpp
   src/population/PopulationHistory.cpp
   src/population/PopulationModel.cpp
@@ -36,7 +44,11 @@ set(GZCOM_SOURCES
   ${GZCOM}/src/cRZBaseString.cpp
   ${GZCOM}/src/cRZCOMDllDirector.cpp
   ${GZCOM}/src/cRZMessage2.cpp
+  ${GZCOM}/src/cRZBaseVariant.cpp
   ${GZCOM}/src/cRZMessage2Standard.cpp
+  ${GZCOM}/src/SC4String.cpp
+  ${GZCOM}/src/SCPropertyUtil.cpp
+  ${GZCOM}/src/STLPORTCharString.cpp
   ${GZCOM}/src/StringResourceManager.cpp
 )
 
@@ -51,7 +63,8 @@ add_custom_command(OUTPUT ${ICON_SOURCE}
 
 add_library(SC4Mosaic SHARED ${MOSAIC_SOURCES} ${GZCOM_SOURCES}
   ${ICON_SOURCE} src/icons/NanoSvg.cpp src/SC4Mosaic.def)
-target_include_directories(SC4Mosaic PRIVATE src ${GZCOM}/include vendor/nanosvg/src)
+target_include_directories(SC4Mosaic PRIVATE src)
+target_include_directories(SC4Mosaic SYSTEM PRIVATE ${GZCOM}/include vendor/nanosvg/src)   # without their warnings
 target_compile_definitions(SC4Mosaic PRIVATE WIN32 _WINDOWS NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_compile_options(SC4Mosaic PRIVATE /permissive- /utf-8)
 # All warnings, as errors, for MOSAIC's own code; none for gzcom-dll and NanoSVG, which are not changed here.

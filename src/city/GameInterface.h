@@ -28,6 +28,10 @@ namespace City
 		void KeepHidden(int32_t bottomSpace);
 
 		void Run(const Action& action);
+		// The cheat that makes every reward available.
+		bool IsEverythingUnlocked() const;
+		// Null when no city is open.
+		cISC4View3DWin* View() const { return view_; }
 
 	private:
 		// A window of the game that was moved up, to put it back later.
@@ -45,6 +49,8 @@ namespace City
 		bool IsPanelOpen() const;
 		void ClosePanels();
 		void Click(uint32_t button);
+		void PlaceLot(uint32_t lot);
+		void ToggleNews();
 
 		// Not counted references: the game keeps the view until the city closes, and Close() is called before that. A counted
 		// one would be released too late when the game quits after an error.

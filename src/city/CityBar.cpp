@@ -153,14 +153,16 @@ namespace
 	ImU32 Opaque(uint32_t rgb) { return IM_COL32((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255); }
 }
 
+float City::Bar::StatusHeight(float scale) { return Size::kStatus * scale; }
+
 float City::Bar::Height(float scale) { return (Size::kStatus + Size::kToolbarGap + Size::kTool + Size::kToolbarPadding * 2.0f) * scale; }
 
-Click City::Bar::Draw(const Status& status, const Texts& texts, float scale)
+Click City::Bar::Draw(const Status& status, const Texts& texts, float scale, float reserved)
 {
 	const StyleScope style(scale);
 	Click click;
 	DrawStatus(status, texts, scale, click);
-	DrawToolbar(status, texts, scale, click);
+	DrawToolbar(status, texts, scale, reserved, click);
 	return click;
 }
 
@@ -250,7 +252,7 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 	ImGui::End();
 }
 
-void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scale, Click& click)
+void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scale, float reserved, Click& click)
 {
 	const std::span<const Tool> tools = Toolbar(status.founded);
 	const bool openIsHere = std::any_of(tools.begin(), tools.end(), [&](const Tool& tool) { return &tool == open_; });
@@ -261,6 +263,7 @@ void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scal
 	const float toolScale = std::min(scale, scale * screen.x / std::max(ToolbarWidth(tools, scale), 1.0f));
 	const ImVec2 size(ToolbarWidth(tools, toolScale), (Size::kTool + Size::kToolbarPadding * 2.0f) * toolScale);
 	const ImVec2 at((screen.x - size.x) * 0.5f, screen.y - (Size::kStatus + Size::kToolbarGap) * scale - size.y);
+	toolbarRight_ = at.x + size.x;
 	if (BeginAt("##SC4MosaicToolbar", at, size))
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
@@ -290,14 +293,15 @@ void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scal
 		}
 	}
 	ImGui::End();
-	if (open_) DrawItems(texts, at.y - Size::kToolbarGap * scale, scale, click);
+	if (open_) DrawItems(texts, at.y - Size::kToolbarGap * scale, scale, reserved, click);
 }
 
-void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, Click& click)
+void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, float reserved, Click& click)
 {
 	const float screen = ImGui::GetIO().DisplaySize.x;
 	const float row = Size::kItem * scale;
-	const float limit = screen * 0.9f;
+	// In the middle of the screen, so what is taken at the right is missing at the left too.
+	const float limit = std::min(screen * 0.9f, screen - reserved * 2.0f);
 	// Count the rows first: the window needs its size before anything is drawn.
 	float width = 0.0f, line = 0.0f;
 	int rows = 1;
@@ -343,6 +347,7 @@ void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, Click& 
 	}
 	ImGui::End();
 	// A tool of the game's own menus is chosen there: its items here would be in the way.
-	if (click.action.kind == ActionKind::Button || click.action.kind == ActionKind::Menu || click.action.kind == ActionKind::Original)
+	const ActionKind kind = click.action.kind;
+	if (kind == ActionKind::Button || kind == ActionKind::Menu || kind == ActionKind::Original || kind == ActionKind::Catalogue)
 		open_ = nullptr;
 }

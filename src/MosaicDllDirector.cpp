@@ -1,9 +1,11 @@
 // SC4Mosaic.dll - MOSAIC, the SC4 Mosaic Interface Framework of the Colossus Addon Mod (CAM).
 //
 //  * City interface (src/city): a toolbar and a status bar instead of the original ones.
+//  * Buildings (src/catalogue): every building the player can place, with a search.
+//  * Small map (src/map).
 //  * Population panel (src/population).
 //
-// Both are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
+// All are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
 
 #include "city/CityFeature.h"
 #include "core/Log.h"
@@ -148,7 +150,7 @@ private:
 		if (settings.populationPanelEnabled)
 			population_ = std::make_unique<Population::Feature>(*ui_, settings.populationPanelStartsOpen);
 		if (settings.cityInterfaceEnabled)
-			city_ = std::make_unique<City::Feature>(*ui_, &PostWorkMessage, [this] { if (population_) population_->Toggle(); });
+			city_ = std::make_unique<City::Feature>(*ui_, *imgui_, &PostWorkMessage, [this] { if (population_) population_->Toggle(); });
 		if (!FollowCities())
 		{
 			Log::Write(Log::Level::Error, "The game's messages could not be followed: nothing is installed.");
@@ -189,6 +191,7 @@ private:
 		if (messages) for (const uint32_t message : kMessages) messages->RemoveNotification(this, message);
 		imgui_->UnregisterPanel(kCityPanelID);
 		imgui_->UnregisterPanel(kPopulationPanelID);
+		if (city_) city_->ReleaseTextures();
 		city_.reset();
 		population_.reset();
 		if (ui_) ui_->ReleaseFont();

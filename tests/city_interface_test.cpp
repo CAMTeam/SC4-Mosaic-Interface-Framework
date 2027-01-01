@@ -1,6 +1,7 @@
 // Tests of src/city/StatusModel.cpp, src/city/Tools.cpp and the icons. Build: see the "windows" job of
 // .github/workflows/tests.yml.
 
+#include "catalogue/CatalogueModel.h"
 #include "city/StatusModel.h"
 #include "city/Tools.h"
 #include "icons/IconSet.h"
@@ -85,6 +86,24 @@ namespace
 		}
 	}
 
+	void TestCatalogue()
+	{
+		const IconSet icons;
+		for (const Catalogue::CategoryInfo& category : Catalogue::Categories()) Check(icons.Has(category.icon), category.icon.data());
+		std::set<uint32_t> reachable;
+		const auto add = [&](const Action& action) { if (action.kind == ActionKind::Catalogue) reachable.insert(action.id); };
+		for (const Tool& tool : Toolbar(true))
+		{
+			add(tool.action);
+			for (const Item& item : tool.items) add(item.action);
+		}
+		const auto has = [&](Catalogue::Category category) { return reachable.contains(static_cast<uint32_t>(category)); };
+		using enum Catalogue::Category;
+		Check(has(All) && has(Power) && has(Water) && has(Waste) && has(Police) && has(Fire) && has(Education) && has(Health) &&
+			has(Transit) && has(Airports) && has(Seaports), "the tools open their categories");
+		Check(*reachable.rbegin() < Catalogue::Categories().size(), "and no other");
+	}
+
 	void TestNewCity()
 	{
 		for (const Tool& tool : Toolbar(false))
@@ -109,6 +128,7 @@ int main()
 	TestStatus();
 	TestToolbar(false);
 	TestToolbar(true);
+	TestCatalogue();
 	TestNewCity();
 	TestWayBack();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
