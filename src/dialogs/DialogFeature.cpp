@@ -16,6 +16,8 @@ namespace
 
 void Dialogs::Feature::Render(float scale)
 {
+	// A dialog that MOSAIC cannot draw must not be covered by the ones behind it.
+	if (!order_.empty() && !mirrors_.contains(order_.back())) return;
 	for (const uint64_t id : order_)
 	{
 		const auto found = mirrors_.find(id);
