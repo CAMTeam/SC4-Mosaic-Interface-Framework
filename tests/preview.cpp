@@ -272,7 +272,7 @@ namespace
 		Dialog dialog = ExampleQuery();
 		dialog.place = { 760, 150, 1160, 330 };
 		std::vector<Control> controls;
-		for (const Control& control : dialog.controls) if (control.kind == Kind::Button || control.kind == Kind::Edit) controls.push_back(control);
+		for (const Control& control : dialog.controls) if ((control.kind == Kind::Button && !control.isLabel) || control.kind == Kind::Edit) controls.push_back(control);
 		controls[0].kind = Kind::Text;
 		controls[0].isWrapped = true;
 		controls[0].area = { 20, 24, 380, 110 };
