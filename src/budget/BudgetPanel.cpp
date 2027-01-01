@@ -130,7 +130,7 @@ void Budget::Panel::Show(const Target& target)
 	wantedGroup_ = target.group;
 }
 
-// The amounts of the game are for a month. Its own estimate of a year is twelve of them.
+// The amounts of the game are for a month. The original shows twelve of them for the year of a single line.
 std::string Budget::Panel::MoneyOf(const Frame& frame, int64_t amountOfMonth) const { return Money(amountOfMonth * frame.months, true, frame.style); }
 
 Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
@@ -211,6 +211,7 @@ void Budget::Panel::DrawPeriods(Frame& frame, float right, float middle)
 		const ImVec2 from(x, middle - half), to(x + width, middle + half);
 		if (isYear == showsYear_) frame.draw->AddRectFilled(from, to, Theme::palette.open);
 		if (Button(frame.draw, isYear ? "year" : "month", from, to, Get(frame.texts, isYear ? Text::Annual : Text::Monthly))) showsYear_ = isYear;
+		if (isYear && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) Hint(Get(frame.texts, Text::AboutAnnual), frame.scale);
 		x += width;
 	}
 }
