@@ -27,8 +27,8 @@ namespace DataViews
 		// The game chose another one, or turned it off: 0.
 		void Follow(uint32_t mode) { mode_ = mode; open_ = open_ || mode != 0; }
 
-		// `bottom`: the window ends above it.
-		void Draw(const Data& data, const City::Texts& texts, float bottom, float scale);
+		// `bottom`: the window ends above it. `isMapOpen`: the window with the map. True when the player wants to open or close it.
+		bool Draw(const Data& data, const City::Texts& texts, bool isMapOpen, float bottom, float scale);
 
 	private:
 		struct Frame

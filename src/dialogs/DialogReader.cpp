@@ -228,7 +228,7 @@ namespace
 		{
 			if (!(*child)->IsVisible() || !As<cIGZWinBMP>(**child, GZIID_cIGZWinBMP)) continue;
 			const Area picture = Common(Inside(AreaOf(**child), whole), { 0, 0, whole.Width(), whole.Height() });
-			if (IsBackground(picture, { 0, 0, whole.Width(), whole.Height() })) return picture;
+			if (IsBackgroundOfGroup(picture, { 0, 0, whole.Width(), whole.Height() })) return picture;
 		}
 		return {};
 	}

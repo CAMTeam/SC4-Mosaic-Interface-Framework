@@ -78,6 +78,8 @@ namespace
 		empty.place = { 5, 5, 25, 25 };
 		Trim(empty, {});
 		Check(empty.place.left == 5 && empty.place.Width() == 20, "nothing in it");
+		Check(IsBackgroundOfGroup({ 142, 33, 538, 321 }, { 0, 0, 546, 428 }) && IsBackgroundOfGroup({ 286, 6, 832, 136 }, { 0, 0, 840, 144 }), "the picture behind a group");
+		Check(!IsBackgroundOfGroup({ 261, 33, 285, 57 }, { 0, 0, 840, 144 }), "a small picture in it");
 		Check(HasOneColour({ 1, 1, 1 }) && !HasOneColour({ 1, 2 }) && HasOneColour({}), "one colour");
 	}
 

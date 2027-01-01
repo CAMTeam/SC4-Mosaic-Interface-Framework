@@ -84,6 +84,9 @@ namespace Dialogs
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);
+	// The same for a group of windows, which is larger than the picture behind its parts: 396 by 288 in 546 by 428 is the
+	// smallest that the game has (the map of the data views).
+	bool IsBackgroundOfGroup(const Area& picture, const Area& group);
 
 	// How many times larger than the original. It must cover the original window, which stays below it: at least 1, even when
 	// that is too large for the screen.

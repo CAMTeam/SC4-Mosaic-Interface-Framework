@@ -21,6 +21,7 @@ namespace
 		constexpr float kText = 17.0f;
 		constexpr float kSmallText = 14.0f;
 		constexpr float kLegendRow = 20.0f;
+		constexpr float kFooter = 30.0f;
 		constexpr float kSwatch = 26.0f;
 	}
 
@@ -53,15 +54,17 @@ float DataViews::Panel::ListHeight(const Data& data) const
 	return static_cast<float>(rows) * Size::kRow;
 }
 
-void DataViews::Panel::Draw(const Data& data, const City::Texts& texts, float bottom, float scale)
+bool DataViews::Panel::Draw(const Data& data, const City::Texts& texts, bool isMapOpen, float bottom, float scale)
 {
-	if (!open_) return;
+	if (!open_) return false;
+	bool isMapClicked = false;
 	const auto chosen = std::find_if(data.views.begin(), data.views.end(), [this](const DataView& view) { return view.mode == mode_; });
 	const float legend = chosen != data.views.end() ? LegendHeight(*chosen) * scale : 0.0f;
+	const float footer = Size::kFooter * scale;
 	const float header = Size::kHeader * scale, top = Size::kTop * scale, width = Size::kWidth * scale;
-	const float list = std::max(std::min(ListHeight(data) * scale, bottom - top - header - legend), Size::kRow * 3.0f * scale);
+	const float list = std::max(std::min(ListHeight(data) * scale, bottom - top - header - legend - footer), Size::kRow * 3.0f * scale);
 	const ImVec2 at(ImGui::GetIO().DisplaySize.x - width - Size::kRight * scale, top);
-	const ImVec2 size(width, header + list + legend);
+	const ImVec2 size(width, header + list + legend + footer);
 
 	ImGui::PushFont(nullptr, Size::kText * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
@@ -82,12 +85,18 @@ void DataViews::Panel::Draw(const Data& data, const City::Texts& texts, float bo
 		DrawHeader(frame, at, size.x);
 		frame.draw->AddRect(at, end, Theme::kEdge);
 		DrawList(frame, ImVec2(at.x, at.y + header), ImVec2(size.x, list));
-		if (legend > 0.0f) DrawLegend(frame, ImVec2(at.x, end.y - legend), size.x, *chosen);
+		if (legend > 0.0f) DrawLegend(frame, ImVec2(at.x, end.y - footer - legend), size.x, *chosen);
+		const ImVec2 corner(at.x, end.y - footer);
+		frame.draw->AddRectFilled(corner, end, isMapOpen ? Theme::kOpen : Theme::kCard);
+		isMapClicked = Theme::HotArea(frame.draw, "map", corner, end);
+		Theme::TextAt(frame.draw, at.x + Size::kPadding * scale, end.y - footer * 0.5f, Theme::kStrong, Get(texts, Text::Map));
+		frame.draw->AddRect(at, end, Theme::kEdge);
 	}
 	ImGui::End();
 	ImGui::PopStyleColor(3);
 	ImGui::PopStyleVar(5);
 	ImGui::PopFont();
+	return isMapClicked;
 }
 
 void DataViews::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)

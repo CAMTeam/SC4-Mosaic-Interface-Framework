@@ -397,7 +397,7 @@ namespace
 				// One click on a data view: the legend.
 				ImGuiIO& io = ImGui::GetIO();
 				if (++frame > 1) { io.AddMousePosEvent(io.DisplaySize.x - 200.0f * scale, 276.0f * scale); io.AddMouseButtonEvent(0, frame == 4); }
-				panel->Draw(data, City::EnglishTexts(), 590.0f * scale, scale); };
+				panel->Draw(data, City::EnglishTexts(), false, 590.0f * scale, scale); };
 		}
 		if (name == "polls" || name == "graph" || name == "bars")
 		{

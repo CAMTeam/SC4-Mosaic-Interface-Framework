@@ -118,3 +118,8 @@ float Dialogs::Position(float originalFrom, float originalSize, float size, floa
 	// A part of the original can be outside of the screen. The visible one must be covered.
 	return std::min(std::max(inside, originalFrom + originalSize - size), std::max(originalFrom, 0.0f));
 }
+
+bool Dialogs::IsBackgroundOfGroup(const Area& picture, const Area& group)
+{
+	return int64_t(picture.Width()) * picture.Height() * 10 > int64_t(group.Width()) * group.Height() * 4;
+}
