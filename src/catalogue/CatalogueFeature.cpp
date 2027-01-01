@@ -1,0 +1,45 @@
+#include "catalogue/CatalogueFeature.h"
+
+#include <Windows.h>
+
+namespace
+{
+	// A frame at 60 per second has 16 ms: reading must not make the game stutter.
+	constexpr uint32_t kReadingMilliseconds = 3;
+	constexpr uint32_t kReadingMillisecondsWhenOpen = 12;
+	constexpr uint64_t kAvailabilityMilliseconds = 2000;
+}
+
+void Catalogue::Feature::SetCity(cISC4City*)
+{
+	reader_.Stop();
+	panel_.Close();
+	panel_.Invalidate();
+	started_ = false;
+	nextUpdate_ = 0;
+}
+
+void Catalogue::Feature::Toggle(Category category)
+{
+	if (panel_.IsOpen() && panel_.Shown() == category) panel_.Close();
+	else panel_.Open(category);
+}
+
+uint32_t Catalogue::Feature::Render(const City::Texts& texts, const IconSet& icons, Population::NumberStyle style, float bottom, float scale)
+{
+	return panel_.Draw(reader_.Buildings(), reader_.IsComplete(), texts, icons, [this](uint32_t icon) { return textures_.Get(icon); },
+		style, bottom, scale);
+}
+
+void Catalogue::Feature::Work(cISC4City& city)
+{
+	if (!started_) reader_.Start(city);
+	started_ = true;
+	if (reader_.Advance(city, panel_.IsOpen() ? kReadingMillisecondsWhenOpen : kReadingMilliseconds)) panel_.Invalidate();
+	if (!panel_.IsOpen()) return;
+	textures_.LoadWanted();
+	const uint64_t now = GetTickCount64();
+	if (now < nextUpdate_) return;
+	nextUpdate_ = now + kAvailabilityMilliseconds;
+	if (reader_.UpdateAvailability(city)) panel_.Invalidate();
+}

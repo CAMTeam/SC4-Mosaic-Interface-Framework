@@ -17,11 +17,14 @@ namespace City
 	class Bar
 	{
 	public:
+		explicit Bar(const IconSet& icons) : icons_(icons) {}
+
 		Click Draw(const Status& status, const Texts& texts, float scale);
 		// The small button that brings the city interface back.
 		bool DrawReturnButton(float scale);
 		// Opens the items of this tool, as a click does.
 		void Open(const Tool* tool) { open_ = tool; }
+		bool IsOpen() const { return open_ != nullptr; }
 
 		// How much of the bottom of the screen the bars take.
 		static float Height(float scale);
@@ -31,7 +34,7 @@ namespace City
 		void DrawToolbar(const Status& status, const Texts& texts, float scale, Click& click);
 		void DrawItems(const Texts& texts, float bottom, float scale, Click& click);
 
-		IconSet icons_;
+		const IconSet& icons_;
 		const Tool* open_ = nullptr;
 	};
 }

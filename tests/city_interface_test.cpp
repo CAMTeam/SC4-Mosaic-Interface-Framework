@@ -1,6 +1,7 @@
 // Tests of src/city/StatusModel.cpp, src/city/Tools.cpp and the icons. Build: see the "windows" job of
 // .github/workflows/tests.yml.
 
+#include "catalogue/CatalogueModel.h"
 #include "city/StatusModel.h"
 #include "city/Tools.h"
 #include "icons/IconSet.h"
@@ -85,6 +86,15 @@ namespace
 		}
 	}
 
+	void TestCatalogue()
+	{
+		const IconSet icons;
+		for (const Catalogue::CategoryInfo& category : Catalogue::Categories()) Check(icons.Has(category.icon), category.icon.data());
+		for (const Tool& tool : Toolbar(true))
+			for (const Item& item : tool.items)
+				Check(item.action.kind != ActionKind::Catalogue || item.action.id < Catalogue::Categories().size(), "the category exists");
+	}
+
 	void TestNewCity()
 	{
 		for (const Tool& tool : Toolbar(false))
@@ -109,6 +119,7 @@ int main()
 	TestStatus();
 	TestToolbar(false);
 	TestToolbar(true);
+	TestCatalogue();
 	TestNewCity();
 	TestWayBack();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);

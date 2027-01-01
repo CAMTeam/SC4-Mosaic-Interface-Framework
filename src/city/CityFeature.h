@@ -1,8 +1,10 @@
 // The city interface in the game: draws the bars instead of the original interface.
 #pragma once
+#include "catalogue/CatalogueFeature.h"
 #include "city/CityBar.h"
 #include "city/GameInterface.h"
 #include "core/Ui.h"
+#include "map/MapFeature.h"
 
 #include <functional>
 
@@ -14,7 +16,7 @@ namespace City
 	{
 	public:
 		// `askForWork` must make the game call Work() soon, outside of drawing.
-		Feature(Ui& ui, std::function<void()> askForWork, std::function<void()> togglePopulation);
+		Feature(Ui& ui, cIGZImGuiService& service, std::function<void()> askForWork, std::function<void()> togglePopulation);
 
 		// nullptr when no city is open.
 		void SetCity(cISC4City* city);
@@ -23,15 +25,21 @@ namespace City
 		void Work();
 		// True while the bars are on the screen.
 		bool IsShown() const { return ready_ && !original_; }
+		// Releases the textures. Call while ImGui still exists.
+		void ReleaseTextures();
 
 	private:
 		void Refresh(cISC4City& city);
 		void AskForWork();
+		void Do(const Action& action);
 
 		Ui& ui_;
 		std::function<void()> askForWork_;
 		std::function<void()> togglePopulation_;
+		IconSet icons_;
 		Bar bar_;
+		Catalogue::Feature catalogue_;
+		Map::Feature map_;
 		GameInterface game_;
 		Texts texts_ = EnglishTexts();
 		Status status_;

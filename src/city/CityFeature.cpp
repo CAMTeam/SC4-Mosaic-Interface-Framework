@@ -3,16 +3,20 @@
 #include "core/Locale.h"
 #include "core/Log.h"
 
+#include "imgui.h"
+
 #include <Windows.h>
 #include <utility>
 
 namespace
 {
 	constexpr uint64_t kRefreshMilliseconds = 250;   // days go by quickly at the highest speed
+	constexpr float kGap = 6.0f;                     // between the toolbar and the windows over it, at scale 1
 }
 
-City::Feature::Feature(Ui& ui, std::function<void()> askForWork, std::function<void()> togglePopulation)
-	: ui_(ui), askForWork_(std::move(askForWork)), togglePopulation_(std::move(togglePopulation)), style_(Locale::WindowsNumberStyle())
+City::Feature::Feature(Ui& ui, cIGZImGuiService& service, std::function<void()> askForWork, std::function<void()> togglePopulation)
+	: ui_(ui), askForWork_(std::move(askForWork)), togglePopulation_(std::move(togglePopulation)), bar_(icons_),
+	catalogue_(service), map_(service), style_(Locale::WindowsNumberStyle())
 {
 }
 
@@ -25,6 +29,8 @@ void City::Feature::SetCity(cISC4City* city)
 	original_ = false;
 	clicked_ = {};
 	bar_.Open(nullptr);
+	catalogue_.SetCity(city);
+	map_.SetCity(city);
 	if (!city) return;
 	if (!game_.Open())
 	{
@@ -50,6 +56,11 @@ void City::Feature::Render()
 	const Click click = bar_.Draw(status_, texts_, scale);
 	if (click.population) togglePopulation_();
 	if (click.action.kind != ActionKind::None) clicked_ = click.action;
+	const float barTop = ImGui::GetIO().DisplaySize.y - Bar::Height(scale);
+	const float gap = kGap * scale;
+	if (bar_.IsOpen()) catalogue_.Close();   // they are in the same place
+	map_.Render(barTop - gap, scale);
+	if (const uint32_t lot = catalogue_.Render(texts_, icons_, style_, barTop - gap, scale)) clicked_ = { ActionKind::Place, lot };
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
 }
@@ -69,18 +80,48 @@ void City::Feature::Work()
 	const Action action = std::exchange(clicked_, {});
 	if (game_.IsDialogOpen()) return;   // the original buttons do not work behind a dialog either
 	working_ = true;
-	if (action.kind == ActionKind::Original)
+	Do(action);       // may close the city
+	if (city_ && !original_)
 	{
-		original_ = true;
-		game_.ShowOriginal();
-	}
-	else
-	{
-		game_.Run(action);       // may close the city
-		if (!original_) game_.KeepHidden(bottomSpace_);
+		game_.KeepHidden(bottomSpace_);
+		catalogue_.Work(*city_);
+		map_.Work(*city_, *game_.View());
 	}
 	clicked_ = {};   // what was clicked behind a dialog that this action opened
 	working_ = false;
+}
+
+void City::Feature::Do(const Action& action)
+{
+	switch (action.kind)
+	{
+	case ActionKind::Original:
+		original_ = true;
+		game_.ShowOriginal();
+		break;
+	case ActionKind::Catalogue:
+		catalogue_.Toggle(static_cast<Catalogue::Category>(action.id));
+		break;
+	case ActionKind::Map:
+		map_.Toggle();
+		break;
+	case ActionKind::Button:
+	case ActionKind::Menu:
+	case ActionKind::Panel:
+	case ActionKind::News:
+		catalogue_.Close();   // it would cover the window of the game
+		game_.Run(action);
+		break;
+	default:
+		game_.Run(action);
+		break;
+	}
+}
+
+void City::Feature::ReleaseTextures()
+{
+	catalogue_.Clear();
+	map_.Clear();
 }
 
 void City::Feature::Refresh(cISC4City& city)

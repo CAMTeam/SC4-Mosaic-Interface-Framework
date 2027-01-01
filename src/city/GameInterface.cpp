@@ -6,26 +6,36 @@
 //    message filter of these windows (0x007F58E0); it passes the click to 0x007F4690. cGZWin::DoMessage (0x0099CCF0) asks
 //    the filters whether the window is visible or not.
 //  * Commands: the game's buttons call ExecuteCommand(id, nullptr, nullptr) too, for example at 0x007F4DA3.
-// Confidence: probable. Not yet tested in game.
+// Confidence: probable. Placing a lot and the news are not yet tested in game.
 
 #include "city/GameInterface.h"
 #include "core/Log.h"
 
 #include "cGZMessage.h"
+#include "cIGZCommandParameterSet.h"
 #include "cIGZCommandServer.h"
 #include "cIGZWin.h"
 #include "cIGZWinBtn.h"
 #include "cIGZWinMgr.h"
 #include "cISC4App.h"
 #include "cISC4View3DWin.h"
+#include "cRZAutoRefCount.h"
+#include "cRZBaseVariant.h"
 #include "GZServPtrs.h"
 
 namespace
 {
+	void SendClick(cIGZWin& window, uint32_t button)
+	{
+		cGZMessage message(cIGZWin::tWinProcMessageTypes::Command);
+		message.dwData1 = cIGZWinBtn::tBtnWinProcCommands::Activated;
+		message.dwData2 = button;
+		window.DoMessage(message);
+	}
+
 	constexpr uint32_t kAppWindow = 0x6104489A;
 	constexpr uint32_t kViewWindow = 0x9A47B417;
 	constexpr uint32_t kWindowInterface = 0x22BA0121;   // compared by cGZWin::EnumChildren, 0x0099D743
-	constexpr uint32_t kButtonActivated = cIGZWinBtn::tBtnWinProcCommands::Activated;
 
 	constexpr uint32_t kControlPanel = 0x0987B48F;      // zoom, speed, modes and the small map
 	constexpr uint32_t kRestoreButton = 0x00000043;     // shown by MinimizeUI
@@ -37,6 +47,11 @@ namespace
 		0x0A78827A,   // god toolbar of a founded city
 		0xC98F49F1,   // options
 	};
+	constexpr uint32_t kNewsStrip = 0xCA2AEDC0;
+	constexpr uint32_t kOpenNews = 0xCA2AEDCC;          // button of the strip
+	constexpr uint32_t kNewsWindow = 0xAA231508;
+	constexpr uint32_t kPlaceLotTool = 0xEC3E82F8;      // command; its parameter is the lot (0x007F31F0)
+
 	constexpr uint32_t kToggleMayorPanel = 0x6A935CA4;  // command, see Tools.cpp
 
 	// The windows that the dashboard opens.
@@ -189,8 +204,16 @@ void City::GameInterface::Run(const Action& action)
 	case ActionKind::Button:
 		Click(action.id);
 		break;
+	case ActionKind::Place:
+		PlaceLot(action.id);
+		break;
+	case ActionKind::News:
+		ToggleNews();
+		break;
 	case ActionKind::None:
 	case ActionKind::Original:
+	case ActionKind::Catalogue:
+	case ActionKind::Map:
 		break;
 	}
 }
@@ -203,11 +226,29 @@ void City::GameInterface::Click(uint32_t button)
 	{
 		cIGZWin* const toolbar = window_->GetChildWindowFromID(id);
 		if (!toolbar || !toolbar->GetChildWindowFromID(button)) continue;
-		cGZMessage message(cIGZWin::tWinProcMessageTypes::Command);
-		message.dwData1 = kButtonActivated;
-		message.dwData2 = button;
-		toolbar->DoMessage(message);
+		SendClick(*toolbar, button);
 		return;
 	}
 	Log::Write(Log::Level::Warning, "City interface: the game has no button 0x%08X now.", button);
+}
+
+void City::GameInterface::PlaceLot(uint32_t lot)
+{
+	const cIGZCommandServerPtr commands;
+	cRZAutoRefCount<cIGZCommandParameterSet> parameters;
+	if (!commands || !commands->CreateCommandParameterSet(parameters.AsPPObj()) || !parameters) return;
+	parameters->AppendParameter(cRZBaseVariant(lot));
+	view_->CloseSecondaryMenu();
+	commands->ExecuteCommand(kPlaceLotTool, parameters, nullptr);
+}
+
+// The strip with the headlines opens and closes the window of the news (0x00772810). It counts the clicks itself, so after
+// something else closed the window the first click does nothing.
+void City::GameInterface::ToggleNews()
+{
+	cIGZWin* const strip = window_->GetChildWindowFromID(kNewsStrip);
+	if (!strip) return;
+	const bool before = IsOnScreen(kNewsWindow);
+	SendClick(*strip, kOpenNews);
+	if (IsOnScreen(kNewsWindow) == before) SendClick(*strip, kOpenNews);
 }
