@@ -87,7 +87,7 @@ void City::Feature::Render()
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
 	// Not during a dialog: nothing in them works then, and a click would bring them over it.
 	dialogs_.RenderWindows(scale, barTop - gap);
-	if (!dialogs_.IsDialogShown())
+	if (!dialogs_.IsDialogOpen())
 	{
 		budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
 		statistics_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
@@ -95,7 +95,7 @@ void City::Feature::Render()
 		const bool isCovered = screen.x < kBothWindows * scale && (budget_.IsOpen() || statistics_.IsOpen() || catalogue_.IsOpen());
 		if (!isCovered) dataViews_.Render(texts_, barTop - map_.Reserved(scale) - gap, scale);
 	}
-	if (dialogs_.IsDialogShown()) dialogs_.RenderDialog(scale);
+	if (dialogs_.IsDialogOpen()) dialogs_.RenderDialogs(scale);
 	else if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();

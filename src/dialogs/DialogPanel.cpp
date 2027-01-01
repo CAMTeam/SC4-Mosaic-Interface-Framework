@@ -118,7 +118,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
 	char name[40]{};
-	std::snprintf(name, sizeof(name), "##MosaicDialog%llX", static_cast<unsigned long long>(dialog.id));
+	std::snprintf(name, sizeof(name), "##MosaicDialog%llX_%X", static_cast<unsigned long long>(dialog.id), static_cast<unsigned>(dialog.stack));
 	const bool isVisible = ImGui::Begin(name, nullptr, kWindowFlags | (dialog.isModal ? 0 : ImGuiWindowFlags_NoBringToFrontOnFocus) |
 		(isBehind || !TakesMouse(dialog) ? ImGuiWindowFlags_NoInputs : 0));
 	ImGui::PopStyleVar(3);
@@ -223,8 +223,13 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 	}
 	if (control.isEnabled && Theme::HotArea(frame.draw, "button", from, to)) Act(frame.action, control, Action::Kind::Click);
 	if (control.isEnabled) Hint(control.hint, frame.scale);
-	const float margin = 4.0f * frame.scale;
-	Line(frame.draw, control.text, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin, to.y), Align::Centre, Size::kText * frame.scale,
+	const float margin = 4.0f * frame.scale, arrow = control.isDropDown ? 14.0f * frame.scale : 0.0f;
+	if (control.isDropDown)
+	{
+		const float x = to.x - 10.0f * frame.scale, y = (from.y + to.y) * 0.5f, half = 4.0f * frame.scale;
+		frame.draw->AddTriangleFilled(ImVec2(x - half, y - half * 0.5f), ImVec2(x + half, y - half * 0.5f), ImVec2(x, y + half * 0.7f), Theme::kAccent);
+	}
+	Line(frame.draw, control.text, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin - arrow, to.y), Align::Centre, Size::kText * frame.scale,
 		Size::kSmallestText * frame.scale, control.isEnabled ? Theme::kStrong : Theme::kQuiet);
 }
 
