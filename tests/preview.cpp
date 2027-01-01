@@ -219,7 +219,15 @@ namespace
 			const auto panel = std::make_shared<Budget::Panel>();
 			panel->Toggle();
 			panel->Show(static_cast<Budget::Page>(page - pages.begin()));
-			return [panel, data = ExampleBudget()](float scale) { panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
+			return [panel, name, data = ExampleBudget(), frame = 0](float scale) mutable {
+				// One click on the button of a new loan: the window asks to confirm it.
+				if (name == "loans" && ++frame > 1)
+				{
+					ImGuiIO& io = ImGui::GetIO();
+					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 60.0f * scale, 262.0f * scale);
+					io.AddMouseButtonEvent(0, frame == 4);
+				}
+				panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
 		}
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);

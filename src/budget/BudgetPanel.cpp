@@ -342,27 +342,27 @@ float Budget::Panel::DrawNewLoan(Frame& frame, ImVec2 at, float width)
 	if (Button(frame.draw, "more", ImVec2(amountRight, top), ImVec2(amountRight + button, end), "+", possible)) loan_ = LoanAfterStep(data, loan_, step);
 	if (loan_ != before) confirmsLoan_ = false;
 
-	// A loan cannot be given back, so a second button must confirm it. It is at another place: a double click does nothing.
+	// A loan cannot be given back, so a second button must confirm it. It is in the row below: a double click does nothing.
 	const auto buttonWidth = [&](const std::string& text) { return WidthOf(text) + Size::kPadding * 2.0f * frame.scale; };
 	const std::string& first = Get(frame.texts, confirmsLoan_ ? Text::Cancel : Text::Borrow);
 	const float left = amountRight + button + gap * 3.0f;
 	if (Button(frame.draw, "borrow", ImVec2(left, top), ImVec2(left + buttonWidth(first), end), first, possible)) confirmsLoan_ = !confirmsLoan_;
+	const float below = end + gap;
 	if (confirmsLoan_)
 	{
 		const std::string& confirm = Get(frame.texts, Text::Confirm);
-		const ImVec2 from(at.x + width - buttonWidth(confirm), top);
-		if (Button(frame.draw, "confirm", from, ImVec2(at.x + width, end), confirm))
+		const ImVec2 from(at.x + width - buttonWidth(confirm), below);
+		if (Button(frame.draw, "confirm", from, ImVec2(at.x + width, below + button), confirm))
 		{
 			frame.change = { Change::Kind::Loan, 0, 0.0f, loan_, {} };
 			confirmsLoan_ = false;
 		}
 	}
 
-	const float row = Size::kRow * frame.scale;
 	if (possible && data.offer.amount == loan_)
-		Theme::TextAt(frame.draw, at.x, end + row * 0.5f, Theme::kQuiet, Get(frame.texts, Text::LoanPayment) + " " + Money(-data.offer.payment, true, frame.style) +
+		Theme::TextAt(frame.draw, at.x, below + button * 0.5f, Theme::kQuiet, Get(frame.texts, Text::LoanPayment) + " " + Money(-data.offer.payment, true, frame.style) +
 			"    " + Get(frame.texts, Text::LoanTotal) + " " + Money(-data.offer.total, true, frame.style));
-	return end + row;
+	return below + button + gap;
 }
 
 float Budget::Panel::DrawLoanList(Frame& frame, ImVec2 at, float width)

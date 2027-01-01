@@ -126,7 +126,8 @@ void Budget::Apply(cISC4City& city, const Change& change)
 			budget->SetFundingPercentage(SC4Percentage{ change.value / 100.0f }, 0);
 		break;
 	case Change::Kind::Ordinances:
-		for (const auto& [id, isOn] : change.ordinances) ordinances->SetOrdinanceOn(id, isOn);
+		// One can become unavailable after the player ticked it. The game does not check that.
+		for (const auto& [id, isOn] : change.ordinances) if (ordinances->IsOrdinanceAvailable(id)) ordinances->SetOrdinanceOn(id, isOn);
 		break;
 	case Change::Kind::Loan:
 		simulator->IssueBond(static_cast<uint32_t>(change.amount));
