@@ -49,6 +49,7 @@ void City::Feature::SetCity(cISC4City* city)
 	map_.SetCity(city);
 	budget_.SetCity(city);
 	statistics_.SetCity(city);
+	dataViews_.Reset();
 	dialogs_.Forget();
 	if (!city) return;
 	if (!game_.Open())
@@ -88,6 +89,8 @@ void City::Feature::Render()
 	{
 		budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
 		statistics_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
+		// Over the small map, which is as wide as it is high.
+		dataViews_.Render(texts_, barTop - map_.Reserved(scale) - gap, scale);
 	}
 	if (dialogs_.IsShown()) dialogs_.Render(scale);
 	else if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
@@ -131,6 +134,7 @@ void City::Feature::Work()
 		map_.Work(*city_, *game_.View());
 		if (budget_.Work(*city_)) game_.Run(kOriginalBudget);
 		statistics_.Work(*city_);
+		dataViews_.Work(game_);
 	}
 	clicked_ = {};   // what was clicked behind a dialog that this action opened
 	budget_.Forget();
@@ -143,6 +147,7 @@ void City::Feature::Do(const Action& action)
 	{
 	case ActionKind::Original:
 		original_ = true;
+		dataViews_.Reset();
 		game_.ShowOriginal();
 		break;
 	case ActionKind::Catalogue:
@@ -163,6 +168,9 @@ void City::Feature::Do(const Action& action)
 		game_.CloseOpenPanel();
 		if (action.kind == ActionKind::Graphs) statistics_.ToggleGraphs();
 		else statistics_.TogglePolls();
+		break;
+	case ActionKind::DataViews:
+		dataViews_.Toggle();
 		break;
 	case ActionKind::Map:
 		map_.Toggle();

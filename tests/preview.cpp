@@ -5,6 +5,7 @@
 #include "budget/BudgetPanel.h"
 #include "catalogue/CataloguePanel.h"
 #include "city/CityBar.h"
+#include "dataviews/DataViewPanel.h"
 #include "dialogs/DialogPanel.h"
 #include "map/MapPanel.h"
 #include "population/PopulationPanel.h"
@@ -367,6 +368,22 @@ namespace
 		if (name == "query" || name == "question")
 			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
 				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale); };
+		if (name == "dataviews")
+		{
+			DataViews::Data data;
+			data.off = "All Off"; data.traffic = "Traffic"; data.desirability = "Desirability";
+			const std::vector<DataViews::LegendRow> legend = DataViews::LegendOf({ 0x99FF0000, 0x99BB4400, 0x99887700, 0x9955AA00, 0x9933CC00, 0x9900FF00 }, { "Low Rating", " ", " ", " ", " ", "High Rating" });
+			const std::pair<uint32_t, const char*> views[] = { { 0x05, "Fire Hazard" }, { 0x03, "Crime" }, { 0x1B, "Education" }, { 0x07, "Power" }, { 0x0A, "Water" }, { 0x1E, "Zones" }, { 0x01, "Mayor Rating" },
+				{ 0x08, "Air Pollution" }, { 0x4C, "Road Traffic" }, { 0x28, "R-\xC2\xA7 Desirability" }, { 0x0C, "Parks Aura" }, { 0xC0, "Deathcare" } };
+			for (const auto& [mode, title] : views) data.views.push_back({ mode, title, legend });
+			const auto panel = std::make_shared<DataViews::Panel>();
+			panel->Toggle();
+			return [panel, data, frame = 0](float scale) mutable {
+				// One click on a data view: the legend.
+				ImGuiIO& io = ImGui::GetIO();
+				if (++frame > 1) { io.AddMousePosEvent(io.DisplaySize.x - 200.0f * scale, 276.0f * scale); io.AddMouseButtonEvent(0, frame == 4); }
+				panel->Draw(data, City::EnglishTexts(), 590.0f * scale, scale); };
+		}
 		if (name == "polls" || name == "graph" || name == "bars")
 		{
 			const auto panel = std::make_shared<Statistics::Panel>();
@@ -398,7 +415,7 @@ int main(int count, char** arguments)
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
 	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question" ||
-		name == "polls" || name == "graph" || name == "bars";
+		name == "polls" || name == "graph" || name == "bars" || name == "dataviews";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);

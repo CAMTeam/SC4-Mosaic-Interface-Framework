@@ -82,6 +82,11 @@ jobs:
             src/population/PopulationModel.cpp -o statistics_test
           ./statistics_test
 
+      - name: Test the data views
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/dataview_test.cpp src/dataviews/DataViewModel.cpp -o dataview_test
+          ./dataview_test
+
       - name: Compare the two places of the version
         run: grep -qF "MOSAIC_VERSION_STR \"$(cat VERSION)\"" src/version.h
 
@@ -101,6 +106,7 @@ jobs:
             src/catalogue/Submenus.cpp src/budget/BudgetModel.cpp src/budget/BudgetPanel.cpp
             src/dialogs/DialogModel.cpp src/dialogs/DialogPanel.cpp src/map/MapModel.cpp src/map/MapPanel.cpp src/population/PopulationModel.cpp src/population/PopulationPanel.cpp
             src/statistics/StatisticsModel.cpp src/statistics/StatisticsPanel.cpp
+            src/dataviews/DataViewModel.cpp src/dataviews/DataViewPanel.cpp
             $imgui/imgui.cpp $imgui/imgui_draw.cpp $imgui/imgui_tables.cpp $imgui/imgui_widgets.cpp"
           include="-Isrc -Ivendor/nanosvg/src -I$imgui"
           g++ -std=c++20 -O1 $include tests/city_interface_test.cpp $sources -o city_test
@@ -108,7 +114,7 @@ jobs:
           g++ -std=c++20 -O1 $include tests/preview.cpp $sources -o preview
           font=$(fc-match -f '%{file}' 'DejaVu Sans')
           mkdir pictures
-          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours query question polls graph bars; do ./preview "$font" 1 pictures/$window.ppm $window; done
+          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours query question polls graph bars dataviews; do ./preview "$font" 1 pictures/$window.ppm $window; done
 
       - name: Upload the pictures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

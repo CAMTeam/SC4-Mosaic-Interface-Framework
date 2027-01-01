@@ -39,6 +39,10 @@ set(MOSAIC_SOURCES
   src/core/ModulePath.cpp
   src/core/Settings.cpp
   src/core/Ui.cpp
+  src/dataviews/DataViewFeature.cpp
+  src/dataviews/DataViewModel.cpp
+  src/dataviews/DataViewPanel.cpp
+  src/dataviews/DataViewReader.cpp
   src/dialogs/DialogFeature.cpp
   src/dialogs/DialogModel.cpp
   src/dialogs/DialogPanel.cpp

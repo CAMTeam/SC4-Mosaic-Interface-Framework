@@ -33,6 +33,9 @@ namespace City
 		void Run(const Action& action);
 		// Closes the window of the dashboard that is open, if any.
 		void CloseOpenPanel();
+		// Shows a data view on the city, without the window of the original. 0: none.
+		void ShowDataView(uint32_t mode);
+		bool IsDataViewShown() const;
 		// The cheat that makes every reward available.
 		bool IsEverythingUnlocked() const;
 		// Null when no city is open.
@@ -52,6 +55,7 @@ namespace City
 		void HideEverything();
 		bool IsOnScreen(uint32_t id) const;
 		bool IsPanelOpen() const;
+		cIGZWin* DataViewWindow() const;
 		void ClosePanels();
 		void Click(uint32_t button);
 		void ClickWithoutMenu(uint32_t button);

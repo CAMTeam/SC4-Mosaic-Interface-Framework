@@ -5,6 +5,7 @@
 #include "city/CityBar.h"
 #include "city/GameInterface.h"
 #include "core/Ui.h"
+#include "dataviews/DataViewFeature.h"
 #include "dialogs/DialogFeature.h"
 #include "map/MapFeature.h"
 #include "statistics/StatisticsFeature.h"
@@ -47,6 +48,7 @@ namespace City
 		Map::Feature map_;
 		Budget::Feature budget_;
 		Statistics::Feature statistics_;
+		DataViews::Feature dataViews_;
 		Dialogs::Feature dialogs_;
 		GameInterface game_;
 		Texts texts_ = EnglishTexts();

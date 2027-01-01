@@ -12,7 +12,6 @@ namespace
 {
 	// Group of the LTEXT of data/SC4Mosaic_Locale_*. The game adds the offset of its language.
 	constexpr uint32_t kTextGroup = 0x55B8C902;
-	constexpr uint32_t kGameTextGroup = 0x6A231EAA;
 
 	void Load(uint32_t group, uint32_t instance, std::string& text)
 	{
@@ -48,9 +47,9 @@ std::string Locale::FormatDate(uint32_t year, uint32_t month, uint32_t day)
 
 void Locale::LoadText(uint32_t instance, std::string& text) { Load(kTextGroup, instance, text); }
 
-std::string Locale::GameText(uint32_t instance)
+std::string Locale::GameText(uint32_t instance, uint32_t group)
 {
 	std::string text;
-	Load(kGameTextGroup, instance, text);
+	Load(group, instance, text);
 	return Catalogue::ToUtf8(text);
 }

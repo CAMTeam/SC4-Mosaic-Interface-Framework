@@ -5,6 +5,8 @@
 //  * Small map (src/map).
 //  * Population panel (src/population).
 //  * Budget (src/budget) and city ordinances.
+//  * Graphs and opinion polls (src/statistics).
+//  * Data views (src/dataviews).
 //  * Query windows and simple dialogs (src/dialogs).
 //
 // All are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
