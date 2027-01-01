@@ -58,4 +58,5 @@ gh attestation verify SC4-Mosaic-v0.1.0.zip --repo CAMTeam/SC4-Mosaic-Interface-
 
 [GNU Lesser General Public License v2.1](LICENSE). SimCity 4 and its original files belong to Electronic Arts and are not
 included.
-`SC4Mosaic.dll` contains code of [gzcom-dll](https://github.com/SC4SDK/gzcom-dll) (LGPL 2.1).
+`SC4Mosaic.dll` contains code of [gzcom-dll](https://github.com/SC4SDK/gzcom-dll) and
+[sc4-render-services](https://github.com/caspervg/sc4-render-services), both LGPL 2.1.

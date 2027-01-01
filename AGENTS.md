@@ -65,8 +65,8 @@ numbers are the same.
 `SC4Mosaic.dll` (`src/`) draws MOSAIC's new windows through the ImGui service of
 [SC4RenderServices](https://github.com/caspervg/sc4-render-services). It is built by GitHub Actions with Visual Studio 2022,
 32-bit; see `CMakeLists.txt`. Logic and drawing stay free of game headers, so they are tested without the game. The style
-and context of ImGui are shared with other mods: change them only with push and pop. Native code follows sections 3, 4 and
-6 of
+and context of ImGui are shared with other mods: change them only with push and pop. Ask your human before adding another
+DLL, a patch of the game's code or a submodule. Native code follows sections 3, 4 and 6 of
 [SC4SIM's AGENTS.md](https://github.com/CAMTeam/SC4-System-Integration-Module/blob/staging/AGENTS.md): gzcom-dll
 interfaces instead of raw vtable indexes, named addresses with their source, version and byte checks before every
 patch, a stated confidence, a differential test.

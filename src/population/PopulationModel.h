@@ -49,6 +49,15 @@ namespace Population
 		std::vector<AgeShare> ages;   // empty when the city has no age data yet
 	};
 
-	std::string FormatNumber(int64_t value, char separator);
-	View BuildView(const Data& data, char separator);
+	// How numbers are written. The two characters are never the same.
+	struct NumberStyle
+	{
+		char thousands = ',';
+		char decimal = '.';
+	};
+
+	// From the two separators of the player's Windows. Only plain characters are used: the panel's font may lack others.
+	NumberStyle ChooseNumberStyle(wchar_t thousands, wchar_t decimal);
+	std::string FormatNumber(int64_t value, NumberStyle style);
+	View BuildView(const Data& data, NumberStyle style);
 }

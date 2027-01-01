@@ -17,6 +17,7 @@ set(MOSAIC_SOURCES
   src/core/Log.cpp
   src/core/ModulePath.cpp
   src/core/Settings.cpp
+  src/population/PopulationHistory.cpp
   src/population/PopulationModel.cpp
   src/population/PopulationPanel.cpp
   src/population/PopulationReader.cpp

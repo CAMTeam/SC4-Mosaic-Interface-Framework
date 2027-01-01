@@ -1,6 +1,6 @@
 // Draws the population panel into a picture without the game, to look at a change before trying it in SimCity 4.
 // Usage: preview <font.ttf> <scale> <out.ppm> [closed]
-// Build: see the "panel-preview" job of .github/workflows/tests.yml.
+// Build: see the "population-panel" job of .github/workflows/tests.yml.
 
 #include "population/PopulationPanel.h"
 
@@ -107,7 +107,7 @@ int main(int count, char** arguments)
 	io.Fonts->GetTexDataAsRGBA32(&font, &fontWidth, &fontHeight);
 
 	Population::Panel panel(count < 5);
-	const Population::View view = Population::BuildView(ExampleCity(), ',');
+	const Population::View view = Population::BuildView(ExampleCity(), {});
 	const Population::Texts texts = Population::EnglishTexts();
 	for (int frame = 0; frame < 3; ++frame)      // ImGui shows a new window from its second frame
 	{

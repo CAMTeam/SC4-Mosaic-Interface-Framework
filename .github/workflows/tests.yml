@@ -53,8 +53,12 @@ jobs:
 
       - name: Test the model
         run: |
-          g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/population_model_test.cpp src/population/PopulationModel.cpp -o model_test
+          g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/population_model_test.cpp \
+            src/population/PopulationModel.cpp src/population/PopulationHistory.cpp -o model_test
           ./model_test
+
+      - name: Test the texts
+        run: python3 tests/test_locale_texts.py
 
       - name: Draw the panel
         run: |
