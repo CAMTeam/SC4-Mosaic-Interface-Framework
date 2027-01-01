@@ -13,6 +13,8 @@ namespace City
 		None,
 		Command,         // a command of the game's command server
 		Button,          // the same as a click on this button of the original interface, which is hidden but still there
+		Menu,            // the same, for a menu that stays open when the button is clicked again
+		Panel,           // the same, for a window that closes when the button is clicked again
 		Original,        // show the original interface again
 	};
 

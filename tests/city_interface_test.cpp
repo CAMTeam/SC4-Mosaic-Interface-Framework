@@ -70,6 +70,12 @@ namespace
 		}
 	}
 
+	void TestNewCity()
+	{
+		for (const Tool& tool : Toolbar(false))
+			for (const Item& item : tool.items) Check(item.label != Text::ObliterateCity, "a city that is not founded cannot be obliterated");
+	}
+
 	void TestWayBack()
 	{
 		for (const bool founded : { false, true })
@@ -88,6 +94,7 @@ int main()
 	TestStatus();
 	TestToolbar(false);
 	TestToolbar(true);
+	TestNewCity();
 	TestWayBack();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
 	return failures ? 1 : 0;

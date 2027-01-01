@@ -66,8 +66,9 @@ void City::Feature::Work()
 	asked_ = false;
 	// A dialog opened by a click runs the game's loop inside it, and this is called again from there.
 	if (working_ || !city_) return;
-	working_ = true;
 	const Action action = std::exchange(clicked_, {});
+	if (game_.IsDialogOpen()) return;   // the original buttons do not work behind a dialog either
+	working_ = true;
 	if (action.kind == ActionKind::Original)
 	{
 		original_ = true;
@@ -78,6 +79,7 @@ void City::Feature::Work()
 		game_.Run(action);       // may close the city
 		if (!original_) game_.KeepHidden(bottomSpace_);
 	}
+	clicked_ = {};   // what was clicked behind a dialog that this action opened
 	working_ = false;
 }
 

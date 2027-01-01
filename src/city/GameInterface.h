@@ -5,6 +5,7 @@
 #include "city/Tools.h"
 
 #include <cstdint>
+#include <vector>
 
 class cIGZWin;
 class cISC4View3DWin;
@@ -19,6 +20,8 @@ namespace City
 		bool Open();
 		void Close();
 
+		// True while a dialog waits for the player: the original buttons do not work then either.
+		bool IsDialogOpen() const;
 		void ShowOriginal();
 		// Hides the original toolbars again if the game has shown them, and lifts its other windows, such as the budget, above
 		// the lowest `bottomSpace` pixels of the screen.
@@ -27,9 +30,28 @@ namespace City
 		void Run(const Action& action);
 
 	private:
+		// A window of the game that was moved up, to put it back later.
+		struct Lifted
+		{
+			const cIGZWin* window;   // only compared: the window may be gone
+			uint32_t id;
+			int32_t distance;
+		};
+
+		static bool LiftAbove(cIGZWin* view, uint32_t id, void* child, void* context);
+		void PutBack();
+		void HideEverything();
+		bool IsOnScreen(uint32_t id) const;
+		bool IsPanelOpen() const;
+		void ClosePanels();
+		void Click(uint32_t button);
+
 		// Not counted references: the game keeps the view until the city closes, and Close() is called before that. A counted
 		// one would be released too late when the game quits after an error.
 		cISC4View3DWin* view_ = nullptr;
 		cIGZWin* window_ = nullptr;   // the window of view_
+		std::vector<Lifted> lifted_;
+		int32_t bottomSpace_ = 0;
+		uint32_t openPanel_ = 0;      // the button of the last panel opened
 	};
 }

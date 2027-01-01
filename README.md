@@ -13,8 +13,9 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 
 Both are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
 of the toolbar brings them back. These parts are still the original ones: the menus of buildings (*More...*, civic
-buildings, landscape, emergency), the budget, advisor, data view and graph windows, the query windows, the My Sim mode
-and the region view. The small map and the news are only in the original interface. Tutorials point at the original
+buildings, landscape, emergency), the windows of the advisors,
+budget, data views, graphs, polls and building styles, the query windows
+and the region view. The small map, the news and the My Sim mode are only in the original interface. Tutorials point at the original
 buttons: play them with the original interface.
 
 ## Installing

@@ -1,6 +1,6 @@
 // Sources, SimCity 4.exe 1.1.641 (disasm) and the UI scripts of SimCity_1.dat:
 //  * cISC4View3DWin::MinimizeUI (slot 55 of vtable 0x00ABCE40, 0x007E91E0) is the game's own "Hide Toolbars": it hides the
-//    control panel, the panel of the current mode and the news, closes the open menu and shows a small button.
+//    control panel, the toolbar of the current mode, its panels and the news, closes the open menu and shows a small button.
 //  * The windows below are children of the view window (0x007EDED0 to 0x007EE5E0).
 //  * A click on any of their buttons arrives as a command message with 0x287259F6 and the button's id. The view is a
 //    message filter of these windows (0x007F58E0); it passes the click to 0x007F4690. cGZWin::DoMessage (0x0099CCF0) asks
@@ -15,6 +15,7 @@
 #include "cIGZCommandServer.h"
 #include "cIGZWin.h"
 #include "cIGZWinBtn.h"
+#include "cIGZWinMgr.h"
 #include "cISC4App.h"
 #include "cISC4View3DWin.h"
 #include "GZServPtrs.h"
@@ -27,24 +28,18 @@ namespace
 	constexpr uint32_t kButtonActivated = cIGZWinBtn::tBtnWinProcCommands::Activated;
 
 	constexpr uint32_t kControlPanel = 0x0987B48F;      // zoom, speed, modes and the small map
-	constexpr uint32_t kHiddenWindows[] = {
-		0x00000043,   // the button that MinimizeUI shows
+	constexpr uint32_t kRestoreButton = 0x00000043;     // shown by MinimizeUI
+	constexpr uint32_t kToolbars[] = {
 		0x69E40A1F,   // mayor toolbar
 		0xE9889775,   // dashboard: funds, rating, RCI
 		0xC991EDA8,   // god toolbar of a new city
 		0x0A78827A,   // god toolbar of a founded city
 		0xC98F49F1,   // options
 	};
-
-	// Moves one child of the view window up, out of the space of the bars.
-	bool LiftAbove(cIGZWin* view, uint32_t, void* child, void* context)
-	{
-		cIGZWin* const window = static_cast<cIGZWin*>(child);
-		const int32_t limit = view->GetH() - *static_cast<const int32_t*>(context);
-		const bool fits = window->GetH() <= limit;
-		if (fits && window->IsVisible() && window->GetB() > limit) window->GZWinOffset(0, limit - window->GetB());
-		return true;
-	}
+	// The windows that the dashboard opens: advisors, budget, data views, graphs, polls and building styles.
+	constexpr uint32_t kPanels[] = {
+		0x6A15C767, 0xCA4C332D, 0xAA3AC000, 0xAA3AC001, 0xAA3AC002, 0xAA32BCE6, 0x8A8B5B71, 0x8A8B5B72, 0x0A4A8176,
+		0x6A64E3C0, 0xABC619D2 };
 }
 
 bool City::GameInterface::Open()
@@ -63,41 +58,142 @@ void City::GameInterface::Close()
 {
 	window_ = nullptr;
 	view_ = nullptr;
+	lifted_.clear();
+	openPanel_ = 0;
+}
+
+bool City::GameInterface::IsDialogOpen() const
+{
+	cIGZWinMgr* const manager = window_ ? window_->GetWindowManager() : nullptr;
+	return manager && manager->IsModal();
 }
 
 void City::GameInterface::ShowOriginal()
 {
-	if (view_) view_->MinimizeUI(false);
+	if (!window_) return;
+	PutBack();
+	view_->MinimizeUI(false);
 }
 
 void City::GameInterface::KeepHidden(int32_t bottomSpace)
 {
 	if (!window_) return;
-	const cIGZWin* const panel = window_->GetChildWindowFromID(kControlPanel);
-	if (panel && panel->IsVisible()) view_->MinimizeUI(true);
-	for (const uint32_t id : kHiddenWindows)
+	if (IsOnScreen(kControlPanel)) HideEverything();
+	// A change of mode, such as founding the city, shows its toolbar, the news and the polls while the rest stays hidden.
+	// MinimizeUI hides them only after everything was shown.
+	for (const uint32_t id : kToolbars)
 	{
-		cIGZWin* const window = window_->GetChildWindowFromID(id);
-		if (window && window->IsVisible()) window->HideWindow();
+		if (!IsOnScreen(id)) continue;
+		view_->MinimizeUI(false);
+		HideEverything();
+		break;
 	}
-	window_->EnumChildren(kWindowInterface, &LiftAbove, &bottomSpace);
+	bottomSpace_ = bottomSpace;
+	window_->EnumChildren(kWindowInterface, &LiftAbove, this);
+}
+
+void City::GameInterface::HideEverything()
+{
+	view_->MinimizeUI(true);
+	openPanel_ = 0;
+	if (cIGZWin* const button = window_->GetChildWindowFromID(kRestoreButton)) button->HideWindow();
+	// MinimizeUI knows only the toolbar of the mode it thinks is open.
+	for (const uint32_t id : kToolbars) if (IsOnScreen(id)) window_->GetChildWindowFromID(id)->HideWindow();
+}
+
+// Moves one child of the view window up, out of the space of the bars.
+bool City::GameInterface::LiftAbove(cIGZWin* view, uint32_t id, void* child, void* context)
+{
+	GameInterface& self = *static_cast<GameInterface*>(context);
+	cIGZWin* const window = static_cast<cIGZWin*>(child);
+	const int32_t limit = view->GetH() - self.bottomSpace_;
+	if (!window->IsVisible() || window->GetB() <= limit || window->GetH() > limit) return true;
+	const int32_t distance = window->GetB() - limit;
+	window->GZWinOffset(0, -distance);
+	for (Lifted& lifted : self.lifted_)
+	{
+		if (lifted.id != id) continue;
+		lifted.distance = lifted.window == window ? lifted.distance + distance : distance;   // a menu is a new window every time
+		lifted.window = window;
+		return true;
+	}
+	self.lifted_.push_back({ window, id, distance });
+	return true;
+}
+
+void City::GameInterface::PutBack()
+{
+	for (const Lifted& lifted : lifted_)
+	{
+		cIGZWin* const window = window_->GetChildWindowFromID(lifted.id);
+		if (window && window == lifted.window) window->GZWinOffset(0, lifted.distance);
+	}
+	lifted_.clear();
+}
+
+bool City::GameInterface::IsOnScreen(uint32_t id) const
+{
+	const cIGZWin* const window = window_->GetChildWindowFromID(id);
+	return window && window->IsVisible();
+}
+
+bool City::GameInterface::IsPanelOpen() const
+{
+	for (const uint32_t id : kPanels) if (IsOnScreen(id)) return true;
+	return false;
+}
+
+// The game has no command for this: its dashboard only changes from one panel to another. It closes them all when the
+// interface is minimized.
+void City::GameInterface::ClosePanels()
+{
+	view_->MinimizeUI(false);
+	HideEverything();
+	for (const uint32_t id : kPanels) if (IsOnScreen(id)) window_->GetChildWindowFromID(id)->HideWindow();
 }
 
 void City::GameInterface::Run(const Action& action)
 {
 	if (!window_) return;
-	if (action.kind == ActionKind::Command)
+	switch (action.kind)
+	{
+	case ActionKind::Command:
 	{
 		const cIGZCommandServerPtr commands;
 		if (commands) commands->ExecuteCommand(action.id, nullptr, nullptr);
+		break;
 	}
-	else if (action.kind == ActionKind::Button)
+	case ActionKind::Menu:
+		view_->CloseSecondaryMenu();
+		Click(action.id);
+		break;
+	case ActionKind::Panel:
+		if (openPanel_ == action.id && IsPanelOpen()) { ClosePanels(); break; }
+		Click(action.id);
+		openPanel_ = action.id;
+		break;
+	case ActionKind::Button:
+		Click(action.id);
+		break;
+	case ActionKind::None:
+	case ActionKind::Original:
+		break;
+	}
+}
+
+void City::GameInterface::Click(uint32_t button)
+{
+	// The message must go to the toolbar that has the button: for some buttons the game looks it up there without checking
+	// that it was found (0x007E73AF).
+	for (const uint32_t id : kToolbars)
 	{
-		cIGZWin* const panel = window_->GetChildWindowFromID(kControlPanel);
-		if (!panel) return;
+		cIGZWin* const toolbar = window_->GetChildWindowFromID(id);
+		if (!toolbar || !toolbar->GetChildWindowFromID(button)) continue;
 		cGZMessage message(cIGZWin::tWinProcMessageTypes::Command);
 		message.dwData1 = kButtonActivated;
-		message.dwData2 = action.id;
-		panel->DoMessage(message);
+		message.dwData2 = button;
+		toolbar->DoMessage(message);
+		return;
 	}
+	Log::Write(Log::Level::Warning, "City interface: the game has no button 0x%08X now.", button);
 }

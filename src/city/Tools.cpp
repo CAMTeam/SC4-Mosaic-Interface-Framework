@@ -1,4 +1,5 @@
 // Command IDs: the table of names and IDs at 0x00B0DD98 of SimCity 4.exe 1.1.641 (ToggleGodPanel, ZoneLowResidentialTool...).
+// The one-way road, the ground highway and the monorail are only in the table at 0x00B09038.
 // Button IDs: the UI scripts 0x2BC90671 (toolbar and dashboard) and 0xAA53E3EA, 0x69E3D347 (god tools) of SimCity_1.dat;
 // the game handles all of them in one function, 0x007F4690.
 
@@ -10,6 +11,8 @@ namespace
 
 	constexpr Action Command(uint32_t id) { return { ActionKind::Command, id }; }
 	constexpr Action Button(uint32_t id) { return { ActionKind::Button, id }; }
+	constexpr Action Menu(uint32_t id) { return { ActionKind::Menu, id }; }
+	constexpr Action Panel(uint32_t id) { return { ActionKind::Panel, id }; }
 
 	constexpr uint32_t kLowResidential = 0x8FD97F, kMediumResidential = 0x4CB944, kHighResidential = 0x1F7A2C;
 	constexpr uint32_t kLowCommercial = 0x8FB8F0, kMediumCommercial = 0x4C8CE0, kHighCommercial = 0x2458A8;
@@ -36,7 +39,7 @@ namespace
 		{ Text::Avenue, Command(0x6B730F78) },
 		{ Text::GroundHighway, Command(0x4BE098FD) },
 		{ Text::ElevatedHighway, Command(0x6A935DC5) },
-		{ Text::MoreBuildings, Button(0xA994824D) },
+		{ Text::MoreBuildings, Menu(0xA994824D) },
 	};
 	constexpr Item kTransit[] = {
 		{ Text::Rail, Command(0x6A935DDA) },
@@ -49,43 +52,51 @@ namespace
 		{ Text::FreightStation, Command(0x6A935DDF) },
 		{ Text::ElevatedRailStation, Command(0x2BFE11C9) },
 		{ Text::FerryTerminal, Command(0x2BFE1095) },
-		{ Text::MoreBuildings, Button(0xA994824D) },
+		{ Text::MoreBuildings, Menu(0xA994824D) },
 	};
 	constexpr Item kUtilities[] = {
 		{ Text::PowerLines, Command(0x6A935DEB) },
 		{ Text::WaterPipes, Command(0x6A935DEE) },
-		{ Text::MoreBuildings, Button(0xE991EE2F) },
+		{ Text::MoreBuildings, Menu(0xE991EE2F) },
 	};
 	constexpr Item kPolice[] = {
 		{ Text::PoliceKiosk, Command(0x2BFE0BEA) },
 		{ Text::PoliceSmall, Command(0x6A935DF1) },
 		{ Text::PoliceLarge, Command(0x6A935DF4) },
 		{ Text::Jail, Command(0x6A935DF7) },
-		{ Text::MoreBuildings, Button(0x0991EE39) },
+		{ Text::MoreBuildings, Menu(0x0991EE39) },
 	};
 	constexpr Item kFire[] = {
 		{ Text::FireSmall, Command(0x6A935DFA) },
 		{ Text::FireLarge, Command(0x6A935DFD) },
-		{ Text::MoreBuildings, Button(0x0991EE39) },
+		{ Text::MoreBuildings, Menu(0x0991EE39) },
 	};
 	constexpr Item kHealth[] = {
 		{ Text::Clinic, Command(0x6A935E0A) },
 		{ Text::Hospital, Command(0x6A935E0D) },
-		{ Text::MoreBuildings, Button(0x0991EE39) },
+		{ Text::MoreBuildings, Menu(0x0991EE39) },
 	};
 	constexpr Item kEducation[] = {
 		{ Text::ElementarySchool, Command(0x6A935E14) },
 		{ Text::HighSchool, Command(0x6A935E11) },
 		{ Text::College, Command(0x6A935E17) },
-		{ Text::MoreBuildings, Button(0x0991EE39) },
+		{ Text::MoreBuildings, Menu(0x0991EE39) },
 	};
 	constexpr Item kGod[] = {
-		{ Text::Disasters, Button(0x69B9324A) },
+		{ Text::Disasters, Menu(0x69B9324A) },
 		{ Text::DayAndNight, Command(0x6A935E27) },
 		{ Text::DayOnly, Command(0x6A935E1E) },
 		{ Text::NightOnly, Command(0x6A935E21) },
 		{ Text::ReconcileEdges, Button(0x4A551A6B) },
 		{ Text::ObliterateCity, Command(0x2A94A5B6) },
+	};
+	// The game refuses to obliterate a city that is not founded (0x007F1EDB).
+	constexpr Item kNewCityGod[] = {
+		{ Text::Disasters, Menu(0x69B9324A) },
+		{ Text::DayAndNight, Command(0x6A935E27) },
+		{ Text::DayOnly, Command(0x6A935E1E) },
+		{ Text::NightOnly, Command(0x6A935E21) },
+		{ Text::ReconcileEdges, Button(0x4A551A6B) },
 	};
 	constexpr Item kCamera[] = {
 		{ Text::ZoomIn, Command(0x6A935CB7) },
@@ -123,10 +134,12 @@ namespace
 		{ Text::Landscape, "landscape", Button(0x8991EE08), {} },
 		{ Text::Emergency, "emergency", Button(0x6991EE42), {} },
 		{ Text::God, "god", {}, kGod },
-		{ Text::Advisors, "advisors", Button(0x49EDF9B7), {}, true },
-		{ Text::Budget, "budget", Button(0x00000041), {} },
-		{ Text::DataViews, "dataviews", Button(0x99887755), {} },
-		{ Text::Graphs, "graphs", Button(0x15200002), {} },
+		{ Text::Advisors, "advisors", Panel(0x49EDF9B7), {}, true },
+		{ Text::Budget, "budget", Panel(0x00000041), {} },
+		{ Text::DataViews, "dataviews", Panel(0x99887755), {} },
+		{ Text::Graphs, "graphs", Panel(0x15200002), {} },
+		{ Text::Polls, "polls", Panel(0x15200003), {} },
+		{ Text::BuildingStyles, "buildingstyles", Panel(0xABC54125), {} },
 		{ Text::Camera, "camera", {}, kCamera, true },
 		{ Text::Menu, "menu", {}, kMenu },
 	};
@@ -134,7 +147,7 @@ namespace
 	constexpr Tool kNewCityToolbar[] = {
 		{ Text::Terraform, "terraform", Button(0x49E95D2B), {} },
 		{ Text::TerrainEffects, "terraineffects", Button(0x8A32DDDB), {} },
-		{ Text::God, "god", {}, kGod },
+		{ Text::God, "god", {}, kNewCityGod },
 		{ Text::FoundCity, "foundcity", Command(0x6A935CA4), {}, true },
 		{ Text::Camera, "camera", {}, kCamera, true },
 		{ Text::Menu, "menu", {}, kMenu },
