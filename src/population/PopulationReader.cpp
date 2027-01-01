@@ -14,17 +14,15 @@
 // Confidence: probable (disassembly, GetPoint and GetCount also run in an emulator). Not yet tested in game.
 
 #include "population/PopulationReader.h"
+#include "core/Locale.h"
 #include "population/PopulationHistory.h"
 
 #include "cIGZDate.h"
-#include "cIGZString.h"
 #include "cISC4City.h"
 #include "cISC4HistoryWarehouse.h"
 #include "cISC4ResidentialSimulator.h"
 #include "cISC4Simulator.h"
 #include "cRZAutoRefCount.h"
-#include "StringResourceKey.h"
-#include "StringResourceManager.h"
 
 #include <cmath>
 #include <iterator>
@@ -43,7 +41,6 @@ namespace
 	constexpr int32_t kLongerThanAnyCity = 300 * 365;
 
 	// LTEXT of data/SC4Mosaic_Locale_*, in the order of Population::Text.
-	constexpr uint32_t kTextGroup = 0x55B8C902;
 	constexpr uint32_t kTextInstances[] = {
 		0x4DF8E033, 0xD4FCE5B9, 0xC6826FB3, 0x127AAD61, 0xB134AF53, 0xBD1C8737, 0x4C378811, 0x30C53A86, 0x03A1D370,
 		0x4EEA244F, 0xF04FE9C1, 0xCA4CEF30, 0x0DE9FC75, 0xCD597A55, 0xE56796B2, 0x60144607, 0x3F2DF597 };
@@ -143,11 +140,6 @@ bool Population::ReadCity(cISC4City& city, Data& data)
 Population::Texts Population::LoadTexts()
 {
 	Texts texts = EnglishTexts();
-	for (std::size_t n = 0; n < texts.size(); ++n)
-	{
-		cRZAutoRefCount<cIGZString> text;
-		if (StringResourceManager::GetLocalizedString(StringResourceKey(kTextGroup, kTextInstances[n]), text) && text && text->Strlen() > 0)
-			texts[n].assign(text->ToChar(), text->Strlen());
-	}
+	for (std::size_t n = 0; n < texts.size(); ++n) Locale::LoadText(kTextInstances[n], texts[n]);
 	return texts;
 }

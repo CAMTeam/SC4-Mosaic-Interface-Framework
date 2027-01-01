@@ -1,0 +1,46 @@
+// The toolbar: which buttons it has and what each one asks the game to do. No game headers here, so the tests can run it.
+#pragma once
+#include "city/CityTexts.h"
+
+#include <cstdint>
+#include <span>
+#include <string_view>
+
+namespace City
+{
+	enum class ActionKind
+	{
+		None,
+		Command,         // a command of the game's command server
+		Button,          // the same as a click on this button of the original interface, which is hidden but still there
+		Menu,            // the same, for a menu that stays open when the button is clicked again
+		Panel,           // the same, for a window that closes when the button is clicked again
+		Original,        // show the original interface again
+	};
+
+	struct Action
+	{
+		ActionKind kind = ActionKind::None;
+		uint32_t id = 0;
+	};
+
+	struct Item
+	{
+		Text label;
+		Action action;
+		uint32_t colour = 0;   // 0xRRGGBB of a zone, 0 for none
+	};
+
+	// A button of the toolbar. With items it opens them, without items it does its action.
+	struct Tool
+	{
+		Text label;
+		std::string_view icon;
+		Action action;
+		std::span<const Item> items;
+		bool startsGroup = false;
+	};
+
+	// Before a city is founded only the god tools work, as in the original interface.
+	std::span<const Tool> Toolbar(bool cityIsFounded);
+}

@@ -1,7 +1,8 @@
-// Draws the population panel into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> [closed]
-// Build: see the "population-panel" job of .github/workflows/tests.yml.
+// Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity>
+// Build: see the "windows" job of .github/workflows/tests.yml.
 
+#include "city/CityBar.h"
 #include "population/PopulationPanel.h"
 
 #include "imgui.h"
@@ -10,6 +11,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
+#include <memory>
+#include <string>
 #include <vector>
 
 namespace
@@ -74,13 +78,41 @@ namespace
 		data.ages = { 7200.f, 6100.f, 11800.f, 12400.f, 10900.f, 8900.f, 6900.f, 4300.f, 1962.f };
 		return data;
 	}
+
+	City::StatusData ExampleStatus(bool founded)
+	{
+		City::StatusData data;
+		data.cityName = "Cupertino";
+		data.date = "30 Dec 2026";
+		data.founded = founded;
+		data.speed = City::Speed::Medium;
+		data.funds = 1284530;
+		data.monthlyBalance = 2417;
+		data.population = 70462;
+		data.mayorRating = 46;
+		data.demands = { City::Demand{ 3200.0f, 6000.0f, -6000.0f }, City::Demand{ -900.0f, 9000.0f, -9000.0f }, City::Demand{ 5100.0f, 6000.0f, -6000.0f } };
+		return data;
+	}
+
+	// What to draw in every frame.
+	std::function<void(float)> Scene(const std::string& name)
+	{
+		if (name == "population" || name == "button")
+			return [panel = Population::Panel(name == "population"), view = Population::BuildView(ExampleCity(), {})](float scale) mutable {
+				panel.Draw(view, Population::EnglishTexts(), scale); };
+		const auto bar = std::make_shared<City::Bar>();
+		if (name == "items") bar->Open(&City::Toolbar(true)[3]);
+		return [bar, status = City::BuildStatus(ExampleStatus(name != "newcity"), {})](float scale) { bar->Draw(status, City::EnglishTexts(), scale); };
+	}
 }
 
 int main(int count, char** arguments)
 {
-	if (count < 4) return 2;
+	if (count < 5) return 2;
 	const float scale = std::strtof(arguments[2], nullptr);
-	Picture picture{ int(440 * scale), int(620 * scale), {} };
+	const std::string name = arguments[4];
+	const bool wide = name != "population" && name != "button";
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)
@@ -106,13 +138,11 @@ int main(int count, char** arguments)
 	int fontWidth = 0, fontHeight = 0;
 	io.Fonts->GetTexDataAsRGBA32(&font, &fontWidth, &fontHeight);
 
-	Population::Panel panel(count < 5);
-	const Population::View view = Population::BuildView(ExampleCity(), {});
-	const Population::Texts texts = Population::EnglishTexts();
+	const std::function<void(float)> draw = Scene(name);
 	for (int frame = 0; frame < 3; ++frame)      // ImGui shows a new window from its second frame
 	{
 		ImGui::NewFrame();
-		panel.Draw(view, texts, scale);
+		draw(scale);
 		ImGui::Render();
 	}
 

@@ -5,9 +5,18 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 
 ## Features
 
-- **Population panel** (`SC4Mosaic.dll`): a dark, translucent window over the city with residents by wealth, jobs,
-  education, health, life expectancy and the age distribution. A button opens and closes it. It has not been tested in
-  the game yet. The game's own windows are not changed.
+- **City interface**: a toolbar and a status bar at the bottom of the screen instead of the original toolbars. The
+  toolbar has the zones, roads, rails, services, god tools, views and the game menu. The status bar has the speed, date,
+  demand, mayor rating, funds and population. Before a city is founded, it has the terrain tools.
+- **Population panel**: residents by wealth, jobs, education, health, life expectancy and the age distribution. A click on
+  the population opens it.
+
+Both are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
+of the toolbar brings them back. These parts are still the original ones: the menus of buildings (*More...*, civic
+buildings, landscape, emergency), the windows of the advisors,
+budget, data views, graphs, polls and building styles, the query windows
+and the region view. The small map, the news and the My Sim mode are only in the original interface. Tutorials point at the original
+buttons: play them with the original interface.
 
 ## Installing
 
@@ -17,7 +26,7 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 3. Copy the `SC4Mosaic_Locale_*.dat` files anywhere in Plugins. Languages: English and Italian (machine translation);
    the others show English.
 
-`SC4Mosaic.ini` sets the size and turns the panel off. `SC4Mosaic.log`, next to the DLL, says what was installed.
+`SC4Mosaic.ini` sets the size and turns the city interface or the population panel off. `SC4Mosaic.log`, next to the DLL, says what was installed.
 
 ## Building
 
@@ -25,14 +34,16 @@ The data needs Python 3.8 or later, no other packages. `python tools/build_dat.p
 into `build/`. A package is a folder with one subfolder per entry type; every entry is a file with a matching `.TGI` file (Type, Group
 and Instance in hexadecimal, one per line).
 
-The DLL needs Visual Studio 2022 and the submodules (`git submodule update --init --recursive`):
+The DLL needs Visual Studio 2022, Python and the submodules (`git submodule update --init --recursive`):
 
 ```sh
 cmake -S . -B build/dll -A Win32
 cmake --build build/dll --config Release --target SC4Mosaic
 ```
 
-`tests/preview.cpp` draws the panel into a picture without the game.
+`tests/preview.cpp` draws the windows into pictures without the game.
+
+The icons are the SVG files of `icons/`; `src/icons/IconSet.h` says what they may use. The build puts them into the DLL.
 
 ## Contributing
 
@@ -59,4 +70,5 @@ gh attestation verify SC4-Mosaic-v0.1.0.zip --repo CAMTeam/SC4-Mosaic-Interface-
 [GNU Lesser General Public License v2.1](LICENSE). SimCity 4 and its original files belong to Electronic Arts and are not
 included.
 `SC4Mosaic.dll` contains code of [gzcom-dll](https://github.com/SC4SDK/gzcom-dll) and
-[sc4-render-services](https://github.com/caspervg/sc4-render-services), both LGPL 2.1.
+[sc4-render-services](https://github.com/caspervg/sc4-render-services), both LGPL 2.1, and of
+[NanoSVG](https://github.com/memononen/nanosvg) (zlib licence).

@@ -3,6 +3,7 @@
 
 struct Settings
 {
+	bool cityInterfaceEnabled = true;
 	bool populationPanelEnabled = true;
 	bool populationPanelStartsOpen = true;
 	// 0 = chosen from the height of the game window.

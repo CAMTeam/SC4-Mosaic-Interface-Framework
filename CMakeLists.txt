@@ -14,9 +14,19 @@ set(GZCOM ${CMAKE_SOURCE_DIR}/vendor/gzcom-dll/gzcom-dll)
 
 set(MOSAIC_SOURCES
   src/MosaicDllDirector.cpp
+  src/city/CityBar.cpp
+  src/city/CityFeature.cpp
+  src/city/GameInterface.cpp
+  src/city/StatusModel.cpp
+  src/city/StatusReader.cpp
+  src/city/Tools.cpp
+  src/core/Locale.cpp
   src/core/Log.cpp
   src/core/ModulePath.cpp
   src/core/Settings.cpp
+  src/core/Ui.cpp
+  src/icons/IconSet.cpp
+  src/population/PopulationFeature.cpp
   src/population/PopulationHistory.cpp
   src/population/PopulationModel.cpp
   src/population/PopulationPanel.cpp
@@ -25,16 +35,28 @@ set(MOSAIC_SOURCES
 set(GZCOM_SOURCES
   ${GZCOM}/src/cRZBaseString.cpp
   ${GZCOM}/src/cRZCOMDllDirector.cpp
+  ${GZCOM}/src/cRZMessage2.cpp
+  ${GZCOM}/src/cRZMessage2Standard.cpp
   ${GZCOM}/src/StringResourceManager.cpp
 )
 
-add_library(SC4Mosaic SHARED ${MOSAIC_SOURCES} ${GZCOM_SOURCES} src/SC4Mosaic.def)
-target_include_directories(SC4Mosaic PRIVATE src ${GZCOM}/include)
+# The icons go into the DLL as text.
+find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
+file(GLOB MOSAIC_ICONS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/icons/*.svg)
+set(ICON_SOURCE ${CMAKE_BINARY_DIR}/IconFiles.cpp)
+add_custom_command(OUTPUT ${ICON_SOURCE}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/embed_icons.py ${CMAKE_SOURCE_DIR}/icons ${ICON_SOURCE}
+  DEPENDS ${MOSAIC_ICONS} ${CMAKE_SOURCE_DIR}/tools/embed_icons.py
+  VERBATIM)
+
+add_library(SC4Mosaic SHARED ${MOSAIC_SOURCES} ${GZCOM_SOURCES}
+  ${ICON_SOURCE} src/icons/NanoSvg.cpp src/SC4Mosaic.def)
+target_include_directories(SC4Mosaic PRIVATE src ${GZCOM}/include vendor/nanosvg/src)
 target_compile_definitions(SC4Mosaic PRIVATE WIN32 _WINDOWS NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_compile_options(SC4Mosaic PRIVATE /permissive- /utf-8)
-# All warnings, as errors, for MOSAIC's own code; none for gzcom-dll, which is not changed here.
+# All warnings, as errors, for MOSAIC's own code; none for gzcom-dll and NanoSVG, which are not changed here.
 set_source_files_properties(${MOSAIC_SOURCES} PROPERTIES COMPILE_OPTIONS "/W4;/WX")
-set_source_files_properties(${GZCOM_SOURCES} PROPERTIES COMPILE_OPTIONS /W0)
+set_source_files_properties(${GZCOM_SOURCES} src/icons/NanoSvg.cpp PROPERTIES COMPILE_OPTIONS /W0)
 # Static runtime: players do not need to install the Visual C++ redistributable for this DLL.
 set_property(TARGET SC4Mosaic PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
