@@ -58,6 +58,42 @@ namespace
 		Check(page[9] == nothing, "what is transparent stays so");
 	}
 
+	void TestWindow()
+	{
+		// The panel of the advisors: 840 by 144, with the picture of its background at the right.
+		Dialog dialog;
+		dialog.place = { 140, 613, 980, 757 };
+		dialog.controls.resize(2);
+		dialog.controls[0].area = { 300, 11, 786, 35 };
+		dialog.controls[1].kind = Kind::Picture;
+		dialog.controls[1].area = { 261, 33, 285, 57 };
+		Check(!TakesMouse(dialog), "nothing to click");
+		Trim(dialog, { 286, 6, 832, 136 });
+		Check(dialog.place.left == 401 && dialog.place.top == 619 && dialog.place.right == 972 && dialog.place.bottom == 749, "only what is seen");
+		Check(dialog.controls[0].area.left == 39 && dialog.controls[0].area.top == 5, "the controls stay where they were on the screen");
+		dialog.controls[0].kind = Kind::Canvas;
+		Check(TakesMouse(dialog), "a page of text has links");
+		dialog.controls[0].takesMouse = false;
+		Check(!TakesMouse(dialog), "one that the original lets the mouse through");
+		Dialog empty;
+		empty.place = { 5, 5, 25, 25 };
+		Trim(empty, {});
+		Check(empty.place.left == 5 && empty.place.Width() == 20, "nothing in it");
+		Check(HasOneColour({ 1, 1, 1 }) && !HasOneColour({ 1, 2 }) && HasOneColour({}), "one colour");
+	}
+
+	void TestStack()
+	{
+		const Placed bar{ 1, { 139, 613, 1020, 752 } }, sims{ 2, { 149, 613, 1010, 747 } }, news{ 3, { 130, 10, 570, 60 } };
+		std::vector<uint64_t> stack;
+		Check(UpdateStack(stack, { bar, sims }) && stack == std::vector<uint64_t>{ 1, 2 }, "two new windows");
+		Check(UpdateStack(stack, { bar, sims, news }) && stack.front() == 3, "a new one that is far from the others may be behind them");
+		Check(UpdateStack(stack, { sims, news }) && stack == std::vector<uint64_t>{ 3, 2 }, "one closed");
+		Check(UpdateStack(stack, { bar, sims, news }) && stack.front() == 1, "a new one behind the others");
+		stack = { 1 };
+		Check(!UpdateStack(stack, { bar, sims }) && stack == std::vector<uint64_t>{ 1, 2 }, "a new one in front: all must be made new");
+	}
+
 	void TestScale()
 	{
 		const Area dialog{ 100, 100, 392, 384 };
@@ -82,6 +118,8 @@ int main()
 	TestBackground();
 	TestHint();
 	TestCanvas();
+	TestWindow();
+	TestStack();
 	TestScale();
 	TestPosition();
 	if (failures == 0) std::puts("all checks passed");

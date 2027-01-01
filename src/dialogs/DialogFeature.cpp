@@ -6,59 +6,174 @@
 
 #include <Windows.h>
 #include <algorithm>
+#include <ranges>
 #include <utility>
 
 namespace
 {
 	constexpr uint64_t kReadMilliseconds = 250;
 	constexpr uint64_t kAnswerMilliseconds = 50;   // the game handles a click only after this
-}
+	constexpr uint64_t kPaintMilliseconds = 66;    // for what moves
 
-void Dialogs::Feature::Render(float scale)
-{
-	// A dialog that MOSAIC cannot draw must not be covered by the ones behind it.
-	if (!order_.empty() && !mirrors_.contains(order_.back())) return;
-	for (const uint64_t id : order_)
+	// ImGui never forgets a name and the place of its window, so no two stacks may have the same number.
+	uint32_t NewStackNumber()
 	{
-		const auto found = mirrors_.find(id);
-		if (found == mirrors_.end()) continue;
-		Mirror& mirror = found->second;
-		Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, id != order_.back());
-		if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));
+		static uint32_t last = 0;
+		return ++last;
+	}
+
+	std::vector<uint64_t> IdsOf(const std::vector<cRZAutoRefCount<cIGZWin>>& originals)
+	{
+		std::vector<uint64_t> ids;
+		for (const auto& original : originals) ids.push_back(Dialogs::IdOf(*original));
+		return ids;
 	}
 }
 
-void Dialogs::Feature::Work(cIGZWinMgr& manager)
+Dialogs::Feature::Feature(cIGZImGuiService& service) : service_(service), stackNumber_(NewStackNumber()) {}
+
+void Dialogs::Feature::RenderWindows(float scale, float bottom)
+{
+	if (IsOriginalInFront()) return;
+	// ImGui puts each new one behind all others: the front one goes first. See Stack.
+	for (const uint64_t id : std::views::reverse(windows_)) RenderMirror(id, scale, bottom, !dialogs_.empty());
+}
+
+void Dialogs::Feature::RenderDialogs(float scale)
+{
+	if (IsOriginalInFront()) return;
+	for (const uint64_t id : dialogs_) RenderMirror(id, scale, ImGui::GetIO().DisplaySize.y, id != dialogs_.back());
+}
+
+// A dialog that MOSAIC cannot draw must not be covered by the windows behind it.
+bool Dialogs::Feature::IsOriginalInFront() const { return !dialogs_.empty() && !mirrors_.contains(dialogs_.back()); }
+
+void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float bottom, bool isBehind)
+{
+	const auto found = mirrors_.find(id);
+	if (found == mirrors_.end()) return;
+	Mirror& mirror = found->second;
+	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, bottom, isBehind);
+	if (action.kind == Action::Kind::Press || action.kind == Action::Kind::Drag) held_ = action;
+	if (action.kind == Action::Kind::Drop) held_.reset();
+	if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));
+}
+
+void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent)
+{
+	Originals originals = OpenWindows(parent);
+	const std::vector<uint64_t> windows = IdsOf(originals);
+	const Originals waiting = OpenDialogs(manager);
+	const std::vector<uint64_t> dialogs = IdsOf(waiting);
+	originals.insert(originals.end(), waiting.begin(), waiting.end());
+
+	const uint64_t now = GetTickCount64();
+	if (!actions_.empty()) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
+	PassOn(manager, originals);
+	Follow(originals);
+
+	// At once when a window opens or closes, so that the original is hardly seen.
+	const bool isSame = windows == windows_ && dialogs == dialogs_;
+	if (!isSame || now >= nextRead_)
+	{
+		windows_ = windows;
+		dialogs_ = dialogs;
+		nextRead_ = now + kReadMilliseconds;
+		nextPaint_ = now + kPaintMilliseconds;
+		ReadAll(originals);
+		Stack();
+	}
+	else if (now >= nextPaint_)
+	{
+		nextPaint_ = now + kPaintMilliseconds;
+		for (const auto& original : originals)
+			if (const auto found = mirrors_.find(IdOf(*original)); found != mirrors_.end()) found->second.pictures.Read(*original, found->second.dialog, true);
+	}
+}
+
+// Only the front dialog can be used while there is one.
+void Dialogs::Feature::PassOn(cIGZWinMgr& manager, const Originals& originals)
 {
 	const std::vector<Action> actions = std::exchange(actions_, {});
-	if (!manager.IsModal() && order_.empty()) return;
-	const std::vector<cRZAutoRefCount<cIGZWin>> windows = OpenDialogs(manager);
-	std::vector<uint64_t> order;
-	for (const auto& window : windows) order.push_back(IdOf(*window));
-	const uint64_t now = GetTickCount64();
+	const bool hasDialog = !originals.empty() && originals.back()->GetFlag(cIGZWin::WinFlag_Modal);
 	for (const Action& action : actions)
-		if (!windows.empty() && action.dialog == order.back()) Do(manager, *windows.back(), action);
-	if (!actions.empty()) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
+		for (const auto& original : originals)
+			if (IdOf(*original) == action.dialog && (!hasDialog || original == originals.back())) Do(manager, *original, action);
+}
 
-	// At once when a dialog opens or closes, so that the original is hardly seen.
-	if (order == order_ && now < nextRead_) return;
-	order_ = order;
-	nextRead_ = now + kReadMilliseconds;
-	std::erase_if(mirrors_, [&](const auto& mirror) { return std::find(order.begin(), order.end(), mirror.first) == order.end(); });
-	for (std::size_t n = 0; n < windows.size(); ++n)
+// A window can move, such as the one of a city with its region.
+void Dialogs::Feature::Follow(const Originals& originals)
+{
+	for (const auto& original : originals)
 	{
-		std::optional<Dialog> dialog = Read(*windows[n]);
-		if (!dialog) { mirrors_.erase(order[n]); continue; }
-		Mirror& mirror = mirrors_.try_emplace(order[n], service_).first->second;
+		const auto found = mirrors_.find(IdOf(*original));
+		if (found == mirrors_.end()) continue;
+		Mirror& mirror = found->second;
+		int32_t left = 0, top = 0;
+		Corner(*original, left, top);
+		const int32_t x = left - mirror.left, y = top - mirror.top;
+		Area& place = mirror.dialog.place;
+		place = { place.left + x, place.top + y, place.right + x, place.bottom + y };
+		mirror.left = left;
+		mirror.top = top;
+	}
+}
+
+void Dialogs::Feature::ReadAll(const Originals& originals)
+{
+	const std::vector<uint64_t> ids = IdsOf(originals);
+	std::erase_if(mirrors_, [&](const auto& mirror) { return std::find(ids.begin(), ids.end(), mirror.first) == ids.end(); });
+	for (const auto& original : originals)
+	{
+		const uint64_t id = IdOf(*original);
+		std::optional<Dialog> dialog = Read(*original);
+		if (!dialog) { mirrors_.erase(id); continue; }
+		Mirror& mirror = mirrors_.try_emplace(id, service_).first->second;
+		dialog->stack = mirror.dialog.stack;
 		mirror.dialog = std::move(*dialog);
-		mirror.pictures.Read(*windows[n], mirror.dialog);
+		Corner(*original, mirror.left, mirror.top);
+		mirror.pictures.Read(*original, mirror.dialog);
+	}
+}
+
+// The windows must lie on each other as in the game. ImGui has no way to order them: when its order is wrong, all of them
+// become new ones.
+void Dialogs::Feature::Stack()
+{
+	std::vector<Placed> placed;
+	for (const uint64_t id : windows_) if (const auto found = mirrors_.find(id); found != mirrors_.end()) placed.push_back({ id, found->second.dialog.place });
+	// One that comes back would get its old place.
+	const std::vector<uint64_t> before = stack_;
+	const bool hasReturned = std::any_of(placed.begin(), placed.end(), [&](const Placed& window) {
+		return named_.contains(window.id) && std::find(before.begin(), before.end(), window.id) == before.end(); });
+	if (hasReturned) stack_.clear();
+	if (!UpdateStack(stack_, placed) || hasReturned)
+	{
+		stackNumber_ = NewStackNumber();
+		named_.clear();
+		if (held_)
+		{
+			// The new window of ImGui does not know that the mouse holds something: let it go.
+			held_->kind = Action::Kind::Drop;
+			actions_.push_back(*std::exchange(held_, std::nullopt));
+		}
+	}
+	for (const Placed& window : placed)
+	{
+		mirrors_.at(window.id).dialog.stack = stackNumber_;
+		named_.insert(window.id);
 	}
 }
 
 void Dialogs::Feature::Forget()
 {
 	mirrors_.clear();
-	order_.clear();
+	windows_.clear();
+	dialogs_.clear();
+	stack_.clear();
+	named_.clear();
+	stackNumber_ = NewStackNumber();
+	held_.reset();
 	actions_.clear();
 	nextRead_ = 0;
 }

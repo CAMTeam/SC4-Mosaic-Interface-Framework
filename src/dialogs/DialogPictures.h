@@ -19,7 +19,8 @@ namespace Dialogs
 		~Pictures();
 
 		// Reads the pictures again. Call outside of drawing.
-		void Read(cIGZWin& window, const Dialog& dialog);
+		// `onlyMoving`: only the small canvases, such as the headlines and the instruments of a vehicle.
+		void Read(cIGZWin& window, const Dialog& dialog, bool onlyMoving = false);
 		// Call while drawing.
 		Picture Get(uint64_t control);
 		// Call while ImGui still exists.

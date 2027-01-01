@@ -37,6 +37,7 @@ namespace Dialogs
 		// Of a canvas that reaches out of the window around it: where the visible part begins.
 		int32_t shiftX = 0, shiftY = 0;
 		bool takesMouse = true;     // a canvas
+		bool isOnlyIfPainted = false;   // a canvas that is empty until the game paints something into it
 	};
 
 	struct Dialog
@@ -44,6 +45,8 @@ namespace Dialogs
 		uint64_t id = 0;
 		Area place;                 // on the screen
 		std::vector<Control> controls;   // from back to front
+		uint32_t stack = 0;         // another number makes a new window of ImGui
+		bool isModal = true;        // it waits for the player, and nothing else can be used
 	};
 
 	// What the player did in the window.
@@ -75,6 +78,23 @@ namespace Dialogs
 	bool IsPaper(const std::vector<uint32_t>& pixels);
 	// Makes it light text on the dark background of MOSAIC. Red stays red and blue stays blue.
 	void Darken(std::vector<uint32_t>& pixels);
+
+	bool HasOneColour(const std::vector<uint32_t>& pixels);
+
+	// True when there is something to click. Other windows, such as a text beside the mouse, must not take the mouse away
+	// from the city.
+	bool TakesMouse(const Dialog& dialog);
+	struct Placed
+	{
+		uint64_t id = 0;
+		Area place;
+	};
+	// `stack`: the order that ImGui has, from back to front. It puts every new window behind all others, and the front ones are
+	// drawn first. Makes the stack fit to `windows`. False when two windows that are near each other would be in the wrong
+	// order: then all of them must be made new.
+	bool UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed>& windows);
+	// Makes the window as small as what is in it. `background`: a part that always stays, in pixels of the window.
+	void Trim(Dialog& dialog, const Area& background);
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);

@@ -24,6 +24,8 @@
 #include "cRZBaseVariant.h"
 #include "GZServPtrs.h"
 
+#include <algorithm>
+#include <iterator>
 namespace
 {
 	void SendClick(cIGZWin& window, uint32_t button)
@@ -48,7 +50,12 @@ namespace
 		0x0A78827A,   // god toolbar of a founded city
 		0xC98F49F1,   // options
 	};
+	// The toolbar of the mode with the sims, its parts and the profile of one sim (UI script 0xAA1F1F57, 0x0076E8E0).
+	constexpr uint32_t kMySims[] = { 0x698894D3, 0xCA1F1D9C, 0xEA1F1E4D, 0xAA1F1EC5, 0xEA1F1E5E, 0x6A61E29F };
+	constexpr uint32_t kToggleMySims = 0x6A935CA8;      // command, see Tools.cpp
 	constexpr uint32_t kNewsStrip = 0xCA2AEDC0;
+	constexpr std::size_t kNewsOffset = 0x2DC;          // the object of the news in the one of the view (0x007E92C0)
+	constexpr std::size_t kShowNewsSlot = 5;            // of its vtable 0x00AB5164
 	constexpr uint32_t kOpenNews = 0xCA2AEDCC;          // button of the strip
 	constexpr uint32_t kNewsWindow = 0xAA231508;
 	// The message of a click in a menu of items, and the kinds of them. Its handler, 0x007F3E9A, calls 0x007E9FA0, which
@@ -112,6 +119,7 @@ void City::GameInterface::ShowOriginal()
 	if (!window_) return;
 	PutBack();
 	ShowDataView(0);
+	view_->MinimizeUI(true);   // the game must think that everything is hidden, or it does not show what KeepHidden hid
 	if (cIGZWin* const dataViews = window_->GetChildWindowFromID(kDataViews)) dataViews->ShowWindow();
 	view_->MinimizeUI(false);
 }
@@ -119,12 +127,19 @@ void City::GameInterface::ShowOriginal()
 void City::GameInterface::KeepHidden(int32_t bottomSpace)
 {
 	if (!window_) return;
-	if (IsOnScreen(kControlPanel)) HideEverything();
+	// MinimizeUI would also close the toolbar of the sims, so what comes with it is hidden one by one.
+	const bool isInMySims = IsInMySims();
+	if (isInMySims)
+	{
+		if (IsOnScreen(kControlPanel)) window_->GetChildWindowFromID(kControlPanel)->HideWindow();
+		for (const uint32_t id : kToolbars) if (IsOnScreen(id)) window_->GetChildWindowFromID(id)->HideWindow();
+	}
+	else if (IsOnScreen(kControlPanel)) HideEverything();
 	// A change of mode, such as founding the city, shows its toolbar, the news and the polls while the rest stays hidden.
 	// MinimizeUI hides them only after everything was shown.
 	for (const uint32_t id : kToolbars)
 	{
-		if (!IsOnScreen(id)) continue;
+		if (isInMySims || !IsOnScreen(id)) continue;
 		view_->MinimizeUI(false);
 		HideEverything();
 		break;
@@ -132,6 +147,7 @@ void City::GameInterface::KeepHidden(int32_t bottomSpace)
 	// MOSAIC has its own list of data views. Hiding the outer window leaves the one that does the work as it is.
 	if (IsOnScreen(kDataViews)) window_->GetChildWindowFromID(kDataViews)->HideWindow();
 	bottomSpace_ = bottomSpace;
+	MoveHeadlines();
 	window_->EnumChildren(kWindowInterface, &LiftAbove, this);
 }
 
@@ -142,6 +158,37 @@ void City::GameInterface::HideEverything()
 	if (cIGZWin* const button = window_->GetChildWindowFromID(kRestoreButton)) button->HideWindow();
 	// MinimizeUI knows only the toolbar of the mode it thinks is open.
 	for (const uint32_t id : kToolbars) if (IsOnScreen(id)) window_->GetChildWindowFromID(id)->HideWindow();
+}
+
+// The strip with the headlines goes to the top of the screen: at the bottom it would be over the toolbar of MOSAIC.
+void City::GameInterface::MoveHeadlines()
+{
+	cIGZWin* const strip = window_->GetChildWindowFromID(kNewsStrip);
+	if (!strip) return;
+	if (!strip->IsVisible())
+	{
+		// As MinimizeUI(false) does (0x007E92C0): this also starts the clock that changes the headlines (0x00772920).
+		void* const news = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(view_) + kNewsOffset);
+		if (!news) return;
+		using Show = void(__thiscall*)(void*);
+		(*reinterpret_cast<Show**>(news))[kShowNewsSlot](news);
+	}
+	const int32_t distance = strip->GetT();
+	if (distance == 0) return;
+	strip->GZWinOffset(0, -distance);
+	std::erase_if(lifted_, [](const Lifted& lifted) { return lifted.id == kNewsStrip; });
+	lifted_.push_back({ strip, kNewsStrip, distance });
+}
+
+bool City::GameInterface::IsInMySims() const
+{
+	return std::any_of(std::begin(kMySims), std::end(kMySims), [this](uint32_t id) { return IsOnScreen(id); });
+}
+
+// As the buttons of the modes in the original control panel. Leaving goes to the mode of the mayor, the one of MOSAIC.
+void City::GameInterface::ToggleMySims()
+{
+	if (window_) Run({ ActionKind::Command, IsInMySims() ? kToggleMayorPanel : kToggleMySims });
 }
 
 // Moves one child of the view window up, out of the space of the bars.
@@ -280,6 +327,7 @@ void City::GameInterface::Run(const Action& action)
 	case ActionKind::Graphs:
 	case ActionKind::Polls:
 	case ActionKind::DataViews:
+	case ActionKind::MySims:
 	case ActionKind::Catalogue:
 	case ActionKind::Map:
 		break;

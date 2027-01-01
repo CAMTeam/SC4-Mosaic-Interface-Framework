@@ -99,26 +99,28 @@ namespace
 	}
 }
 
-Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, float wantedScale, bool isBehind)
+Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, float wantedScale, float bottom, bool isBehind)
 {
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const float scale = ScaleOf(dialog.place, wantedScale, screen.x, screen.y);
 	const float width = static_cast<float>(dialog.place.Width()), height = static_cast<float>(dialog.place.Height());
 	const ImVec2 size(width * scale, height * scale);
 	const ImVec2 at(std::floor(Position(static_cast<float>(dialog.place.left), width, size.x, screen.x)),
-		std::floor(Position(static_cast<float>(dialog.place.top), height, size.y, screen.y)));
+		std::floor(Position(static_cast<float>(dialog.place.top), height, size.y, bottom)));
 
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(ImVec2(size.x + 1.0f, size.y + 1.0f));   // nothing of the original may be seen at the edge
 	const bool isNew = dialog_ != dialog.id;
-	if (isNew) { ImGui::SetNextWindowFocus(); writing_ = 0; }          // above the other windows of MOSAIC
+	if (isNew) writing_ = 0;
+	if (isNew && dialog.isModal) ImGui::SetNextWindowFocus();          // above the other windows of MOSAIC
 	dialog_ = dialog.id;
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
 	char name[40]{};
-	std::snprintf(name, sizeof(name), "##MosaicDialog%llX", static_cast<unsigned long long>(dialog.id));
-	const bool isVisible = ImGui::Begin(name, nullptr, kWindowFlags | (isBehind ? ImGuiWindowFlags_NoInputs : 0));
+	std::snprintf(name, sizeof(name), "##MosaicDialog%llX_%X", static_cast<unsigned long long>(dialog.id), static_cast<unsigned>(dialog.stack));
+	const bool isVisible = ImGui::Begin(name, nullptr, kWindowFlags | (dialog.isModal ? 0 : ImGuiWindowFlags_NoBringToFrontOnFocus) |
+		(isBehind || !TakesMouse(dialog) ? ImGuiWindowFlags_NoInputs : 0));
 	ImGui::PopStyleVar(3);
 	Frame frame{ dialog, pictureOf, scale, ImGui::GetWindowDrawList(), {} };
 	frame.action.dialog = dialog.id;
@@ -214,7 +216,7 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 {
 	const Picture picture = control.text.empty() ? frame.pictureOf(control.id) : Picture();
 	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
-	else
+	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
 	{
 		frame.draw->AddRectFilled(from, to, control.isOn ? Theme::kOpen : Theme::kCard);
 		frame.draw->AddRect(from, to, Theme::kEdge);

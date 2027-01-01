@@ -86,7 +86,8 @@ void City::Feature::Render()
 	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
 	// Not during a dialog: nothing in them works then, and a click would bring them over it.
-	if (!dialogs_.IsShown())
+	dialogs_.RenderWindows(scale, barTop - gap);
+	if (!dialogs_.IsDialogOpen())
 	{
 		budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
 		statistics_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
@@ -94,7 +95,7 @@ void City::Feature::Render()
 		const bool isCovered = screen.x < kBothWindows * scale && (budget_.IsOpen() || statistics_.IsOpen() || catalogue_.IsOpen());
 		if (!isCovered) dataViews_.Render(texts_, barTop - map_.Reserved(scale) - gap, scale);
 	}
-	if (dialogs_.IsShown()) dialogs_.Render(scale);
+	if (dialogs_.IsDialogOpen()) dialogs_.RenderDialogs(scale);
 	else if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
@@ -118,7 +119,7 @@ void City::Feature::Work()
 {
 	asked_ = false;
 	// Also inside the loop of a dialog that one of the clicks below opened.
-	if (cIGZWinMgr* const windows = city_ && !original_ ? game_.Windows() : nullptr) dialogs_.Work(*windows);
+	if (cIGZWinMgr* const windows = city_ && !original_ ? game_.Windows() : nullptr) dialogs_.Work(*windows, *game_.Window());
 	// A dialog opened by a click runs the game's loop inside it, and this is called again from there.
 	if (working_ || !city_) return;
 	const Action action = std::exchange(clicked_, {});
@@ -173,6 +174,10 @@ void City::Feature::Do(const Action& action)
 		break;
 	case ActionKind::DataViews:
 		dataViews_.Toggle();
+		break;
+	case ActionKind::MySims:
+		CloseWindows();
+		game_.ToggleMySims();
 		break;
 	case ActionKind::Map:
 		map_.Toggle();

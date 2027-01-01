@@ -178,7 +178,11 @@ namespace
 		else if (const auto frame = As<cIGZWinGen>(source, GZIID_cIGZWinGen))
 		{
 			if (frame->GetCLSID() != GZCLSID_cGZWinGen) return {};   // it draws something of its own
-			isShown = false;
+			if (HasVisibleChildren(source)) { isShown = false; return control; }
+			// The game paints into some of them, for example the faces of the advisors.
+			control.kind = Kind::Canvas;
+			control.takesMouse = false;
+			control.isOnlyIfPainted = true;
 		}
 		else if (As<cIGZUnknown>(source, kFlatRect)) isShown = false;
 		else if (As<cIGZWinBMP>(source, GZIID_cIGZWinBMP))
@@ -210,16 +214,95 @@ namespace
 			{
 				control.emplace();
 				control->kind = Kind::Canvas;
+				control->takesMouse = !source.GetFlag(cIGZWin::WinFlag_IgnoreMouse) && !source.GetFlag(cIGZWin::WinFlag_MouseTrans);
+			}
+			if (control->kind == Kind::Canvas)
+			{
 				control->area = Inside(seen, dialog);
 				control->shiftX = seen.left - whole.left;
 				control->shiftY = seen.top - whole.top;
-				control->takesMouse = !source.GetFlag(cIGZWin::WinFlag_IgnoreMouse) && !source.GetFlag(cIGZWin::WinFlag_MouseTrans);
 			}
 			control->id = IdOf(source);
 			control->isEnabled = source.IsEnabled();
 			const bool isWhole = control->isDropDown;   // its field and its arrow are in it
 			if (isShown) controls.push_back(std::move(*control));
 			if (!isWhole) ReadControls(source, dialog, seen, isCanvas, controls);
+		}
+	}
+
+	Area Union(const Area& a, const Area& b)
+	{
+		if (a.Width() <= 0) return b;
+		return { std::min(a.left, b.left), std::min(a.top, b.top), std::max(a.right, b.right), std::max(a.bottom, b.bottom) };
+	}
+
+	// The part of a window that a picture covers. Most windows beside the city are invisible groups (class 0x89E1567C) that are
+	// larger than what is seen of them. They say that they are ordinary frames, so only their pictures count.
+	Area BackgroundOf(cIGZWin& window)
+	{
+		const Area screen = AreaOf(window), whole{ 0, 0, screen.Width(), screen.Height() };
+		// Only the one with two arguments (0x0099911A): the other (0x00999131) crashes when there is no picture.
+		uint32_t way = 0;
+		cIGZBuffer* picture = nullptr;
+		if (const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen)) if (frame->GetBackgroundBitmap(way, &picture) && picture) return whole;
+		Area background;
+		for (const auto& child : ChildrenOf(window))
+		{
+			if (!child->IsVisible()) continue;
+			Area part = Inside(AreaOf(*child), screen);
+			if (As<cIGZWinGen>(*child, GZIID_cIGZWinGen))
+			{
+				const Area inner = BackgroundOf(*child);   // of a group in the group
+				part = { part.left + inner.left, part.top + inner.top, part.left + inner.right, part.top + inner.bottom };
+			}
+			else if (!As<cIGZWinBMP>(*child, GZIID_cIGZWinBMP)) continue;
+			const Area seen = Common(part, whole);
+			if (seen.Width() > 0 && seen.Height() > 0) background = Union(background, seen);
+		}
+		return background;
+	}
+
+	// False for a group that only holds other windows.
+	bool HasControls(cIGZWin& window)
+	{
+		const Area whole = AreaOf(window);
+		const auto children = ChildrenOf(window);
+		return std::any_of(children.begin(), children.end(), [&](const auto& child) {
+			if (!child->IsVisible()) return false;
+			const Area seen = Common(AreaOf(*child), whole);
+			if (seen.Width() <= 0 || seen.Height() <= 0) return false;
+			return !As<cIGZWinGen>(*child, GZIID_cIGZWinGen) || !HasVisibleChildren(*child); });
+	}
+
+	// Parts of one window of the original, such as the map, the legend and the buttons of the data views. Each would grow around
+	// its own middle and cover the others.
+	bool HasPartsThatMeet(cIGZWin& group)
+	{
+		const Area whole = AreaOf(group);
+		std::vector<Area> parts;
+		for (const auto& child : ChildrenOf(group))
+		{
+			if (!child->IsVisible()) continue;
+			const Area part = Common(AreaOf(*child), whole);
+			if (part.Width() <= 0 || part.Height() <= 0) continue;
+			if (std::any_of(parts.begin(), parts.end(), [&](const Area& other) { const Area common = Common(part, other); return common.Width() >= 0 && common.Height() >= 0; })) return true;
+			parts.push_back(part);
+		}
+		return false;
+	}
+
+	void FindWindows(cIGZWin& parent, const Area& screen, std::vector<cRZAutoRefCount<cIGZWin>>& windows)
+	{
+		const auto children = ChildrenOf(parent);
+		for (auto child = children.rbegin(); child != children.rend(); ++child)
+		{
+			cIGZWin& window = **child;
+			if (!window.IsVisible() || window.GetFlag(cIGZWin::WinFlag_Modal)) continue;
+			const Area area = Common(AreaOf(window), screen);
+			if (area.Width() <= 0 || area.Height() <= 0) continue;
+			const bool isWholeScreen = int64_t(area.Width()) * area.Height() * 10 > int64_t(screen.Width()) * screen.Height() * 8;
+			if (!isWholeScreen && (HasControls(window) || HasPartsThatMeet(window))) windows.push_back(*child);
+			else FindWindows(window, screen, windows);
 		}
 	}
 
@@ -247,6 +330,13 @@ std::vector<cRZAutoRefCount<cIGZWin>> Dialogs::OpenDialogs(cIGZWinMgr& manager)
 	return dialogs;
 }
 
+void Dialogs::Corner(const cIGZWin& window, int32_t& left, int32_t& top)
+{
+	const Area area = AreaOf(window);
+	left = area.left;
+	top = area.top;
+}
+
 uint64_t Dialogs::IdOf(const cIGZWin& window) { return reinterpret_cast<uintptr_t>(&window); }
 
 std::optional<Dialog> Dialogs::Read(cIGZWin& window)
@@ -255,6 +345,7 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	dialog.id = IdOf(window);
 	dialog.place = AreaOf(window);
 	if (dialog.place.Width() <= 0 || dialog.place.Height() <= 0) return {};
+	dialog.isModal = window.GetFlag(cIGZWin::WinFlag_Modal);
 	if (!As<cIGZWinGen>(window, GZIID_cIGZWinGen))
 	{
 		Control whole;
@@ -270,7 +361,15 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 		Area part;
 		if (control.kind == Kind::Canvas && control.takesMouse && !ImageOf(window, control, part)) return {};
 	}
+	if (!dialog.isModal) Trim(dialog, BackgroundOf(window));
 	return dialog;
+}
+
+std::vector<cRZAutoRefCount<cIGZWin>> Dialogs::OpenWindows(cIGZWin& parent)
+{
+	std::vector<cRZAutoRefCount<cIGZWin>> windows;
+	FindWindows(parent, AreaOf(parent), windows);
+	return windows;
 }
 
 void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)

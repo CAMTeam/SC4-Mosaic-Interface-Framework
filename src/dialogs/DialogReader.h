@@ -19,6 +19,10 @@ namespace Dialogs
 {
 	// The dialogs that wait for the player, from back to front. Only the last one can be used.
 	std::vector<cRZAutoRefCount<cIGZWin>> OpenDialogs(cIGZWinMgr& manager);
+	// The other windows that are open inside `parent`, from back to front. Groups that only hold windows are left out.
+	std::vector<cRZAutoRefCount<cIGZWin>> OpenWindows(cIGZWin& parent);
+	// Where the window begins on the screen.
+	void Corner(const cIGZWin& window, int32_t& left, int32_t& top);
 	uint64_t IdOf(const cIGZWin& window);
 
 	// Nothing when the window has no size, or a control that cannot be shown: the original is seen then.

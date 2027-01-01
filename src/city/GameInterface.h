@@ -25,6 +25,8 @@ namespace City
 		bool IsDialogOpen() const;
 		// Null when no city is open.
 		cIGZWinMgr* Windows() const;
+		// The window of the city, with all others in it. Null when no city is open.
+		cIGZWin* Window() const { return window_; }
 		void ShowOriginal();
 		// Hides the original toolbars again if the game has shown them, and lifts its other windows, such as the budget, above
 		// the lowest `bottomSpace` pixels of the screen.
@@ -33,6 +35,8 @@ namespace City
 		void Run(const Action& action);
 		// Closes the window of the dashboard that is open, if any.
 		void CloseOpenPanel();
+		// The mode with the toolbar of the sims that the player has moved in.
+		void ToggleMySims();
 		// Shows a data view on the city, without the window of the original. 0: none.
 		void ShowDataView(uint32_t mode);
 		// The one that the player or the game chose. 0: none.
@@ -56,6 +60,8 @@ namespace City
 		void HideEverything();
 		bool IsOnScreen(uint32_t id) const;
 		bool IsPanelOpen() const;
+		bool IsInMySims() const;
+		void MoveHeadlines();
 		cIGZWin* DataViewWindow() const;
 		void ClosePanels();
 		void Click(uint32_t button);

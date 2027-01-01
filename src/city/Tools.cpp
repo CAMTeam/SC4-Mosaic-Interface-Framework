@@ -125,6 +125,7 @@ namespace
 		{ Text::Polls, "polls", { ActionKind::Polls, 0 }, {} },
 		{ Text::BuildingStyles, "buildingstyles", Panel(0xABC54125), {} },
 		{ Text::News, "news", { ActionKind::News, 0 }, {} },
+		{ Text::MySims, "mysims", { ActionKind::MySims, 0 }, {} },
 		{ Text::Map, "map", { ActionKind::Map, 0 }, {}, true },
 		{ Text::Camera, "camera", {}, kCamera },
 		{ Text::Menu, "menu", {}, kMenu },
