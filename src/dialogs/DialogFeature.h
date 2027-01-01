@@ -60,6 +60,7 @@ namespace Dialogs
 		std::set<uint64_t> named_;             // every window that ImGui has seen in this stack
 		uint32_t stackNumber_;
 		std::vector<Action> actions_;
+		std::optional<Action> held_;           // the canvas that the mouse holds
 		uint64_t nextRead_ = 0;
 		uint64_t nextPaint_ = 0;
 	};

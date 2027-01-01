@@ -54,6 +54,8 @@ void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float bottom, bool
 	if (found == mirrors_.end()) return;
 	Mirror& mirror = found->second;
 	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, bottom, isBehind);
+	if (action.kind == Action::Kind::Press || action.kind == Action::Kind::Drag) held_ = action;
+	if (action.kind == Action::Kind::Drop) held_.reset();
 	if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));
 }
 
@@ -149,6 +151,12 @@ void Dialogs::Feature::Stack()
 	{
 		stackNumber_ = NewStackNumber();
 		named_.clear();
+		if (held_)
+		{
+			// The new window of ImGui does not know that the mouse holds something: let it go.
+			held_->kind = Action::Kind::Drop;
+			actions_.push_back(*std::exchange(held_, std::nullopt));
+		}
 	}
 	for (const Placed& window : placed)
 	{
@@ -165,6 +173,7 @@ void Dialogs::Feature::Forget()
 	stack_.clear();
 	named_.clear();
 	stackNumber_ = NewStackNumber();
+	held_.reset();
 	actions_.clear();
 	nextRead_ = 0;
 }
