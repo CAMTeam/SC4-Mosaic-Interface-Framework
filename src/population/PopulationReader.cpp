@@ -9,20 +9,19 @@
 //    (exemplar 0x6534284A-0xCA4AD545-0x00000011, labels R-§, R-§§, R-§§§).
 //  * 0xCA545CAB to 0xCA545CB3 population by age: lines of the graph "Population by Age" (exemplar ...-0x00000013, labels
 //    1-10 to 81-90), recorded by the loop at 0x006F8120.
-// The vtable slots used here were compared with the executable: they match gzcom-dll. Two return types do not:
-// cIGZDate::Clone and cISC4ResidentialSimulator::GetGlobalLE, see below.
+// The vtable slots used here were compared with the executable: they match gzcom-dll. One return type does not:
+// cISC4ResidentialSimulator::GetGlobalLE, see below.
 // Confidence: probable (disassembly, GetPoint and GetCount also run in an emulator). Not yet tested in game.
 
 #include "population/PopulationReader.h"
 #include "core/Locale.h"
-#include "population/PopulationHistory.h"
+#include "population/GameHistory.h"
 
 #include "cIGZDate.h"
 #include "cISC4City.h"
 #include "cISC4HistoryWarehouse.h"
 #include "cISC4ResidentialSimulator.h"
 #include "cISC4Simulator.h"
-#include "cRZAutoRefCount.h"
 
 #include <cmath>
 #include <iterator>
@@ -38,7 +37,6 @@ namespace
 	constexpr uint32_t kSeriesFirstAge = 0xCA545CAB;
 
 	constexpr int32_t kMonth = 30;
-	constexpr int32_t kLongerThanAnyCity = 300 * 365;
 
 	// LTEXT of data/SC4Mosaic_Locale_*, in the order of Population::Text.
 	constexpr uint32_t kTextInstances[] = {
@@ -51,55 +49,6 @@ namespace
 		if (!value || !std::isfinite(*value)) return std::nullopt;
 		return static_cast<int32_t>(std::lround(*value));
 	}
-
-	// gzcom-dll declares Clone as bool, but the game's (0x00912E9F) returns nothing: look at the date instead.
-	cRZAutoRefCount<cIGZDate> CopyOf(cIGZDate& date)
-	{
-		cRZAutoRefCount<cIGZDate> copy;
-		date.Clone(copy.AsPPObj());
-		return copy;
-	}
-
-	class GameHistory final : public HistorySource
-	{
-	public:
-		GameHistory(cISC4HistoryWarehouse& warehouse, cIGZDate& today)
-			: warehouse_(warehouse), today_(today), day_(CopyOf(today)), longAgo_(CopyOf(today))
-		{
-			if (longAgo_) *longAgo_ -= kLongerThanAnyCity;
-		}
-
-		bool IsReady() const { return day_ && longAgo_; }
-
-		std::optional<float> At(uint32_t series, int32_t daysAgo) override
-		{
-			GoTo(daysAgo);
-			float value = 0.0f;
-			if (!warehouse_.GetPoint(series, *day_, value)) return std::nullopt;   // 0x00476490
-			return value;
-		}
-
-		bool ReachesBack(uint32_t series, int32_t daysAgo) override
-		{
-			GoTo(daysAgo);
-			// GetCount (0x00476160) also counts the next point after the period, and the first one of the series when the
-			// whole period is before it. So 1 can mean "nothing that old", 2 cannot.
-			float points = 0.0f;
-			return warehouse_.GetCount(series, *longAgo_, *day_, points) && points >= 2.0f;
-		}
-
-	private:
-		void GoTo(int32_t daysAgo)
-		{
-			day_->Copy(today_);
-			*day_ -= daysAgo;
-		}
-
-		cISC4HistoryWarehouse& warehouse_;
-		cIGZDate& today_;
-		cRZAutoRefCount<cIGZDate> day_;
-		cRZAutoRefCount<cIGZDate> longAgo_;
-	};
 
 	// gzcom-dll declares GetGlobalLE as float, but the game's (0x006FC9E0, slot 34 of vtable 0x00AB2C10) returns a byte:
 	// it ends with "mov al, bl", and the game's own caller at 0x004154F0 reads al. Called as declared, it would leave the

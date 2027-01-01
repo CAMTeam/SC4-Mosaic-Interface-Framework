@@ -23,7 +23,10 @@ namespace Catalogue
 		uint32_t Number(uint32_t property, uint32_t fallback = 0) const;
 		// One number or several.
 		std::vector<uint32_t> Numbers(uint32_t property) const;
+		std::vector<uint8_t> Bytes(uint32_t property) const;
 		std::vector<float> Decimals(uint32_t property) const;
+		// Only for a property that the exemplar has.
+		float Decimal(uint32_t property) const;
 		bool Flag(uint32_t property) const;
 		// As the menus of the game: the localized text, then the plain one, then the name of the exemplar.
 		std::string Text(uint32_t keyProperty, uint32_t textProperty) const;

@@ -48,11 +48,16 @@ set(MOSAIC_SOURCES
   src/map/MapFeature.cpp
   src/map/MapModel.cpp
   src/map/MapPanel.cpp
+  src/population/GameHistory.cpp
   src/population/PopulationFeature.cpp
   src/population/PopulationHistory.cpp
   src/population/PopulationModel.cpp
   src/population/PopulationPanel.cpp
   src/population/PopulationReader.cpp
+  src/statistics/StatisticsFeature.cpp
+  src/statistics/StatisticsModel.cpp
+  src/statistics/StatisticsPanel.cpp
+  src/statistics/StatisticsReader.cpp
 )
 set(GZCOM_SOURCES
   ${GZCOM}/src/cRZBaseString.cpp

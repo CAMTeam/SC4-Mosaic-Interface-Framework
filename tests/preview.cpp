@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question|polls|graph|bars>
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -8,6 +8,7 @@
 #include "dialogs/DialogPanel.h"
 #include "map/MapPanel.h"
 #include "population/PopulationPanel.h"
+#include "statistics/StatisticsPanel.h"
 
 #include "imgui.h"
 
@@ -282,6 +283,43 @@ namespace
 		return dialog;
 	}
 
+	// A city that grows, with one line that began later, black and dark lines, and 12 bars for the demand.
+	Statistics::Data ExampleStatistics()
+	{
+		using namespace Statistics;
+		Data data;
+		data.pollsTitle = "City Opinion Polls";
+		data.periods = { "1 Year", "5 Years", "10 Years", "50 Years", "100 Years", "500 Years" };
+		const char* const names[] = { "Environment", "Health", "Safety", "Traffic", "Education", "Land Value" };
+		for (std::size_t n = 0; n < kPolls; ++n)
+			data.polls[n] = { names[n], "Shows how good this service is in your city. To improve it, place more of its buildings in all of your residential zones and make sure that they are funded well enough for all of your sims. If this opinion stays in the green, the city grows.",
+				static_cast<float>(n) * 0.19f + 0.03f, static_cast<float>(n) * 0.17f + 0.06f };
+		const auto add = [&](uint32_t id, const char* title, bool hasBars, std::vector<std::pair<const char*, uint32_t>> plots) {
+			Graph graph;
+			graph.id = id; graph.title = title; graph.hasBars = hasBars;
+			for (const auto& [name, colour] : plots) graph.plots.push_back({ name, colour, 0, 0, Combine::First, 1.0f });
+			data.graphs.push_back(graph); };
+		add(0x11, "Jobs & Population", false, { { "R-\xC2\xA7", 0x04FF62 }, { "R-\xC2\xA7\xC2\xA7", 0x02CF4F }, { "Commercial Service", 0x007EFF }, { "Dark", 0x040180 }, { "Recycled to Fresh Water", 0x000000 } });
+		add(0x0E, "RCI Demand", true, { { "R-\xC2\xA7", 0x3FA34D }, { "Cs-\xC2\xA7", 0x2F5FB0 }, { "I-HT", 0xC8B030 }, { "I-D", 0xC8B030 } });
+		for (const char* const title : { "Life Expectancy", "Education", "Mayor Rating", "Funds", "City Income/Expenses", "Commute Time", "Traffic Volume", "Crime", "Power", "Water", "Garbage" })
+			add(static_cast<uint32_t>(data.graphs.size()) + 0x20, title, false, {});
+		return data;
+	}
+
+	void FillExample(Statistics::Data& data, uint32_t id)
+	{
+		data.graph = id;
+		if (id == 0x0E) { data.values.plots = { { 4200.0f }, { -1800.0f }, { 950.0f }, { 120.0f } }; return; }
+		for (uint32_t n = 0; n <= 60; ++n) data.values.moments.push_back({ 2001 + n / 12, n % 12 + 1 });
+		for (int plot = 0; plot < 5; ++plot)
+		{
+			std::vector<std::optional<float>> line;
+			for (int n = 0; n <= 60; ++n)
+				line.push_back(plot == 2 && n < 25 ? std::nullopt : std::optional(300.0f * static_cast<float>(5 - plot) * (1.0f + 0.05f * static_cast<float>(n)) + 200.0f * std::sin(static_cast<float>(n + plot * 9) * 0.3f)));
+			data.values.plots.push_back(line);
+		}
+	}
+
 	// What to draw in every frame.
 	std::function<void(float)> Scene(const std::string& name)
 	{
@@ -329,6 +367,15 @@ namespace
 		if (name == "query" || name == "question")
 			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
 				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale); };
+		if (name == "polls" || name == "graph" || name == "bars")
+		{
+			const auto panel = std::make_shared<Statistics::Panel>();
+			const uint32_t page = name == "graph" ? 0x11 : name == "bars" ? 0x0E : Statistics::Panel::kPollsPage;
+			panel->Show(page);
+			Statistics::Data data = ExampleStatistics();
+			if (page != Statistics::Panel::kPollsPage) FillExample(data, page);
+			return [panel, data](float scale) { panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
+		}
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		if (name == "map")
@@ -350,7 +397,8 @@ int main(int count, char** arguments)
 	if (count < 5) return 2;
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question";
+	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question" ||
+		name == "polls" || name == "graph" || name == "bars";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
