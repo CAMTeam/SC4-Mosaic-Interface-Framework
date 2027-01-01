@@ -27,6 +27,7 @@ namespace City
 		Graphs,          // the same for the graphs
 		Polls,           // the same for the opinion polls
 		DataViews,       // show or hide the list of the data views
+		MySims,          // enter or leave the mode with the sims of the player
 		News,            // show or hide the news of the game
 	};
 

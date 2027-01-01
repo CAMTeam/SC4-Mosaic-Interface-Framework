@@ -62,6 +62,42 @@ void Dialogs::Darken(std::vector<uint32_t>& pixels)
 	}
 }
 
+bool Dialogs::HasOneColour(const std::vector<uint32_t>& pixels)
+{
+	return std::all_of(pixels.begin(), pixels.end(), [&](uint32_t pixel) { return pixel == pixels.front(); });
+}
+
+bool Dialogs::TakesMouse(const Dialog& dialog)
+{
+	return std::any_of(dialog.controls.begin(), dialog.controls.end(), [](const Control& control) {
+		switch (control.kind)
+		{
+		case Kind::Text:
+		case Kind::Picture: return false;
+		case Kind::Canvas: return control.takesMouse;
+		default: return true;
+		} });
+}
+
+void Dialogs::Trim(Dialog& dialog, const Area& background)
+{
+	const Area whole{ 0, 0, dialog.place.Width(), dialog.place.Height() };
+	Area used = Common(background, whole);
+	bool isEmpty = used.Width() <= 0 || used.Height() <= 0;
+	for (const Control& control : dialog.controls)
+	{
+		const Area seen = Common(control.area, whole);
+		if (seen.Width() <= 0 || seen.Height() <= 0) continue;
+		used = isEmpty ? seen : Area{ std::min(used.left, seen.left), std::min(used.top, seen.top), std::max(used.right, seen.right), std::max(used.bottom, seen.bottom) };
+		isEmpty = false;
+	}
+	if (isEmpty) return;
+	for (Control& control : dialog.controls)
+		control.area = { control.area.left - used.left, control.area.top - used.top, control.area.right - used.left, control.area.bottom - used.top };
+	const int32_t left = dialog.place.left, top = dialog.place.top;
+	dialog.place = { left + used.left, top + used.top, left + used.right, top + used.bottom };
+}
+
 bool Dialogs::IsBackground(const Area& picture, const Area& dialog)
 {
 	const int64_t size = int64_t(picture.Width()) * picture.Height();

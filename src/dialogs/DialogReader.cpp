@@ -165,7 +165,11 @@ namespace
 		else if (const auto frame = As<cIGZWinGen>(source, GZIID_cIGZWinGen))
 		{
 			if (frame->GetCLSID() != GZCLSID_cGZWinGen) return {};   // it draws something of its own
-			isShown = false;
+			if (HasVisibleChildren(source)) { isShown = false; return control; }
+			// The game paints into some of them, for example the faces of the advisors.
+			control.kind = Kind::Canvas;
+			control.takesMouse = false;
+			control.isOnlyIfPainted = true;
 		}
 		else if (As<cIGZUnknown>(source, kFlatRect)) isShown = false;
 		else if (As<cIGZWinBMP>(source, GZIID_cIGZWinBMP))
@@ -197,15 +201,50 @@ namespace
 			{
 				control.emplace();
 				control->kind = Kind::Canvas;
+				control->takesMouse = !source.GetFlag(cIGZWin::WinFlag_IgnoreMouse) && !source.GetFlag(cIGZWin::WinFlag_MouseTrans);
+			}
+			if (control->kind == Kind::Canvas)
+			{
 				control->area = Inside(seen, dialog);
 				control->shiftX = seen.left - whole.left;
 				control->shiftY = seen.top - whole.top;
-				control->takesMouse = !source.GetFlag(cIGZWin::WinFlag_IgnoreMouse) && !source.GetFlag(cIGZWin::WinFlag_MouseTrans);
 			}
 			control->id = IdOf(source);
 			control->isEnabled = source.IsEnabled();
 			if (isShown) controls.push_back(std::move(*control));
 			ReadControls(source, dialog, seen, isCanvas, controls);
+		}
+	}
+
+	// The picture behind everything else in a window, or the window itself when it paints its own. Empty: it is only a group of
+	// windows.
+	std::optional<Area> BackgroundOf(cIGZWin& window)
+	{
+		const Area whole = AreaOf(window);
+		const auto children = ChildrenOf(window);
+		const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
+		if (frame && frame->GetCLSID() == GZCLSID_cGZWinGen && HasVisibleChildren(window)) return Area{ 0, 0, whole.Width(), whole.Height() };
+		for (auto child = children.rbegin(); child != children.rend(); ++child)
+		{
+			if (!(*child)->IsVisible() || !As<cIGZWinBMP>(**child, GZIID_cIGZWinBMP)) continue;
+			const Area picture = Common(Inside(AreaOf(**child), whole), { 0, 0, whole.Width(), whole.Height() });
+			if (IsBackground(picture, { 0, 0, whole.Width(), whole.Height() })) return picture;
+		}
+		return {};
+	}
+
+	void FindWindows(cIGZWin& parent, const Area& screen, std::vector<cRZAutoRefCount<cIGZWin>>& windows)
+	{
+		const auto children = ChildrenOf(parent);
+		for (auto child = children.rbegin(); child != children.rend(); ++child)
+		{
+			cIGZWin& window = **child;
+			if (!window.IsVisible() || window.GetFlag(cIGZWin::WinFlag_Modal)) continue;
+			const Area area = Common(AreaOf(window), screen);
+			if (area.Width() <= 0 || area.Height() <= 0) continue;
+			const bool isWholeScreen = int64_t(area.Width()) * area.Height() * 10 > int64_t(screen.Width()) * screen.Height() * 8;
+			if (!isWholeScreen && BackgroundOf(window)) windows.push_back(*child);
+			else FindWindows(window, screen, windows);
 		}
 	}
 
@@ -236,8 +275,17 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	dialog.id = IdOf(window);
 	dialog.place = AreaOf(window);
 	if (dialog.place.Width() <= 0 || dialog.place.Height() <= 0) return {};
+	dialog.isModal = window.GetFlag(cIGZWin::WinFlag_Modal);
 	ReadControls(window, dialog.place, dialog.place, false, dialog.controls);
+	if (!dialog.isModal) Trim(dialog, BackgroundOf(window).value_or(Area()));
 	return dialog;
+}
+
+std::vector<cRZAutoRefCount<cIGZWin>> Dialogs::OpenWindows(cIGZWin& parent)
+{
+	std::vector<cRZAutoRefCount<cIGZWin>> windows;
+	FindWindows(parent, AreaOf(parent), windows);
+	return windows;
 }
 
 void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)

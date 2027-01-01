@@ -36,6 +36,7 @@ namespace Dialogs
 		// Of a canvas that reaches out of the window around it: where the visible part begins.
 		int32_t shiftX = 0, shiftY = 0;
 		bool takesMouse = true;     // a canvas
+		bool isOnlyIfPainted = false;   // a canvas that is empty until the game paints something into it
 	};
 
 	struct Dialog
@@ -43,6 +44,7 @@ namespace Dialogs
 		uint64_t id = 0;
 		Area place;                 // on the screen
 		std::vector<Control> controls;   // from back to front
+		bool isModal = true;        // it waits for the player, and nothing else can be used
 	};
 
 	// What the player did in the window.
@@ -71,6 +73,14 @@ namespace Dialogs
 	bool IsPaper(const std::vector<uint32_t>& pixels);
 	// Makes it light text on the dark background of MOSAIC. Red stays red and blue stays blue.
 	void Darken(std::vector<uint32_t>& pixels);
+
+	bool HasOneColour(const std::vector<uint32_t>& pixels);
+
+	// True when there is something to click. Other windows, such as a text beside the mouse, must not take the mouse away
+	// from the city.
+	bool TakesMouse(const Dialog& dialog);
+	// Makes the window as small as what is in it. `background`: a part that always stays, in pixels of the window.
+	void Trim(Dialog& dialog, const Area& background);
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);

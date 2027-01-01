@@ -8,6 +8,7 @@
 #include "cRZAutoRefCount.h"
 
 #include <optional>
+#include <vector>
 
 class cIGZBuffer;
 class cIGZWin;
@@ -18,6 +19,8 @@ namespace Dialogs
 {
 	// The dialog that waits for the player. Null when there is none.
 	cRZAutoRefCount<cIGZWin> OpenDialog(cIGZWinMgr& manager);
+	// The other windows that are open inside `parent`, from back to front: each one with a background of its own.
+	std::vector<cRZAutoRefCount<cIGZWin>> OpenWindows(cIGZWin& parent);
 	uint64_t IdOf(const cIGZWin& window);
 
 	// Nothing when the window has no size.

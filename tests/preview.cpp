@@ -378,11 +378,11 @@ namespace
 			dialog.controls[0].area = { 20, 10, 380, 130 };
 			return [page, dialog, panel = std::make_shared<Dialogs::Panel>()](float scale) {
 				static const Texture texture{ reinterpret_cast<const unsigned char*>(page->data()), 360, 120 };
-				panel->Draw(dialog, [&](uint64_t control) { return control == dialog.controls[0].id ? Dialogs::Picture{ IdOf(texture), 360.0f, 120.0f } : Dialogs::Picture(); }, 1.5f * scale); };
+				panel->Draw(dialog, [&](uint64_t control) { return control == dialog.controls[0].id ? Dialogs::Picture{ IdOf(texture), 360.0f, 120.0f } : Dialogs::Picture(); }, 1.5f * scale, ImGui::GetIO().DisplaySize.y); };
 		}
 		if (name == "query" || name == "question")
 			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
-				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale); };
+				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale, ImGui::GetIO().DisplaySize.y); };
 		if (name == "dataviews")
 		{
 			DataViews::Data data;

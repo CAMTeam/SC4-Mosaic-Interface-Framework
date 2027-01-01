@@ -57,6 +57,30 @@ namespace
 		Check(page[9] == nothing, "what is transparent stays so");
 	}
 
+	void TestWindow()
+	{
+		// The panel of the advisors: 840 by 144, with the picture of its background at the right.
+		Dialog dialog;
+		dialog.place = { 140, 613, 980, 757 };
+		dialog.controls.resize(2);
+		dialog.controls[0].area = { 300, 11, 786, 35 };
+		dialog.controls[1].kind = Kind::Picture;
+		dialog.controls[1].area = { 261, 33, 285, 57 };
+		Check(!TakesMouse(dialog), "nothing to click");
+		Trim(dialog, { 286, 6, 832, 136 });
+		Check(dialog.place.left == 401 && dialog.place.top == 619 && dialog.place.right == 972 && dialog.place.bottom == 749, "only what is seen");
+		Check(dialog.controls[0].area.left == 39 && dialog.controls[0].area.top == 5, "the controls stay where they were on the screen");
+		dialog.controls[0].kind = Kind::Canvas;
+		Check(TakesMouse(dialog), "a page of text has links");
+		dialog.controls[0].takesMouse = false;
+		Check(!TakesMouse(dialog), "one that the original lets the mouse through");
+		Dialog empty;
+		empty.place = { 5, 5, 25, 25 };
+		Trim(empty, {});
+		Check(empty.place.left == 5 && empty.place.Width() == 20, "nothing in it");
+		Check(HasOneColour({ 1, 1, 1 }) && !HasOneColour({ 1, 2 }) && HasOneColour({}), "one colour");
+	}
+
 	void TestScale()
 	{
 		const Area dialog{ 100, 100, 392, 384 };
@@ -81,6 +105,7 @@ int main()
 	TestBackground();
 	TestHint();
 	TestCanvas();
+	TestWindow();
 	TestScale();
 	TestPosition();
 	if (failures == 0) std::puts("all checks passed");
