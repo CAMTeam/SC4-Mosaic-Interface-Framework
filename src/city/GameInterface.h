@@ -35,7 +35,8 @@ namespace City
 		void CloseOpenPanel();
 		// Shows a data view on the city, without the window of the original. 0: none.
 		void ShowDataView(uint32_t mode);
-		bool IsDataViewShown() const;
+		// The one that the player or the game chose. 0: none.
+		uint32_t ShownDataView() const;
 		// The cheat that makes every reward available.
 		bool IsEverythingUnlocked() const;
 		// Null when no city is open.

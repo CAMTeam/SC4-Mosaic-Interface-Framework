@@ -24,7 +24,7 @@ namespace
 	constexpr uint32_t kLastMode = 0xFF;
 	constexpr uint32_t kLegendColours = 0x4A0B47F2, kLegendTexts = 0x4A0B47F3, kLegendTitle = 0x4A0B47F4, kExemplarName = 0x20;
 	constexpr uint32_t kButtonCell = 0x5C4DF150, kCaptionGroup = 0x6A554AFD, kFirstCaption = 0x5C4DF200;
-	// Captions of the buttons in the UI script 0x0B72F276.
+	// Captions of the buttons in the UI script 0x2BC9060F.
 	constexpr uint32_t kAllOff = 0x2A5E854F, kTraffic = 0x4A551C13, kDesirability = 0xCA8736DB;
 
 	std::string TitleOf(const Exemplar& exemplar, uint32_t mode)

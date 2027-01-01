@@ -24,7 +24,8 @@ namespace DataViews
 		bool IsOpen() const { return open_; }
 		// The data view that the player chose. 0: none.
 		uint32_t Mode() const { return mode_; }
-		void TurnOff() { mode_ = 0; }
+		// The game chose another one, or turned it off: 0.
+		void Follow(uint32_t mode) { mode_ = mode; open_ = open_ || mode != 0; }
 
 		// `bottom`: the window ends above it.
 		void Draw(const Data& data, const City::Texts& texts, float bottom, float scale);

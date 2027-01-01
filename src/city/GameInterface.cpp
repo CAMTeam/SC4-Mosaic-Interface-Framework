@@ -60,6 +60,9 @@ namespace
 	// Set by the cheat (0x007F3567) and read by the building menus (0x007F04A0), in the object of the view.
 	constexpr std::size_t kEverythingUnlockedOffset = 0x446;
 
+	// Where SetBaseView (0x007A6270) keeps the data view, in the object of the view manager.
+	constexpr std::size_t kBaseViewOffset = 0x9D4;
+
 	constexpr uint32_t kToggleMayorPanel = 0x6A935CA4;  // command, see Tools.cpp
 
 	// The windows that the dashboard opens.
@@ -189,10 +192,12 @@ cIGZWin* City::GameInterface::DataViewWindow() const
 	return dataViews ? dataViews->GetChildWindowFromIDRecursive(kDataViewWindow) : nullptr;
 }
 
-bool City::GameInterface::IsDataViewShown() const
+uint32_t City::GameInterface::ShownDataView() const
 {
 	const cIGZWin* const window = DataViewWindow();
-	return window && window->IsVisible();
+	if (!window || !window->IsVisible()) return 0;
+	const cISC4ViewManager* const manager = view_->GetViewManager();
+	return manager ? *reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(manager) + kBaseViewOffset) : 0;
 }
 
 // As the button of the dashboard (0x007E6FF2) and a button of the window (0x007A0F30). While the window is closed the game
