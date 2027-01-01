@@ -172,7 +172,7 @@ void Dialogs::Panel::DrawText(Frame& frame, const Control& control, ImVec2 from,
 	}
 	if (isRow || !control.isWrapped)
 	{
-		const ImVec2 end(to.x - gutter, isRow ? to.y : from.y + size * 1.3f);
+		const ImVec2 end(to.x - gutter, isRow || control.isLabel ? to.y : from.y + size * 1.3f);
 		Line(frame.draw, control.text, ImVec2(from.x + gutter, from.y), end, control.align, size, Size::kSmallestText * scale, colour);
 		return;
 	}
@@ -216,7 +216,7 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 {
 	if (control.isLabel)
 	{
-		// It does not light up under the mouse, as in the original, but a click is passed on.
+		// No light under the mouse: it would look like a button. A click is passed on, as in the original.
 		ImGui::SetCursorScreenPos(from);
 		ImGui::SetNextItemAllowOverlap();
 		const bool isClicked = ImGui::InvisibleButton("label", ImVec2(to.x - from.x, to.y - from.y));

@@ -9,7 +9,8 @@
 //    (0x009C2EC9).
 //  * Alignment of a text: 0 to 8, three for left, centre and right each (0x009C1E82 and the script names at 0x0095C5D0).
 //  * A button: no image unless it gets one (+0x158, SetStyle 0x009B11D7); alignment 0 centre, 1 left, 2 right (0x009B0B87);
-//    colour 0 of its caption is the normal one (0x0095E7B9).
+//    colour 0 of its caption is the normal one (0x0095E7B9). Without an image it is a filled box, and without the fill flag
+//    (0x10) only its caption is painted (0x009B067B).
 //  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF) and EnumChildren: without a new reference.
 //  * A control without a private buffer is painted into the one around it (0x0099C6F8).
 //  * Lists, drop-down lists, pages of text (cGZWinHTML) and everything else without a model here are shown as the game
@@ -152,7 +153,8 @@ namespace
 		}
 		control.isOn = button.IsOn();
 		cIGZBuffer* image = nullptr;
-		control.isLabel = button.GetStyle() == cIGZWinBtn::Style::Standard && !control.text.empty() && !button.GetBtnFlag(cIGZWinBtn::BtnFlagFill) &&
+		const cIGZWinBtn::Style style = button.GetStyle();
+		control.isLabel = (style == cIGZWinBtn::Style::Standard || style == cIGZWinBtn::Style::Label) && !control.text.empty() && !button.GetBtnFlag(cIGZWinBtn::BtnFlagFill) &&
 			!(button.GetBuffer(image) && image);
 		if (!control.isLabel) return;
 		cIGZWinBtn::CaptionStyle alignment = cIGZWinBtn::CaptionStyle::AlignCenter;

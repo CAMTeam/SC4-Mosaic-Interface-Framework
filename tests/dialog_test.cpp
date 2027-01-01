@@ -1,6 +1,7 @@
 // Tests of the dialogs without the game. Build: see .github/workflows/tests.yml.
 #include "dialogs/DialogModel.h"
 
+#include <algorithm>
 #include <cstdio>
 
 using namespace Dialogs;
@@ -60,18 +61,26 @@ namespace
 
 	void TestArt()
 	{
-		// A drawing of a plugin: 6 by 5 pixels, black lines on the colour of the original windows.
-		const uint32_t paper = 0xFFE3E8DE, nearly = 0xFFE7EBDE, rounded = 0xFFE0E8D8, ink = 0xFF000000, white = 0xFFFFFFFF;
-		std::vector<uint32_t> art(30, paper);
-		art[7] = art[8] = art[9] = art[13] = art[14] = art[15] = art[16] = ink;
-		art[0] = nearly; art[5] = rounded; art[29] = ink;
-		Check(IsArtOnPaper(art, 6), "a drawing that should disappear into the window around it");
-		Check(!IsArtOnPaper(std::vector<uint32_t>(30, white), 6), "a photo on white");
-		std::vector<uint32_t> banner(30, ink);
-		banner[14] = paper;
-		Check(!IsArtOnPaper(banner, 6), "a dark banner");
-		Check(!IsArtOnPaper(std::vector<uint32_t>(30, 0x00E3E8DE), 6), "transparent at the edge");
-		Check(!IsArtOnPaper({}, 0) && !IsArtOnPaper({ paper }, 0) && IsArtOnPaper({ paper }, 1), "very small pictures");
+		// 10 by 40 pixels on the colour of the original windows: 96 of them are the edge.
+		const uint32_t paper = 0xFFE3E8DE, nearly = 0xFFE7EBDE, rounded = 0xFFE0E8D8, ink = 0xFF000000, white = 0xFFFFFFFF, red = 0xFF1010C0;
+		constexpr uint32_t kWidth = 10;
+		constexpr std::size_t kSize = 400;
+		const auto filled = [&](uint32_t colour, std::size_t begin, std::size_t count) {
+			std::vector<uint32_t> art(kSize, paper);
+			std::fill_n(art.begin() + static_cast<std::ptrdiff_t>(begin), count, colour);
+			return art; };
+		std::vector<uint32_t> skyline = filled(ink, 200, 30);
+		skyline[0] = nearly;
+		skyline[5] = rounded;
+		Check(IsArtOnPaper(skyline, kWidth), "a drawing that should disappear into the window around it");
+		Check(IsArtOnPaper(filled(ink, 200, 120), kWidth) && !IsArtOnPaper(filled(ink, 200, 130), kWidth), "up to a quarter of the edge is ink");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, white), kWidth), "a photo on white");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, ink), kWidth), "a dark banner");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, paper & 0x00FFFFFF), kWidth), "transparent at the edge");
+		Check(IsArtOnPaper(filled(red, 200, 40), kWidth) && !IsArtOnPaper(filled(red, 200, 50), kWidth), "one with colours stays as it is");
+		// The rating strips of the query windows, such as the apples of a school: 120 by 22, full of colours or almost empty.
+		Check(!IsArtOnPaper(std::vector<uint32_t>(120 * 22, paper), 120), "a rating of the game never changes");
+		Check(!IsArtOnPaper({}, 0) && !IsArtOnPaper({ paper }, 0), "nothing");
 	}
 
 	void TestWindow()

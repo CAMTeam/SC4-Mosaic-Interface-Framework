@@ -81,7 +81,7 @@ namespace Dialogs
 	void Darken(std::vector<uint32_t>& pixels);
 
 	// A drawing on the light colour of the original windows, which should look like a part of them: plugins put them behind
-	// their texts. A photo with a white background is none.
+	// their texts. A photo is none, and neither are the small symbols of the game.
 	bool IsArtOnPaper(const std::vector<uint32_t>& pixels, uint32_t width);
 
 	bool HasOneColour(const std::vector<uint32_t>& pixels);
