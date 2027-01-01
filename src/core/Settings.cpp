@@ -1,0 +1,43 @@
+#include "core/Settings.h"
+#include "core/ModulePath.h"
+
+#include <Windows.h>
+#include <cwchar>
+#include <string>
+
+namespace
+{
+	std::wstring Read(const std::filesystem::path& ini, const wchar_t* section, const wchar_t* key, const wchar_t* fallback)
+	{
+		wchar_t value[32]{};
+		GetPrivateProfileStringW(section, key, fallback, value, static_cast<DWORD>(std::size(value)), ini.c_str());
+		return value;
+	}
+
+	bool ReadBool(const std::filesystem::path& ini, const wchar_t* section, const wchar_t* key, bool fallback)
+	{
+		const std::wstring value = Read(ini, section, key, fallback ? L"true" : L"false");
+		if (_wcsicmp(value.c_str(), L"true") == 0 || value == L"1") return true;
+		if (_wcsicmp(value.c_str(), L"false") == 0 || value == L"0") return false;
+		return fallback;
+	}
+
+	float ReadScale(const std::filesystem::path& ini, float fallback)
+	{
+		constexpr float smallest = 0.5f;
+		constexpr float largest = 4.0f;
+		const float value = std::wcstof(Read(ini, L"SC4Mosaic", L"Scale", L"auto").c_str(), nullptr);
+		return value >= smallest && value <= largest ? value : fallback; // "auto" reads as 0
+	}
+}
+
+Settings Settings::Load()
+{
+	Settings settings;
+	const std::filesystem::path ini = ModulePath::NextToDll(L"SC4Mosaic.ini");
+	if (ini.empty()) return settings;
+	settings.scale = ReadScale(ini, settings.scale);
+	settings.populationPanelEnabled = ReadBool(ini, L"PopulationPanel", L"Enabled", settings.populationPanelEnabled);
+	settings.populationPanelStartsOpen = ReadBool(ini, L"PopulationPanel", L"StartOpen", settings.populationPanelStartsOpen);
+	return settings;
+}
