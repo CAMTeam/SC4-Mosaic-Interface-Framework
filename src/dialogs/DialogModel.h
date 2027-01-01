@@ -31,6 +31,7 @@ namespace Dialogs
 		bool isInMiddle = false;    // a wrapped text: of the height
 		uint32_t longest = 0;       // of a field: how many bytes it keeps, 0 without a limit
 		bool isEnabled = true;
+		bool isDropDown = false;    // a button that opens a list
 		bool isOn = false;          // a check box that is ticked, a button that is down
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
 		// Of a canvas that reaches out of the window around it: where the visible part begins.
@@ -44,6 +45,7 @@ namespace Dialogs
 		uint64_t id = 0;
 		Area place;                 // on the screen
 		std::vector<Control> controls;   // from back to front
+		uint32_t stack = 0;         // another number makes a new window of ImGui
 		bool isModal = true;        // it waits for the player, and nothing else can be used
 	};
 
@@ -63,6 +65,9 @@ namespace Dialogs
 	enum class Tone { Plain, Good, Bad, Other };
 	Tone ToneOf(uint32_t colour);
 
+	// Some buttons of the original have a caption of spaces, which means a picture without a text.
+	bool IsBlank(const std::string& text);
+
 	// The tips of the game have a title and a text, with a bar between them.
 	std::string HintOf(const std::string& tip);
 
@@ -79,14 +84,20 @@ namespace Dialogs
 	// True when there is something to click. Other windows, such as a text beside the mouse, must not take the mouse away
 	// from the city.
 	bool TakesMouse(const Dialog& dialog);
+	struct Placed
+	{
+		uint64_t id = 0;
+		Area place;
+	};
+	// `stack`: the order that ImGui has, from back to front. It puts every new window behind all others, and the front ones are
+	// drawn first. Makes the stack fit to `windows`. False when two windows that are near each other would be in the wrong
+	// order: then all of them must be made new.
+	bool UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed>& windows);
 	// Makes the window as small as what is in it. `background`: a part that always stays, in pixels of the window.
 	void Trim(Dialog& dialog, const Area& background);
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);
-	// The same for a group of windows, which is larger than the picture behind its parts: 396 by 288 in 546 by 428 is the
-	// smallest that the game has (the map of the data views).
-	bool IsBackgroundOfGroup(const Area& picture, const Area& group);
 
 	// How many times larger than the original. It must cover the original window, which stays below it: at least 1, even when
 	// that is too large for the screen.

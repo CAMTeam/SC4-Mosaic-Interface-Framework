@@ -54,6 +54,8 @@ namespace
 	constexpr uint32_t kMySims[] = { 0x698894D3, 0xCA1F1D9C, 0xEA1F1E4D, 0xAA1F1EC5, 0xEA1F1E5E, 0x6A61E29F };
 	constexpr uint32_t kToggleMySims = 0x6A935CA8;      // command, see Tools.cpp
 	constexpr uint32_t kNewsStrip = 0xCA2AEDC0;
+	constexpr std::size_t kNewsOffset = 0x2DC;          // the object of the news in the one of the view (0x007E92C0)
+	constexpr std::size_t kShowNewsSlot = 5;            // of its vtable 0x00AB5164
 	constexpr uint32_t kOpenNews = 0xCA2AEDCC;          // button of the strip
 	constexpr uint32_t kNewsWindow = 0xAA231508;
 	// The message of a click in a menu of items, and the kinds of them. Its handler, 0x007F3E9A, calls 0x007E9FA0, which
@@ -145,6 +147,8 @@ void City::GameInterface::KeepHidden(int32_t bottomSpace)
 		HideEverything();
 		break;
 	}
+	// The game closed it, for example to open the advisors.
+	if (wantsDataViewMap_ && !IsDataViewMapShown()) wantsDataViewMap_ = false;
 	// MOSAIC has its own list of data views. Hiding the outer window leaves the one that does the work as it is.
 	if (!wantsDataViewMap_ && IsOnScreen(kDataViews)) window_->GetChildWindowFromID(kDataViews)->HideWindow();
 	bottomSpace_ = bottomSpace;
@@ -166,10 +170,18 @@ void City::GameInterface::MoveHeadlines()
 {
 	cIGZWin* const strip = window_->GetChildWindowFromID(kNewsStrip);
 	if (!strip) return;
-	if (!strip->IsVisible()) strip->ShowWindow();
+	if (!strip->IsVisible())
+	{
+		// As MinimizeUI(false) does (0x007E92C0): this also starts the clock that changes the headlines (0x00772920).
+		void* const news = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(view_) + kNewsOffset);
+		if (!news) return;
+		using Show = void(__thiscall*)(void*);
+		(*reinterpret_cast<Show**>(news))[kShowNewsSlot](news);
+	}
 	const int32_t distance = strip->GetT();
 	if (distance == 0) return;
 	strip->GZWinOffset(0, -distance);
+	std::erase_if(lifted_, [](const Lifted& lifted) { return lifted.id == kNewsStrip; });
 	lifted_.push_back({ strip, kNewsStrip, distance });
 }
 
@@ -267,6 +279,7 @@ void City::GameInterface::ShowDataView(uint32_t mode)
 	if (!manager) return;
 	if (mode == 0)
 	{
+		wantsDataViewMap_ = false;   // its window closes with the data view
 		if (!window->IsVisible()) return;
 		manager->SetBaseView(0);
 		window->HideWindow();

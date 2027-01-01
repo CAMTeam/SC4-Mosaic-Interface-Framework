@@ -14,6 +14,8 @@ Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 	return Tone::Other;
 }
 
+bool Dialogs::IsBlank(const std::string& text) { return text.find_first_not_of(" \t\r\n") == std::string::npos; }
+
 std::string Dialogs::HintOf(const std::string& tip)
 {
 	const std::size_t bar = tip.find('|');
@@ -79,6 +81,31 @@ bool Dialogs::TakesMouse(const Dialog& dialog)
 		} });
 }
 
+bool Dialogs::UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed>& windows)
+{
+	std::vector<uint64_t> wanted;
+	for (const Placed& window : windows) wanted.push_back(window.id);
+	std::erase_if(stack, [&](uint64_t id) { return std::find(wanted.begin(), wanted.end(), id) == wanted.end(); });
+	std::vector<uint64_t> next;
+	for (const uint64_t id : wanted) if (std::find(stack.begin(), stack.end(), id) == stack.end()) next.push_back(id);
+	next.insert(next.end(), stack.begin(), stack.end());
+
+	// MOSAIC draws them larger than the original.
+	const auto grown = [](const Area& area) {
+		const int32_t x = area.Width() / 2, y = area.Height() / 2;
+		return Area{ area.left - x, area.top - y, area.right + x, area.bottom + y }; };
+	const auto levelOf = [&](uint64_t id) { return std::find(next.begin(), next.end(), id); };
+	bool isRight = true;
+	for (std::size_t front = 1; front < windows.size(); ++front)
+		for (std::size_t back = 0; back < front; ++back)
+		{
+			const Area common = Common(grown(windows[back].place), grown(windows[front].place));
+			if (common.Width() > 0 && common.Height() > 0 && levelOf(windows[back].id) > levelOf(windows[front].id)) isRight = false;
+		}
+	stack = isRight ? next : wanted;
+	return isRight;
+}
+
 void Dialogs::Trim(Dialog& dialog, const Area& background)
 {
 	const Area whole{ 0, 0, dialog.place.Width(), dialog.place.Height() };
@@ -117,9 +144,4 @@ float Dialogs::Position(float originalFrom, float originalSize, float size, floa
 	const float inside = std::max(std::min(from, screen - size), 0.0f);
 	// A part of the original can be outside of the screen. The visible one must be covered.
 	return std::min(std::max(inside, originalFrom + originalSize - size), std::max(originalFrom, 0.0f));
-}
-
-bool Dialogs::IsBackgroundOfGroup(const Area& picture, const Area& group)
-{
-	return int64_t(picture.Width()) * picture.Height() * 10 > int64_t(group.Width()) * group.Height() * 4;
 }
