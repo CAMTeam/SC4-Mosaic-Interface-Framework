@@ -26,9 +26,9 @@ void Catalogue::Feature::Toggle(Category category)
 	else panel_.Open(category);
 }
 
-uint32_t Catalogue::Feature::Render(const City::Texts& texts, const IconSet& icons, Population::NumberStyle style, float bottom, float scale)
+std::optional<Catalogue::Panel::Choice> Catalogue::Feature::Render(const City::Texts& texts, const IconSet& icons, Population::NumberStyle style, float bottom, float scale)
 {
-	return panel_.Draw(reader_.Buildings(), reader_.IsComplete(), texts, icons, [this](uint32_t icon) { return textures_.Get(icon); },
+	return panel_.Draw(reader_.Content(), reader_.IsComplete(), texts, icons, [this](uint32_t icon) { return textures_.Get(icon); },
 		style, bottom, scale);
 }
 
@@ -46,8 +46,8 @@ void Catalogue::Feature::Work(cISC4City& city, bool everythingUnlocked)
 	if (reader_.UpdateAvailability(city, everythingUnlocked) || !reader_.IsComplete()) panel_.Invalidate();
 }
 
-bool Catalogue::Feature::MayPlace(cISC4City& city, uint32_t lot, bool everythingUnlocked)
+bool Catalogue::Feature::MayUse(cISC4City& city, Use use, uint32_t id, bool everythingUnlocked)
 {
 	if (reader_.UpdateAvailability(city, everythingUnlocked)) panel_.Invalidate();
-	return reader_.IsAvailable(lot);
+	return reader_.IsAvailable(use, id);
 }

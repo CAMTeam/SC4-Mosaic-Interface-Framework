@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|map>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map>
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "catalogue/CataloguePanel.h"
@@ -107,31 +107,45 @@ namespace
 		return data;
 	}
 
-	std::vector<Catalogue::Building> ExampleBuildings()
+	Catalogue::Content ExampleContent()
 	{
-		struct Example { const char* name; uint32_t group, cost; Catalogue::Availability availability; };
-		constexpr auto available = Catalogue::Availability::Available;
+		using Catalogue::Availability;
+		namespace MenuId = Catalogue::MenuId;
+		struct Example { const char* name; uint32_t menu, cost; Availability availability; };
+		constexpr uint32_t passenger = 0x35380C75, freight = 0x3557F0A1, yards = 0x39BA25C7;
 		const Example examples[] = {
-			{ "Small Police Station", 0x1500, 150, available }, { "Large Police Station", 0x1501, 500, available },
-			{ "Fire Station", 0x1502, 400, available }, { "Elementary School", 0x1503, 150, available },
-			{ "High School with a name that is much too long for its card, as plugins like to have", 0x1504, 300, available },
-			{ "University", 0x150B, 15000, Catalogue::Availability::NotYet }, { "Mayor's House", 0x150B, 0, Catalogue::Availability::AlreadyBuilt },
-			{ "Coal Power Plant", 0x1400, 9500, available }, { "Water Tower", 0x1401, 250, available }, { "Small Park", 0x1006, 40, available } };
-		std::vector<Catalogue::Building> buildings;
-		for (int copy = 0; copy < 4; ++copy)
+			{ "Small Police Station", MenuId::kPolice, 150, Availability::Available }, { "Fire Station", MenuId::kFire, 400, Availability::Available },
+			{ "Passenger Station", passenger, 250, Availability::Available }, { "Freight Station", freight, 300, Availability::Available },
+			{ "Railyard", yards, 90, Availability::Available },
+			{ "High School with a name that is much too long for its card, as plugins like to have", MenuId::kEducation, 300, Availability::Available },
+			{ "University", MenuId::kReward, 15000, Availability::NotYet }, { "Mayor's House", MenuId::kReward, 0, Availability::AlreadyBuilt },
+			{ "Coal Power Plant", MenuId::kPower, 9500, Availability::Available }, { "Small Park", MenuId::kPark, 40, Availability::Available } };
+		Catalogue::Content content;
+		content.submenus.Add({ passenger, MenuId::kRail, 0, 1, "Passenger Rail", "" });
+		content.submenus.Add({ freight, MenuId::kRail, 0, 2, "Freight Rail Stations", "" });
+		content.submenus.Add({ yards, MenuId::kRail, 0, 3, "Yards", "" });
+		for (uint32_t copy = 0; copy < 4; ++copy)
 			for (const Example& example : examples)
 			{
-				Catalogue::Building building;
-				building.lot = 1;
-				building.name = example.name;
-				building.cost = example.cost;
-				building.order = static_cast<uint32_t>(copy);
-				building.categories = Catalogue::CategoryBits(std::span(&example.group, 1));
-				building.availability = example.availability;
-				Catalogue::Prepare(building);
-				buildings.push_back(building);
+				Catalogue::Item item;
+				item.id = 1;
+				item.name = example.name;
+				item.cost = example.cost;
+				item.order = copy + 10;
+				item.menus = { example.menu };
+				item.availability = example.availability;
+				content.items.push_back(item);
 			}
-		return buildings;
+		for (const char* const name : { "Railroad", "Monorail", "Elevated Rail" })
+		{
+			Catalogue::Item item;
+			item.use = Catalogue::Use::Network;
+			item.name = name;
+			item.menus = { MenuId::kRail };
+			content.items.push_back(item);
+		}
+		for (Catalogue::Item& item : content.items) Catalogue::Prepare(item);
+		return content;
 	}
 
 	// A river, some hills, zones and roads.
@@ -162,12 +176,19 @@ namespace
 			return [panel = Population::Panel(name == "population"), view = Population::BuildView(ExampleCity(), {})](float scale) mutable {
 				panel.Draw(view, Population::EnglishTexts(), scale); };
 		const auto icons = std::make_shared<IconSet>();
-		if (name == "buildings" || name == "nothing")
-			return [icons, buildings = ExampleBuildings(), panel = std::make_shared<Catalogue::Panel>(), frame = 0,
-				category = name == "nothing" ? Catalogue::Category::Landmarks : Catalogue::Category::All](float scale) mutable {
-				if (frame++ == 0) panel->Open(category);
-				panel->Draw(buildings, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {},
-					480.0f * scale, scale); };
+		if (name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu")
+			return [icons, name, content = std::make_shared<Catalogue::Content>(ExampleContent()), panel = std::make_shared<Catalogue::Panel>(),
+				frame = 0](float scale) mutable {
+				using Catalogue::Category;
+				if (frame++ == 0) panel->Open(name == "nothing" ? Category::Landmarks : name == "buildings" ? Category::All : Category::Rail);
+				// The first card: the submenu with the passenger stations.
+				if (name == "submenu" && frame > 2)
+				{
+					ImGuiIO& io = ImGui::GetIO();
+					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 150.0f * scale, 90.0f * scale);
+					io.AddMouseButtonEvent(0, frame == 4);
+				}
+				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 480.0f * scale, scale); };
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		if (name == "map")
@@ -190,7 +211,7 @@ int main(int count, char** arguments)
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
 	const bool wide = name != "population" && name != "button";
-	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "map" ? 500 : wide ? 260 : 620) * scale), {} };
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "map" ? 500 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)
@@ -219,7 +240,7 @@ int main(int count, char** arguments)
 	io.Fonts->SetTexID(IdOf(fontTexture));
 
 	const std::function<void(float)> draw = Scene(name);
-	for (int frame = 0; frame < 3; ++frame)      // ImGui shows a new window from its second frame
+	for (int frame = 0; frame < 8; ++frame)      // ImGui shows a new window from its second frame; a click needs some more
 	{
 		ImGui::NewFrame();
 		draw(scale);

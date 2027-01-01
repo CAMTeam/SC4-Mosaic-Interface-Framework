@@ -1,8 +1,3 @@
-// Occupant groups: SimCity_1.dat (the groups of its buildings) and the tables of the original menus in SimCity 4.exe
-// 1.1.641, 0x00ABC010 to 0x00ABC058: parks 0x1006, rails 0x1300, police 0x1500 and 0x1501, and so on. One difference: the
-// original shows a power plant that burns waste only with the waste buildings (0x007F3ADE), here it is also with the power
-// plants.
-
 #include "catalogue/CatalogueModel.h"
 
 #include <algorithm>
@@ -15,22 +10,33 @@ namespace
 	using namespace Catalogue;
 	using City::Text;
 
-	constexpr uint32_t kPower[] = { 0x1400 };
-	constexpr uint32_t kWater[] = { 0x1401 };
-	constexpr uint32_t kWaste[] = { 0x1402 };
-	constexpr uint32_t kPolice[] = { 0x1500, 0x1501 };
-	constexpr uint32_t kFire[] = { 0x1502 };
-	constexpr uint32_t kEducation[] = { 0x1503, 0x1504, 0x1505, 0x1506 };
-	constexpr uint32_t kHealth[] = { 0x1507 };
-	constexpr uint32_t kTransit[] = { 0x1300, 0x130A };
-	constexpr uint32_t kAirports[] = { 0x1508 };
-	constexpr uint32_t kSeaports[] = { 0x1519 };
-	constexpr uint32_t kParks[] = { 0x1006 };
-	constexpr uint32_t kLandmarks[] = { 0x150A };
-	constexpr uint32_t kRewards[] = { 0x150B };
+	constexpr uint32_t kRoads[] = { MenuId::kRoad };
+	constexpr uint32_t kHighways[] = { MenuId::kHighway };
+	constexpr uint32_t kRail[] = { MenuId::kRail };
+	constexpr uint32_t kTransit[] = { MenuId::kMiscTransit };
+	constexpr uint32_t kAirports[] = { MenuId::kAirport };
+	constexpr uint32_t kSeaports[] = { MenuId::kWaterTransit };
+	constexpr uint32_t kPower[] = { MenuId::kPower };
+	constexpr uint32_t kWater[] = { MenuId::kWater };
+	constexpr uint32_t kWaste[] = { MenuId::kGarbage };
+	constexpr uint32_t kPolice[] = { MenuId::kPolice };
+	constexpr uint32_t kFire[] = { MenuId::kFire };
+	constexpr uint32_t kEducation[] = { MenuId::kEducation };
+	constexpr uint32_t kHealth[] = { MenuId::kHealth };
+	// The submenus of the zones have landmarks with homes and jobs.
+	constexpr uint32_t kLandmarks[] = { MenuId::kLandmark, MenuId::kResidential, MenuId::kCommercial, MenuId::kIndustrial };
+	constexpr uint32_t kRewards[] = { MenuId::kReward };
+	constexpr uint32_t kParks[] = { MenuId::kPark };
+	constexpr uint32_t kPlants[] = { MenuId::kFlora };
 
 	constexpr CategoryInfo kCategories[] = {
 		{ Category::All, Text::AllBuildings, "civic", {} },
+		{ Category::Roads, Text::Roads, "roads", kRoads },
+		{ Category::Highways, Text::Highways, "highway", kHighways },
+		{ Category::Rail, Text::Rail, "rail", kRail },
+		{ Category::Transit, Text::Stations, "transit", kTransit },
+		{ Category::Airports, Text::Airports, "airport", kAirports },
+		{ Category::Seaports, Text::Seaports, "seaport", kSeaports },
 		{ Category::Power, Text::PowerPlants, "utilities", kPower },
 		{ Category::Water, Text::WaterBuildings, "water", kWater },
 		{ Category::Waste, Text::WasteBuildings, "waste", kWaste },
@@ -38,15 +44,11 @@ namespace
 		{ Category::Fire, Text::Fire, "fire", kFire },
 		{ Category::Education, Text::Education, "education", kEducation },
 		{ Category::Health, Text::Health, "health", kHealth },
-		{ Category::Transit, Text::Stations, "transit", kTransit },
-		{ Category::Airports, Text::Airports, "airport", kAirports },
-		{ Category::Seaports, Text::Seaports, "seaport", kSeaports },
-		{ Category::Parks, Text::Parks, "landscape", kParks },
 		{ Category::Landmarks, Text::Landmarks, "landmark", kLandmarks },
 		{ Category::Rewards, Text::Rewards, "reward", kRewards },
+		{ Category::Parks, Text::Parks, "landscape", kParks },
+		{ Category::Plants, Text::Plants, "plants", kPlants },
 	};
-
-	constexpr uint32_t Bit(Category category) { return 1u << static_cast<uint32_t>(category); }
 
 	bool IsContinuation(unsigned char byte) { return (byte & 0xC0) == 0x80; }
 
@@ -97,11 +99,11 @@ namespace
 	constexpr std::string_view kPlainLetters = "aaaaaa?ceeeeiiii?nooooo?ouuuuy??aaaaaa?ceeeeiiii?nooooo?ouuuuy?y";
 
 	// What the search compares names by: how well they match, then the order of the menu.
-	auto Rank(const Building& building, std::string_view query)
+	auto Rank(const Item& item, std::string_view query)
 	{
-		const std::size_t at = query.empty() ? 0 : building.searchName.find(query);
+		const std::size_t at = query.empty() ? 0 : item.searchName.find(query);
 		const int match = at == 0 ? 0 : at == std::string::npos ? 2 : 1;
-		return std::make_tuple(match, building.order, building.cost, std::string_view(building.searchName));
+		return std::make_tuple(match, item.order, item.cost, std::string_view(item.searchName));
 	}
 }
 
@@ -116,15 +118,6 @@ Catalogue::Availability Catalogue::AvailabilityOf(const Conditions& conditions)
 }
 
 std::span<const CategoryInfo> Catalogue::Categories() { return kCategories; }
-
-uint32_t Catalogue::CategoryBits(std::span<const uint32_t> occupantGroups)
-{
-	uint32_t bits = 0;
-	for (const CategoryInfo& category : kCategories)
-		for (const uint32_t group : category.occupantGroups)
-			if (std::find(occupantGroups.begin(), occupantGroups.end(), group) != occupantGroups.end()) bits |= Bit(category.category);
-	return bits ? bits | Bit(Category::All) : 0;
-}
 
 std::string Catalogue::ToUtf8(std::string_view text)
 {
@@ -157,32 +150,85 @@ std::string Catalogue::Fold(std::string_view utf8)
 	return result;
 }
 
-void Catalogue::Prepare(Building& building) { building.searchName = Fold(building.name); }
+void Catalogue::Prepare(Item& item) { item.searchName = Fold(item.name); }
 
-std::vector<std::size_t> Catalogue::Find(std::span<const Building> buildings, Category category, std::string_view query)
+namespace
+{
+	std::vector<std::string_view> WordsOf(std::string_view text)
+	{
+		std::vector<std::string_view> words;
+		for (std::size_t at = 0; at < text.size();)
+		{
+			const std::size_t end = std::min(text.find(' ', at), text.size());
+			if (end > at) words.push_back(text.substr(at, end - at));
+			at = end + 1;
+		}
+		return words;
+	}
+
+	bool IsVisible(const Item& item, uint32_t menu)
+	{
+		return item.availability != Availability::Hidden || (item.shownInSubmenus && !IsOriginalMenu(menu));
+	}
+
+	// The menus that have something to show, with those around them.
+	std::set<uint32_t> MenusInUse(const Content& content)
+	{
+		std::set<uint32_t> used;
+		for (const Item& item : content.items)
+			for (uint32_t menu : item.menus)
+			{
+				if (!IsVisible(item, menu)) continue;
+				// Stops at a menu that was seen before, so also in a menu that is inside itself.
+				while (used.insert(menu).second)
+				{
+					const Submenu* const submenu = content.submenus.Find(menu);
+					if (!submenu) break;
+					menu = submenu->parent;
+				}
+			}
+		return used;
+	}
+
+	// Whether the item is in one of `menus`, or inside of one when `deep`.
+	bool IsIn(const Item& item, std::span<const uint32_t> menus, bool deep, const SubmenuTree& tree)
+	{
+		return std::any_of(item.menus.begin(), item.menus.end(), [&](uint32_t menu)
+		{
+			return IsVisible(item, menu) && std::any_of(menus.begin(), menus.end(),
+				[&](uint32_t wanted) { return deep ? tree.IsInside(menu, wanted) : menu == wanted; });
+		});
+	}
+}
+
+Catalogue::Found Catalogue::Find(const Content& content, Category category, uint32_t submenu, std::string_view query)
 {
 	const std::string folded = Fold(query);
-	std::vector<std::string_view> words;
-	for (std::size_t at = 0; at < folded.size();)
+	const std::vector<std::string_view> words = WordsOf(folded);
+	const bool all = category == Category::All;
+	const std::span<const uint32_t> menus = submenu ? std::span<const uint32_t>(&submenu, 1) : kCategories[static_cast<std::size_t>(category)].menus;
+
+	Found found;
+	if (!all && words.empty())
 	{
-		const std::size_t end = std::min(folded.find(' ', at), folded.size());
-		if (end > at) words.push_back(std::string_view(folded).substr(at, end - at));
-		at = end + 1;
+		const std::set<uint32_t> used = MenusInUse(content);
+		found.submenus = content.submenus.In(menus);
+		std::erase_if(found.submenus, [&](const Submenu* menu) { return !used.contains(menu->id); });
 	}
 
-	// The ranks are made once: sorting compares each building many times.
+	// The ranks are made once: sorting compares each item many times.
 	const std::string_view first = words.empty() ? std::string_view() : words.front();
-	std::vector<std::pair<decltype(Rank(buildings[0], first)), std::size_t>> ranked;
-	for (std::size_t n = 0; n < buildings.size(); ++n)
+	using RankOfItem = decltype(Rank(std::declval<const Item&>(), first));
+	std::vector<std::pair<RankOfItem, std::size_t>> ranked;
+	for (std::size_t n = 0; n < content.items.size(); ++n)
 	{
-		const Building& building = buildings[n];
-		if (building.availability == Availability::Hidden || !(building.categories & Bit(category))) continue;
-		const auto has = [&](std::string_view word) { return building.searchName.find(word) != std::string::npos; };
-		if (std::all_of(words.begin(), words.end(), has)) ranked.emplace_back(Rank(building, first), n);
+		const Item& item = content.items[n];
+		if (all ? item.menus.empty() || item.availability == Availability::Hidden : !IsIn(item, menus, !words.empty(), content.submenus)) continue;
+		const auto has = [&](std::string_view word) { return item.searchName.find(word) != std::string::npos; };
+		if (std::all_of(words.begin(), words.end(), has)) ranked.emplace_back(Rank(item, first), n);
 	}
 	std::sort(ranked.begin(), ranked.end());
-	std::vector<std::size_t> found;
-	found.reserve(ranked.size());
-	for (const auto& entry : ranked) found.push_back(entry.second);
+	found.items.reserve(ranked.size());
+	for (const auto& entry : ranked) found.items.push_back(entry.second);
 	return found;
 }

@@ -10,6 +10,7 @@ namespace Theme
 	constexpr ImU32 kPanel = IM_COL32(18, 19, 22, 232);
 	constexpr ImU32 kHeader = IM_COL32(34, 36, 42, 244);
 	constexpr ImU32 kCard = IM_COL32(255, 255, 255, 12);
+	constexpr ImU32 kFolder = IM_COL32(104, 196, 236, 34);   // a card that opens more cards
 	constexpr ImU32 kEdge = IM_COL32(96, 98, 106, 120);
 	constexpr ImU32 kLine = IM_COL32(255, 255, 255, 36);
 	constexpr ImU32 kStrong = IM_COL32(255, 255, 255, 255);
@@ -32,6 +33,14 @@ namespace Theme
 		const bool clicked = ImGui::InvisibleButton(id, ImVec2(to.x - from.x, to.y - from.y));
 		if (ImGui::IsItemHovered()) draw->AddRectFilled(from, to, kHover);
 		return clicked;
+	}
+
+	// Points to the right.
+	inline void Chevron(ImDrawList* draw, ImVec2 centre, float half, float scale)
+	{
+		const ImVec2 points[] = { ImVec2(centre.x - half * 0.5f, centre.y - half), ImVec2(centre.x + half * 0.5f, centre.y),
+			ImVec2(centre.x - half * 0.5f, centre.y + half) };
+		draw->AddPolyline(points, 3, kAccent, std::max(1.6f * scale, 1.0f));
 	}
 
 	inline void Cross(ImDrawList* draw, ImVec2 centre, float half, float scale)

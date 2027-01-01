@@ -12,6 +12,14 @@ namespace
 {
 	constexpr uint64_t kRefreshMilliseconds = 250;   // days go by quickly at the highest speed
 	constexpr float kGap = 6.0f;                     // between the toolbar and the windows over it, at scale 1
+
+	City::Action ActionFor(const Catalogue::Panel::Choice& choice)
+	{
+		using City::ActionKind;
+		const ActionKind kind = choice.use == Catalogue::Use::Network ? ActionKind::Network :
+			choice.use == Catalogue::Use::Plant ? ActionKind::Plant : ActionKind::Place;
+		return { kind, choice.id };
+	}
 }
 
 City::Feature::Feature(Ui& ui, cIGZImGuiService& service, std::function<void()> askForWork, std::function<void()> togglePopulation)
@@ -63,7 +71,7 @@ void City::Feature::Render()
 	// In the corner, or over the toolbar when that reaches the corner.
 	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
-	if (const uint32_t lot = catalogue_.Render(texts_, icons_, style_, barTop - gap, scale)) clicked_ = { ActionKind::Place, lot };
+	if (const auto choice = catalogue_.Render(texts_, icons_, style_, barTop - gap, scale)) clicked_ = ActionFor(*choice);
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
 }
@@ -109,7 +117,7 @@ void City::Feature::Do(const Action& action)
 		map_.Toggle();
 		break;
 	case ActionKind::Place:
-		if (catalogue_.MayPlace(*city_, action.id, game_.IsEverythingUnlocked())) game_.Run(action);
+		if (catalogue_.MayUse(*city_, Catalogue::Use::Building, action.id, game_.IsEverythingUnlocked())) game_.Run(action);
 		break;
 	case ActionKind::Button:
 	case ActionKind::Menu:

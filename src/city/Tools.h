@@ -18,6 +18,8 @@ namespace City
 		Original,        // show the original interface again
 		Catalogue,       // open the window of the buildings; the id is a Catalogue::Category
 		Place,           // start placing a building; the id is its lot
+		Network,         // start the tool of a network; the id is that of its menu item
+		Plant,           // the same for a plant
 		Map,             // show or hide the small map
 		News,            // show or hide the news of the game
 	};
@@ -32,7 +34,8 @@ namespace City
 	{
 		Text label;
 		Action action;
-		uint32_t colour = 0;   // 0xRRGGBB of a zone, 0 for none
+		std::string_view icon = {};
+		uint32_t colour = 0;   // 0xRRGGBB of a zone, instead of an icon
 	};
 
 	// A button of the toolbar. With items it opens them, without items it does its action.

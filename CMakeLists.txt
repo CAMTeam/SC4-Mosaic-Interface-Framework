@@ -14,11 +14,13 @@ set(GZCOM ${CMAKE_SOURCE_DIR}/vendor/gzcom-dll/gzcom-dll)
 
 set(MOSAIC_SOURCES
   src/MosaicDllDirector.cpp
-  src/catalogue/BuildingReader.cpp
   src/catalogue/CatalogueFeature.cpp
   src/catalogue/CatalogueModel.cpp
   src/catalogue/CataloguePanel.cpp
+  src/catalogue/CatalogueReader.cpp
+  src/catalogue/Exemplar.cpp
   src/catalogue/IconTextures.cpp
+  src/catalogue/Submenus.cpp
   src/city/CityBar.cpp
   src/city/CityFeature.cpp
   src/city/GameInterface.cpp
