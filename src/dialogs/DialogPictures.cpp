@@ -8,18 +8,19 @@
 Dialogs::Pictures::Pictures(cIGZImGuiService& service) : service_(service) {}
 Dialogs::Pictures::~Pictures() = default;
 
-void Dialogs::Pictures::Read(cIGZWinMgr& manager, const Dialog& dialog)
+void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog)
 {
 	std::map<uint64_t, Entry> old;
 	old.swap(entries_);
 	for (const Control& control : dialog.controls)
 	{
-		const bool hasPicture = control.kind == Kind::Picture || (control.kind == Kind::Button && control.text.empty());
+		const bool hasPicture = control.kind == Kind::Picture || control.kind == Kind::Canvas || (control.kind == Kind::Button && control.text.empty());
 		if (!hasPicture) continue;
 		Area part;
-		const auto image = ImageOf(manager, dialog.id, control, part);
+		const auto image = ImageOf(window, control, part);
 		Pixels pixels;
 		if (!image || !ReadPixels(*image, part.left, part.top, part.Width(), part.Height(), pixels)) continue;
+		if (control.kind == Kind::Canvas && IsPaper(pixels.colours)) Darken(pixels.colours);
 		Entry entry;
 		if (const auto before = old.find(control.id); before != old.end()) entry = std::move(before->second);
 		if (entry.pixels.width != pixels.width || entry.pixels.colours != pixels.colours)

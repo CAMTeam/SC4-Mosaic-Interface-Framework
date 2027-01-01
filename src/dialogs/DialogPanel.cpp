@@ -116,7 +116,9 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
-	const bool isVisible = ImGui::Begin("##MosaicDialog", nullptr, kWindowFlags);
+	char name[40]{};
+	std::snprintf(name, sizeof(name), "##MosaicDialog%llX", static_cast<unsigned long long>(dialog.id));
+	const bool isVisible = ImGui::Begin(name, nullptr, kWindowFlags);
 	ImGui::PopStyleVar(3);
 	Frame frame{ dialog, pictureOf, scale, ImGui::GetWindowDrawList(), {} };
 	frame.action.dialog = dialog.id;
@@ -141,6 +143,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 			case Kind::Check: DrawCheck(frame, control, from, to); break;
 			case Kind::Slider: DrawSlider(frame, control, from, to); break;
 			case Kind::Picture: DrawPicture(frame, control, from, to); break;
+			case Kind::Canvas: DrawCanvas(frame, control, from, to); break;
 			}
 			ImGui::PopID();
 		}
@@ -265,4 +268,23 @@ void Dialogs::Panel::DrawPicture(Frame& frame, const Control& control, ImVec2 fr
 	frame.draw->PushClipRect(from, to, true);
 	frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	frame.draw->PopClipRect();
+}
+
+void Dialogs::Panel::DrawCanvas(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
+{
+	DrawPicture(frame, control, from, to);
+	if (!control.takesMouse || !control.isEnabled) return;
+	ImGui::SetCursorScreenPos(from);
+	ImGui::SetNextItemAllowOverlap();   // a control of the original can be inside another one
+	ImGui::InvisibleButton("canvas", ImVec2(to.x - from.x, to.y - from.y));
+	const ImVec2 mouse = ImGui::GetIO().MousePos;
+	const float wheel = ImGui::IsItemHovered() ? ImGui::GetIO().MouseWheel : 0.0f;
+	if (ImGui::IsItemActivated()) Act(frame.action, control, Action::Kind::Press);
+	else if (ImGui::IsItemDeactivated()) Act(frame.action, control, Action::Kind::Drop);
+	else if (ImGui::IsItemActive() && (mouse.x != mouse_.x || mouse.y != mouse_.y)) Act(frame.action, control, Action::Kind::Drag);
+	else if (wheel != 0.0f) Act(frame.action, control, Action::Kind::Wheel, static_cast<int32_t>(std::lround(wheel * 120.0f)));
+	else return;
+	mouse_ = mouse;
+	frame.action.x = static_cast<int32_t>(std::floor((mouse.x - from.x) / frame.scale)) + control.shiftX;
+	frame.action.y = static_cast<int32_t>(std::floor((mouse.y - from.y) / frame.scale)) + control.shiftY;
 }

@@ -10,6 +10,8 @@
 //  * Alignment of a text: 0 to 8, three for left, centre and right each (0x009C1E82 and the script names at 0x0095C5D0).
 //  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF) and EnumChildren: without a new reference.
 //  * A control without a private buffer is painted into the one around it (0x0099C6F8).
+//  * Lists, drop-down lists, pages of text (cGZWinHTML) and everything else without a model here are shown as the game
+//    paints them. A mouse message has the place in the control, a wheel message also the turn in its last word.
 // Confidence: probable. Not yet tested in game.
 
 #include "dialogs/DialogReader.h"
@@ -41,8 +43,6 @@ namespace
 	constexpr long kWrappedText = 2;
 	constexpr int kMostLevels = 3;       // a dialog is a child of the main window, of the one of the city or of the view
 
-	uint64_t IdOf(const cIGZWin* window) { return reinterpret_cast<uintptr_t>(window); }
-
 	std::string TextOf(const cIGZString* text) { return text ? Catalogue::ToUtf8({ text->ToChar(), text->Strlen() }) : std::string(); }
 
 	// From front to back. Counted references, because a list of the game can change.
@@ -67,17 +67,11 @@ namespace
 		return {};
 	}
 
-	cRZAutoRefCount<cIGZWin> OpenDialog(cIGZWinMgr& manager)
-	{
-		cIGZWin* const main = manager.IsModal() ? manager.GetMainWindow() : nullptr;
-		return main ? FindDialog(*main, kMostLevels) : cRZAutoRefCount<cIGZWin>();
-	}
-
 	cRZAutoRefCount<cIGZWin> FindControl(cIGZWin& window, uint64_t id)
 	{
 		for (const auto& child : ChildrenOf(window))
 		{
-			if (IdOf(child) == id) return child;
+			if (IdOf(*child) == id) return child;
 			if (auto inside = FindControl(*child, id)) return inside;
 		}
 		return {};
@@ -123,7 +117,7 @@ namespace
 		control.isWrapped = text.GetWinTextFlag(kWrappedText);
 	}
 
-	// False for a field with more text than fits: it needs its scroll bar.
+	// False for a field with more text than fits: the game draws it, with its scroll bar.
 	bool ReadEdit(cIGZWinTextEdit& edit, Control& control)
 	{
 		const bool isSingle = edit.IsFlagSet(cIGZWinTextEdit::TextEditFlag_SingleLine);
@@ -152,47 +146,72 @@ namespace
 		control.isOn = button.IsOn();
 	}
 
-	// Adds the controls of `window` from back to front. False when one of them cannot be drawn.
-	bool ReadControls(cIGZWin& window, const Area& dialog, std::vector<Control>& controls)
+	// What MOSAIC draws itself. Empty: the game draws this one. `isShown` is false for what only is a background.
+	std::optional<Control> ReadKnown(cIGZWin& source, const Area& area, const Area& dialog, bool& isShown)
+	{
+		Control control;
+		control.area = area;
+		if (const auto text = As<cIGZWinText>(source, GZIID_cIGZWinText)) ReadText(source, *text, control);
+		else if (const auto edit = As<cIGZWinTextEdit>(source, GZIID_cIGZWinTextEdit)) { if (!ReadEdit(*edit, control)) return {}; }
+		else if (const auto button = As<cIGZWinBtn>(source, GZIID_cIGZWinBtn)) ReadButton(source, *button, control);
+		else if (const auto slider = As<cIGZWinSlider>(source, GZIID_cIGZWinSlider))
+		{
+			if (area.Height() > area.Width()) return {};
+			control.kind = Kind::Slider;
+			control.value = slider->GetValue();
+			control.lowest = slider->GetMinimumValue();
+			control.highest = slider->GetMaximumValue();
+		}
+		else if (const auto frame = As<cIGZWinGen>(source, GZIID_cIGZWinGen))
+		{
+			if (frame->GetCLSID() != GZCLSID_cGZWinGen) return {};   // it draws something of its own
+			isShown = false;
+		}
+		else if (As<cIGZUnknown>(source, kFlatRect)) isShown = false;
+		else if (As<cIGZWinBMP>(source, GZIID_cIGZWinBMP))
+		{
+			control.kind = Kind::Picture;
+			// With something in it, it is the panel behind that. Its own pixels have the texts of the original too.
+			isShown = !HasVisibleChildren(source) && !IsBackground(area, { 0, 0, dialog.Width(), dialog.Height() });
+		}
+		else return {};
+		return control;
+	}
+
+	// Adds the controls of `window` from back to front. `frame`: what can be seen of it on the screen. The parts of a canvas
+	// are canvases too: the game has drawn them in its style.
+	void ReadControls(cIGZWin& window, const Area& dialog, const Area& frame, bool isInCanvas, std::vector<Control>& controls)
 	{
 		const auto children = ChildrenOf(window);
 		for (auto child = children.rbegin(); child != children.rend(); ++child)
 		{
 			cIGZWin& source = **child;
 			if (!source.IsVisible()) continue;
-			Control control;
-			control.id = IdOf(&source);
-			control.area = Inside(AreaOf(source), dialog);
-			control.isEnabled = source.IsEnabled();
+			const Area whole = AreaOf(source), seen = Common(whole, frame);
+			if (seen.Width() <= 0 || seen.Height() <= 0) continue;
 			bool isShown = true;
-			if (const auto text = As<cIGZWinText>(source, GZIID_cIGZWinText)) ReadText(source, *text, control);
-			else if (const auto edit = As<cIGZWinTextEdit>(source, GZIID_cIGZWinTextEdit)) { if (!ReadEdit(*edit, control)) return false; }
-			else if (const auto button = As<cIGZWinBtn>(source, GZIID_cIGZWinBtn)) ReadButton(source, *button, control);
-			else if (const auto slider = As<cIGZWinSlider>(source, GZIID_cIGZWinSlider))
+			std::optional<Control> control;
+			if (!isInCanvas) control = ReadKnown(source, Inside(whole, dialog), dialog, isShown);
+			const bool isCanvas = !control;
+			if (isCanvas)
 			{
-				control.kind = Kind::Slider;
-				control.value = slider->GetValue();
-				control.lowest = slider->GetMinimumValue();
-				control.highest = slider->GetMaximumValue();
-				if (control.area.Height() > control.area.Width()) return false;
+				control.emplace();
+				control->kind = Kind::Canvas;
+				control->area = Inside(seen, dialog);
+				control->shiftX = seen.left - whole.left;
+				control->shiftY = seen.top - whole.top;
+				control->takesMouse = !source.GetFlag(cIGZWin::WinFlag_IgnoreMouse) && !source.GetFlag(cIGZWin::WinFlag_MouseTrans);
 			}
-			else if (const auto frame = As<cIGZWinGen>(source, GZIID_cIGZWinGen))
-			{
-				if (frame->GetCLSID() != GZCLSID_cGZWinGen) return false;   // it draws something of its own
-				isShown = false;
-			}
-			else if (As<cIGZUnknown>(source, kFlatRect)) isShown = false;
-			else if (As<cIGZWinBMP>(source, GZIID_cIGZWinBMP))
-			{
-				control.kind = Kind::Picture;
-				// With something in it, it is the panel behind that. Its own pixels have the texts of the original too.
-				isShown = !HasVisibleChildren(source) && !IsBackground(control.area, { 0, 0, dialog.Width(), dialog.Height() });
-			}
-			else return false;
-			if (isShown) controls.push_back(std::move(control));
-			if (!ReadControls(source, dialog, controls)) return false;
+			control->id = IdOf(source);
+			control->isEnabled = source.IsEnabled();
+			if (isShown) controls.push_back(std::move(*control));
+			ReadControls(source, dialog, seen, isCanvas, controls);
 		}
-		return true;
+	}
+
+	void SendMouse(cIGZWinMgr& manager, cIGZWin& window, uint32_t message, const Action& action, uint32_t rest)
+	{
+		manager.PostMessageToTarget(&window, message, static_cast<uint32_t>(action.x), static_cast<uint32_t>(action.y), rest);
 	}
 
 	void Click(cIGZWinMgr& manager, cIGZWin& window)
@@ -203,22 +222,27 @@ namespace
 	}
 }
 
-std::optional<Dialog> Dialogs::Read(cIGZWinMgr& manager)
+cRZAutoRefCount<cIGZWin> Dialogs::OpenDialog(cIGZWinMgr& manager)
 {
-	const auto window = OpenDialog(manager);
-	if (!window) return {};
+	cIGZWin* const main = manager.IsModal() ? manager.GetMainWindow() : nullptr;
+	return main ? FindDialog(*main, kMostLevels) : cRZAutoRefCount<cIGZWin>();
+}
+
+uint64_t Dialogs::IdOf(const cIGZWin& window) { return reinterpret_cast<uintptr_t>(&window); }
+
+std::optional<Dialog> Dialogs::Read(cIGZWin& window)
+{
 	Dialog dialog;
 	dialog.id = IdOf(window);
-	dialog.place = AreaOf(*window);
-	if (dialog.place.Width() <= 0 || dialog.place.Height() <= 0 || !ReadControls(*window, dialog.place, dialog.controls)) return {};
+	dialog.place = AreaOf(window);
+	if (dialog.place.Width() <= 0 || dialog.place.Height() <= 0) return {};
+	ReadControls(window, dialog.place, dialog.place, false, dialog.controls);
 	return dialog;
 }
 
-void Dialogs::Do(cIGZWinMgr& manager, const Action& action)
+void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)
 {
-	const auto window = OpenDialog(manager);
-	if (!window || IdOf(window) != action.dialog) return;
-	const auto control = FindControl(*window, action.control);
+	const auto control = FindControl(window, action.control);
 	if (!control || !control->IsVisible() || !control->IsEnabled()) return;
 	switch (action.kind)
 	{
@@ -235,18 +259,49 @@ void Dialogs::Do(cIGZWinMgr& manager, const Action& action)
 	case Action::Kind::Write:
 		if (const auto edit = As<cIGZWinTextEdit>(*control, GZIID_cIGZWinTextEdit)) edit->SetText(cRZBaseString(action.text), true);
 		break;
+	case Action::Kind::Press:
+		if (control->GetFlag(cIGZWin::WinFlag_AcceptFocus)) manager.GZSetFocus(control);   // the keys go to a field then
+		// The texts look for the link when the mouse moves (0x008FAB8B).
+		SendMouse(manager, *control, Message::MouseMove, action, 0);
+		SendMouse(manager, *control, Message::MouseDownL, action, 0);
+		break;
+	case Action::Kind::Drag:
+		SendMouse(manager, *control, Message::MouseMove, action, 0);
+		break;
+	case Action::Kind::Drop:
+		SendMouse(manager, *control, Message::MouseUpL, action, 0);
+		break;
+	case Action::Kind::Wheel:
+		SendMouse(manager, *control, Message::MouseWheel, action, static_cast<uint16_t>(action.value));   // 0x0099CE5A
+		break;
 	case Action::Kind::None:
 		break;
 	}
 }
 
-cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWinMgr& manager, uint64_t dialog, const Control& control, Area& part)
+cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWin& window, const Control& control, Area& part)
 {
 	using Image = cRZAutoRefCount<cIGZBuffer>;
-	const auto window = OpenDialog(manager);
-	if (!window || IdOf(window) != dialog) return {};
-	const auto source = FindControl(*window, control.id);
+	const auto source = FindControl(window, control.id);
 	if (!source) return {};
+	if (control.kind == Kind::Canvas)
+	{
+		// Its own pixels, or its part of the nearest window around it that has some.
+		for (cIGZWin* painted = source; painted; painted = painted->GetParentWin())
+		{
+			cIGZBuffer* const pixels = reinterpret_cast<cIGZBuffer*>(painted->GetPrivateBuffer());
+			if (!pixels)
+			{
+				if (painted == &window) break;
+				continue;
+			}
+			const Area whole = AreaOf(*painted), own = AreaOf(*source);
+			const int32_t left = own.left - whole.left + control.shiftX, top = own.top - whole.top + control.shiftY;
+			part = { left, top, std::min(pixels->Width(), left + control.area.Width()), std::min(pixels->Height(), top + control.area.Height()) };
+			return Image(pixels, Image::kAddRef);
+		}
+		return {};
+	}
 	cRZRect area{};
 	if (const auto picture = As<cIGZWinBMP>(*source, GZIID_cIGZWinBMP))
 	{

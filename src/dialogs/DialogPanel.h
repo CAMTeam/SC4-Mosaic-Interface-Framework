@@ -33,9 +33,11 @@ namespace Dialogs
 		void DrawCheck(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawSlider(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawPicture(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
+		void DrawCanvas(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 
 		uint64_t dialog_ = 0;             // the one of the last frame
 		uint64_t writing_ = 0;            // the field that the player writes in
 		std::array<char, 256> text_{};    // what it has now
+		ImVec2 mouse_;                    // on the canvas that the player pressed
 	};
 }

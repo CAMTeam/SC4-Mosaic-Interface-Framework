@@ -7,7 +7,7 @@
 #include <memory>
 
 class cIGZImGuiService;
-class cIGZWinMgr;
+class cIGZWin;
 class ImGuiTexture;
 
 namespace Dialogs
@@ -19,7 +19,7 @@ namespace Dialogs
 		~Pictures();
 
 		// Reads the pictures again. Call outside of drawing.
-		void Read(cIGZWinMgr& manager, const Dialog& dialog);
+		void Read(cIGZWin& window, const Dialog& dialog);
 		// Call while drawing.
 		Picture Get(uint64_t control);
 		// Call while ImGui still exists.

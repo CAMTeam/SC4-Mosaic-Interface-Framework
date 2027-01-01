@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question|polls|graph|bars|dataviews>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question|list|polls|graph|bars|dataviews>
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -365,6 +365,21 @@ namespace
 				}
 				panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
 		}
+		if (name == "list")
+		{
+			// A light page of the game with dark letters, made dark as in the game.
+			const auto page = std::make_shared<std::vector<uint32_t>>(360u * 120u, 0xFFEEEEDDu);
+			for (std::size_t y = 0; y < 120; ++y)
+				for (std::size_t x = 6; x < 300; ++x)
+					if (y % 20 > 5 && y % 20 < 15 && x % 9 < 2 + y % 3) (*page)[y * 360 + x] = y / 20 == 2 ? 0xFFC02010u : 0xFF201810u;
+			Dialogs::Darken(*page);
+			Dialogs::Dialog dialog = ExampleQuestion();
+			dialog.controls[0].kind = Dialogs::Kind::Canvas;
+			dialog.controls[0].area = { 20, 10, 380, 130 };
+			return [page, dialog, panel = std::make_shared<Dialogs::Panel>()](float scale) {
+				static const Texture texture{ reinterpret_cast<const unsigned char*>(page->data()), 360, 120 };
+				panel->Draw(dialog, [&](uint64_t control) { return control == dialog.controls[0].id ? Dialogs::Picture{ IdOf(texture), 360.0f, 120.0f } : Dialogs::Picture(); }, 1.5f * scale); };
+		}
 		if (name == "query" || name == "question")
 			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
 				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale); };
@@ -414,7 +429,7 @@ int main(int count, char** arguments)
 	if (count < 5) return 2;
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question" ||
+	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question" || name == "list" ||
 		name == "polls" || name == "graph" || name == "bars" || name == "dataviews";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
