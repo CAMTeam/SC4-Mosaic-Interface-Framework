@@ -2,11 +2,11 @@
 //  * Budget simulator, vtable 0x00AB0908; departments 0x00AB0EB0. The slots and arguments of gzcom-dll were compared with them.
 //  * The original window sets a tax with SetTaxRate (0x0068FD70), the funding of a department with SetFundingPercentage(value, 0)
 //    (0x006AC1B0), an ordinance with SetOrdinanceOn (slot 0x34) and a loan with IssueBond (0x006916F0, which checks the limits).
-//  * The groups of departments are those of the buttons of the original window, 0x00768D0E to 0x00768E04.
-//  * The list of departments of a group (0x00691DA5) has a reference for each one. SC4Vector releases them: do not do it here.
+//  * The departments: see DepartmentReader.cpp.
 // Confidence: probable. Not yet tested in game.
 
 #include "budget/BudgetReader.h"
+#include "budget/DepartmentReader.h"
 #include "catalogue/CatalogueModel.h"
 
 #include "cIGZString.h"
@@ -15,7 +15,6 @@
 #include "cISC4DepartmentBudget.h"
 #include "cISC4Ordinance.h"
 #include "cISC4OrdinanceSimulator.h"
-#include "cRZBaseString.h"
 #include "SC4Percentage.h"
 #include "SC4Vector.h"
 
@@ -25,38 +24,7 @@ namespace
 {
 	using namespace Budget;
 
-	constexpr uint32_t kDepartmentGroups[] = { 0x0A5A72D1, 0xAA369059, 0x4A357B40, 0x6A357B7F, 0x4A357EAF, 0x6A357B96, 0xEA597195 };
-
 	std::string TextOf(const cIGZString& text) { return Catalogue::ToUtf8({ text.ToChar(), text.Strlen() }); }
-
-	Department ReadDepartment(cISC4DepartmentBudget& budget)
-	{
-		Department department;
-		department.id = budget.GetDepartmentID();
-		cRZBaseString name;
-		// Its result means nothing: the function ends in an assignment of the string (0x0060FB60).
-		budget.GetDepartmentName(name);
-		department.name = TextOf(name);
-		department.expenses = budget.GetTotalExpenses();
-		department.income = budget.GetTotalIncome();
-		const SC4Percentage* const funding = budget.GetFundingPercentage();
-		const SC4Percentage* const highest = budget.GetMaxAllowedFundingPercentage();
-		if (funding) department.funding = funding->percentage;
-		if (highest) department.highestFunding = highest->percentage;
-		department.canChange = funding && highest && highest->percentage > 0.0f && !budget.GetIsFixedFunding() && budget.GetIdealMonthlyFunding() != 0;
-		return department;
-	}
-
-	void ReadDepartments(cISC4BudgetSimulator& simulator, std::vector<Department>& departments)
-	{
-		departments.clear();
-		for (const uint32_t group : kDepartmentGroups)
-		{
-			SC4Vector<cISC4DepartmentBudget*> budgets;
-			simulator.GetDepartmentBudgetsInGroup(group, budgets);
-			for (cISC4DepartmentBudget* const budget : budgets) if (budget) departments.push_back(ReadDepartment(*budget));
-		}
-	}
 
 	void ReadLoans(cISC4BudgetSimulator& simulator, int64_t loanOfPlayer, Data& data)
 	{
@@ -95,7 +63,7 @@ namespace
 	}
 }
 
-bool Budget::Read(cISC4City& city, int64_t loan, Data& data)
+bool Budget::Read(cISC4City& city, int64_t loan, uint32_t departmentWithBuildings, Data& data)
 {
 	cISC4BudgetSimulator* const simulator = city.GetBudgetSimulator();
 	cISC4OrdinanceSimulator* const ordinances = city.GetOrdinanceSimulator();
@@ -105,7 +73,7 @@ bool Budget::Read(cISC4City& city, int64_t loan, Data& data)
 	data.expenses = simulator->GetTotalMonthlyExpense();
 	for (std::size_t n = 0; n < kTaxes; ++n)
 		data.taxes[n] = { simulator->GetTaxRate(static_cast<uint32_t>(n)), simulator->GetTaxIncome(static_cast<int32_t>(n)) };
-	ReadDepartments(*simulator, data.departments);
+	ReadDepartments(city, *simulator, departmentWithBuildings, data);
 	ReadOrdinances(*ordinances, data.ordinances);
 	ReadLoans(*simulator, loan, data);
 	return true;
@@ -124,6 +92,9 @@ void Budget::Apply(cISC4City& city, const Change& change)
 	case Change::Kind::Funding:
 		if (cISC4DepartmentBudget* const budget = simulator->GetDepartmentBudget(change.id))
 			budget->SetFundingPercentage(SC4Percentage{ change.value / 100.0f }, 0);
+		break;
+	case Change::Kind::BuildingFunding:
+		ApplyBuildingFunding(city, change);
 		break;
 	case Change::Kind::Ordinances:
 		// One can become unavailable after the player ticked it. The game does not check that.

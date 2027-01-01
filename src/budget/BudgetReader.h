@@ -8,7 +8,8 @@ namespace Budget
 {
 	// False when the game has no budget now.
 	// `loan`: the amount that the player is thinking of, for Data::offer.
-	bool Read(cISC4City& city, int64_t loan, Data& data);
+	// `departmentWithBuildings`: the only one whose buildings are read, because that takes longer. 0: none.
+	bool Read(cISC4City& city, int64_t loan, uint32_t departmentWithBuildings, Data& data);
 	// Does everything but Change::Kind::Details.
 	void Apply(cISC4City& city, const Change& change);
 }

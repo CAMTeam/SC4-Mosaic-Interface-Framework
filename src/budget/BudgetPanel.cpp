@@ -25,6 +25,10 @@ namespace
 		constexpr float kButton = 26.0f;
 		constexpr float kDealRow = 46.0f;
 		constexpr float kGap = 8.0f;
+		constexpr float kLine = 24.0f;
+		constexpr float kIndent = 24.0f;
+		constexpr float kFunding = 140.0f;      // the slider
+		constexpr float kFundingEnd = 176.0f;   // from there to the right: percents and money
 	}
 
 	constexpr ImU32 kGood = IM_COL32(112, 208, 124, 255);
@@ -72,6 +76,14 @@ namespace
 		return value != before;
 	}
 
+	// Down: what belongs to the row is shown below it. Right: it is not.
+	void Arrow(ImDrawList* draw, ImVec2 centre, bool isOpen, ImU32 colour, float scale)
+	{
+		const float s = 4.5f * scale;
+		if (isOpen) draw->AddTriangleFilled(ImVec2(centre.x - s, centre.y - s * 0.5f), ImVec2(centre.x + s, centre.y - s * 0.5f), ImVec2(centre.x, centre.y + s * 0.7f), colour);
+		else draw->AddTriangleFilled(ImVec2(centre.x - s * 0.5f, centre.y - s), ImVec2(centre.x + s * 0.7f, centre.y), ImVec2(centre.x - s * 0.5f, centre.y + s), colour);
+	}
+
 	void Hint(const std::string& text, float scale)
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f * scale, 12.0f * scale));
@@ -85,6 +97,15 @@ namespace
 		}
 		ImGui::PopStyleColor();
 		ImGui::PopStyleVar();
+	}
+
+	// One line in a row. When it does not fit, the mouse shows all of it.
+	void ClippedText(ImDrawList* draw, ImVec2 from, ImVec2 to, float indent, ImU32 colour, const std::string& text, float scale)
+	{
+		draw->PushClipRect(from, to, true);
+		Theme::TextAt(draw, from.x + indent, (from.y + to.y) * 0.5f, colour, text);
+		draw->PopClipRect();
+		if (from.x + indent + WidthOf(text) > to.x && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(from, to)) Hint(text, scale);
 	}
 
 	// A flat button with a text in the middle.
@@ -241,33 +262,114 @@ void Budget::Panel::DrawTaxes(Frame& frame, ImVec2 at, float width)
 
 void Budget::Panel::DrawDepartments(Frame& frame, ImVec2 at, float width)
 {
-	const float row = Size::kRow * frame.scale;
-	const float right = at.x + width;
-	const float sliderEnd = right - 190.0f * frame.scale, slider = sliderEnd - Size::kSlider * 0.8f * frame.scale;
-	float top = at.y;
-	for (const Department& department : frame.data.departments)
-	{
-		if (!IsShown(department)) continue;
-		const float middle = top + row * 0.5f;
-		frame.draw->PushClipRect(ImVec2(at.x, top), ImVec2(slider - 12.0f * frame.scale, top + row), true);
-		Theme::TextAt(frame.draw, at.x, middle, Theme::kText, department.name);
-		frame.draw->PopClipRect();
-		if (department.canChange)
-		{
-			float value = department.funding / department.highestFunding;
-			ImGui::PushID(static_cast<int>(department.id));
-			if (Slider(frame.draw, "funding", ImVec2(slider, top), ImVec2(sliderEnd, top + row), value, frame.scale))
-				if (const auto funding = FundingAt(value, department)) frame.change = { Change::Kind::Funding, department.id, *funding, 0, {} };
-			ImGui::PopID();
-			TextRight(frame.draw, sliderEnd + 70.0f * frame.scale, middle, department.funding < 0.995f ? kBad : Theme::kStrong,
-				Percent(department.funding * 100.0f, 0, frame.style));
-		}
-		const int64_t balance = department.income - department.expenses;
-		TextRight(frame.draw, right, middle, ColourOf(balance), Money(balance, true, frame.style));
-		top += row;
-	}
+	ImVec2 next = at;
+	for (const Group& group : frame.data.groups) next.y = DrawGroup(frame, next, width, group);
 	ImGui::SetCursorScreenPos(at);
-	ImGui::Dummy(ImVec2(width, top - at.y + Size::kPadding * frame.scale));
+	ImGui::Dummy(ImVec2(width, next.y - at.y));
+}
+
+float Budget::Panel::DrawGroup(Frame& frame, ImVec2 at, float width, const Group& group)
+{
+	const auto isOfGroup = [&](const Department& department) { return department.group == group.id && IsShown(department); };
+	const std::vector<Department>& departments = frame.data.departments;
+	if (std::none_of(departments.begin(), departments.end(), isOfGroup)) return at.y;
+
+	const float row = Size::kRow * frame.scale;
+	const ImVec2 end(at.x + width, at.y + row);
+	const float middle = at.y + row * 0.5f;
+	const int64_t balance = BalanceOf(departments, group.id);
+	frame.draw->AddRectFilled(at, end, Theme::kHeader);
+	ImGui::PushID(static_cast<int>(group.id));
+	if (Theme::HotArea(frame.draw, "group", at, end) && closedGroups_.erase(group.id) == 0) closedGroups_.insert(group.id);
+	ImGui::PopID();
+	const bool isOpen = closedGroups_.count(group.id) == 0;
+	Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), isOpen, Theme::kAccent, frame.scale);
+	Theme::TextAt(frame.draw, at.x + Size::kIndent * frame.scale, middle, Theme::kAccent, group.name);
+	TextRight(frame.draw, end.x, middle, ColourOf(balance), Money(balance, true, frame.style));
+
+	ImVec2 next(at.x, end.y);
+	if (isOpen)
+		for (const Department& department : departments) if (isOfGroup(department)) next.y = DrawDepartment(frame, next, width, department);
+	return next.y + Size::kGap * frame.scale;
+}
+
+std::optional<float> Budget::Panel::DrawFunding(Frame& frame, ImVec2 at, float width, float funding, float highestFunding)
+{
+	const float row = Size::kRow * frame.scale;
+	const float end = at.x + width - Size::kFundingEnd * frame.scale, begin = end - Size::kFunding * frame.scale;
+	float value = highestFunding > 0.0f ? funding / highestFunding : 0.0f;
+	const bool isMoved = Slider(frame.draw, "funding", ImVec2(begin, at.y), ImVec2(end, at.y + row), value, frame.scale);
+	TextRight(frame.draw, end + 60.0f * frame.scale, at.y + row * 0.5f, funding < 0.995f ? kBad : Theme::kStrong, Percent(funding * 100.0f, 0, frame.style));
+	return isMoved ? FundingAt(value, funding, highestFunding) : std::nullopt;
+}
+
+float Budget::Panel::DrawDepartment(Frame& frame, ImVec2 at, float width, const Department& department)
+{
+	const float row = Size::kRow * frame.scale;
+	const float middle = at.y + row * 0.5f;
+	const float nameEnd = at.x + width - (Size::kFundingEnd + (department.canChange ? Size::kFunding + 12.0f : 0.0f)) * frame.scale;
+	const bool showsBuildings = department.hasBuildings && departmentWithBuildings_ == department.id;
+	ImGui::PushID(static_cast<int>(department.id));
+	if (department.hasBuildings)
+	{
+		// As the eye of the original window.
+		if (Theme::HotArea(frame.draw, "department", at, ImVec2(nameEnd, at.y + row))) departmentWithBuildings_ = showsBuildings ? 0 : department.id;
+		if (!showsBuildings && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) Hint(Get(frame.texts, Text::EachBuilding), frame.scale);
+		Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), showsBuildings, Theme::kText, frame.scale);
+	}
+	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * frame.scale, Theme::kStrong, department.name, frame.scale);
+	if (department.canChange)
+		if (const auto funding = DrawFunding(frame, at, width, department.funding, department.highestFunding))
+		{
+			frame.change.kind = Change::Kind::Funding;
+			frame.change.id = department.id;
+			frame.change.value = *funding;
+		}
+	const int64_t balance = department.income - department.expenses;
+	TextRight(frame.draw, at.x + width, middle, ColourOf(balance), Money(balance, true, frame.style));
+
+	ImVec2 next(at.x, at.y + row);
+	for (const Line& line : department.lines) next.y = DrawLine(frame, next, width, line);
+	if (showsBuildings) for (const Building& building : department.buildings) next.y = DrawBuilding(frame, next, width, department, building);
+	ImGui::PopID();
+	return next.y;
+}
+
+float Budget::Panel::DrawLine(Frame& frame, ImVec2 at, float width, const Line& line)
+{
+	const float row = Size::kLine * frame.scale;
+	const float middle = at.y + row * 0.5f;
+	const float count = at.x + width - Size::kFundingEnd * frame.scale;
+	ClippedText(frame.draw, at, ImVec2(count - 70.0f * frame.scale, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::kQuiet, line.name, frame.scale);
+	if (line.count) TextRight(frame.draw, count, middle, Theme::kQuiet, Population::FormatNumber(*line.count, frame.style));
+	// Darker than the sum of the department.
+	TextRight(frame.draw, at.x + width, middle, line.income > 0 ? kGood : Theme::kQuiet, Money(line.income, true, frame.style));
+	return at.y + row;
+}
+
+float Budget::Panel::DrawBuilding(Frame& frame, ImVec2 at, float width, const Department& department, const Building& building)
+{
+	const float row = Size::kRow * frame.scale;
+	const float middle = at.y + row * 0.5f;
+	const float usageEnd = at.x + width - (Size::kFundingEnd + Size::kFunding + 12.0f) * frame.scale;
+	const float nameEnd = building.usage.empty() ? usageEnd : usageEnd - WidthOf(building.usage) - 10.0f * frame.scale;
+	ImGui::PushID(reinterpret_cast<const void*>(static_cast<uintptr_t>(building.id)));
+	ImGui::PushID(static_cast<int>(building.purpose));
+	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::kText, building.name, frame.scale);
+	TextRight(frame.draw, usageEnd, middle, Theme::kQuiet, building.usage);
+	const auto funding = department.highestFunding > 0.0f ? DrawFunding(frame, at, width, building.funding, department.highestFunding) : std::nullopt;
+	if (funding)
+	{
+		frame.change.kind = Change::Kind::BuildingFunding;
+		frame.change.id = department.id;
+		frame.change.value = *funding;
+		frame.change.building = building.id;
+		frame.change.purpose = building.purpose;
+	}
+	TextRight(frame.draw, at.x + width, middle, ColourOf(-building.expenses), Money(-building.expenses, true, frame.style));
+	ImGui::PopID();
+	ImGui::PopID();
+	return at.y + row;
 }
 
 bool Budget::Panel::IsTicked(const Ordinance& ordinance) const
