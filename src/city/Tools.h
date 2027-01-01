@@ -13,13 +13,15 @@ namespace City
 		None,
 		Command,         // a command of the game's command server
 		Button,          // the same as a click on this button of the original interface, which is hidden but still there
-		Menu,            // the same, for a menu that stays open when the button is clicked again
 		Panel,           // the same, for a window that closes when the button is clicked again
 		Original,        // show the original interface again
 		Catalogue,       // open the window of the buildings; the id is a Catalogue::Category
 		Place,           // start placing a building; the id is its lot
 		Network,         // start the tool of a network; the id is that of its menu item
 		Plant,           // the same for a plant
+		Terrain,         // the same for a way to change the ground or for animals
+		Disaster,        // the same for a disaster
+		Direct,          // a button of a menu of the original that needs nothing of its menu
 		Map,             // show or hide the small map
 		Budget,          // show or hide the budget
 		News,            // show or hide the news of the game

@@ -50,10 +50,10 @@ namespace
 	constexpr uint32_t kNewsStrip = 0xCA2AEDC0;
 	constexpr uint32_t kOpenNews = 0xCA2AEDCC;          // button of the strip
 	constexpr uint32_t kNewsWindow = 0xAA231508;
-	// The message of a click in a menu of items, and two kinds of them. Its handler, 0x007F3E9A, calls 0x007E9FA0, which
+	// The message of a click in a menu of items, and the kinds of them. Its handler, 0x007F3E9A, calls 0x007E9FA0, which
 	// starts the tool. The game's own scripts send it to the view too (tool_plop_network, 0x0040C720).
 	constexpr uint32_t kMenuItemClicked = 0x49D993D4;
-	constexpr uint32_t kNetworkItem = 0x4A2B2467, kPlantItem = 0xEA5AD08D;
+	constexpr uint32_t kNetworkItem = 0x4A2B2467, kPlantItem = 0xEA5AD08D, kTerrainItem = 0x4A2B2462, kDisasterItem = 0x4A2B2464;
 	constexpr uint32_t kPlaceLotTool = 0xEC3E82F8;      // command; its parameter is the lot (0x007F31F0)
 
 	// Set by the cheat (0x007F3567) and read by the building menus (0x007F04A0), in the object of the view.
@@ -206,10 +206,6 @@ void City::GameInterface::Run(const Action& action)
 		if (commands) commands->ExecuteCommand(action.id, nullptr, nullptr);
 		break;
 	}
-	case ActionKind::Menu:
-		view_->CloseSecondaryMenu();
-		Click(action.id);
-		break;
 	case ActionKind::Panel:
 		if (openPanel_ == action.id && IsPanelOpen()) { ClosePanels(); break; }
 		Click(action.id);
@@ -226,6 +222,15 @@ void City::GameInterface::Run(const Action& action)
 		break;
 	case ActionKind::Plant:
 		UseMenuItem(kPlantItem, action.id);
+		break;
+	case ActionKind::Terrain:
+		UseMenuItem(kTerrainItem, action.id);
+		break;
+	case ActionKind::Disaster:
+		UseMenuItem(kDisasterItem, action.id);
+		break;
+	case ActionKind::Direct:
+		ClickWithoutMenu(action.id);
 		break;
 	case ActionKind::News:
 		ToggleNews();
@@ -251,6 +256,20 @@ void City::GameInterface::Click(uint32_t button)
 		return;
 	}
 	Log::Write(Log::Level::Warning, "City interface: the game has no button 0x%08X now.", button);
+}
+
+// As if the menu with the button was open. These buttons do not look at the window that the message comes from, so any
+// toolbar of the game can send it (0x007ED720, 0x007E7130).
+void City::GameInterface::ClickWithoutMenu(uint32_t button)
+{
+	view_->CloseSecondaryMenu();
+	for (const uint32_t id : kToolbars)
+	{
+		cIGZWin* const toolbar = window_->GetChildWindowFromID(id);
+		if (!toolbar) continue;
+		SendClick(*toolbar, button);
+		return;
+	}
 }
 
 bool City::GameInterface::IsEverythingUnlocked() const

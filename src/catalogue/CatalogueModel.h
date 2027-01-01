@@ -17,8 +17,11 @@ namespace Catalogue
 	enum class Category : uint32_t
 	{
 		All, Roads, Highways, Rail, Transit, Airports, Seaports, Power, Water, Waste, Police, Fire, Education, Health, Landmarks,
-		Rewards, Parks, Plants
+		Rewards, Parks, Plants, Mountains, Valleys, Level, Animals, Disasters
 	};
+
+	// Categories that are in the window together.
+	enum class Shelf { City, Terrain, Disasters };
 
 	struct CategoryInfo
 	{
@@ -26,9 +29,13 @@ namespace Catalogue
 		City::Text label;
 		std::string_view icon;
 		std::span<const uint32_t> menus;   // the original menus that it shows; empty for All
+		Shelf shelf = Shelf::City;
 	};
 
 	std::span<const CategoryInfo> Categories();
+	const CategoryInfo& InfoOf(Category category);
+	// The title of the window.
+	City::Text TitleOf(Shelf shelf);
 
 	enum class Availability { Available, NotYet, AlreadyBuilt, LimitReached, Forbidden };
 
@@ -49,7 +56,7 @@ namespace Catalogue
 	bool IsSecret(const Conditions& conditions);
 
 	// What the game does with the ID of an item.
-	enum class Use { Building, Network, Plant };
+	enum class Use { Building, Network, Plant, Terrain, Disaster };
 
 	struct Item
 	{

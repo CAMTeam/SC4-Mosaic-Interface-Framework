@@ -355,6 +355,6 @@ void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, float r
 	ImGui::End();
 	// A tool of the game's own menus is chosen there: its items here would be in the way.
 	const ActionKind kind = click.action.kind;
-	if (kind == ActionKind::Button || kind == ActionKind::Menu || kind == ActionKind::Original || kind == ActionKind::Catalogue)
+	if (kind == ActionKind::Button || kind == ActionKind::Original || kind == ActionKind::Catalogue)
 		open_ = nullptr;
 }

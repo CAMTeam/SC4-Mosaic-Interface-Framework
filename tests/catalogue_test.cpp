@@ -55,7 +55,21 @@ namespace
 		{
 			Check(static_cast<std::size_t>(categories[n].category) == n, "the table has the order of the enum");
 			for (const uint32_t menu : categories[n].menus) Check(IsOriginalMenu(menu), "a category shows original menus");
+			Check(&InfoOf(categories[n].category) == &categories[n], "found by its name");
 		}
+
+		Content content;
+		for (const auto& [use, menu] : { std::pair(Use::Terrain, MenuId::kMountains), std::pair(Use::Disaster, MenuId::kDisasters), std::pair(Use::Network, MenuId::kRoad) })
+		{
+			Item item;
+			item.use = use;
+			item.menus = { menu };
+			item.name = "x";
+			Prepare(item);
+			content.items.push_back(item);
+		}
+		Check(Find(content, Category::All, 0, "").items == std::vector<std::size_t>{ 2 }, "disasters are not among the buildings");
+		Check(Find(content, Category::Disasters, 0, "").items == std::vector<std::size_t>{ 1 } && Find(content, Category::Mountains, 0, "x").items == std::vector<std::size_t>{ 0 }, "they are in their own");
 	}
 
 	void TestTree()
@@ -277,6 +291,7 @@ namespace
 int main()
 {
 	TestCategories();
+	Check(TitleOf(Shelf::City) == City::Text::Civic && TitleOf(Shelf::Terrain) == City::Text::Terraform && TitleOf(Shelf::Disasters) == City::Text::Disasters, "title");
 	TestTree();
 	TestMenusOf();
 	TestRules();

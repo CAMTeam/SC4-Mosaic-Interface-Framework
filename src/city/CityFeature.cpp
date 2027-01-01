@@ -19,9 +19,14 @@ namespace
 	City::Action ActionFor(const Catalogue::Panel::Choice& choice)
 	{
 		using City::ActionKind;
-		const ActionKind kind = choice.use == Catalogue::Use::Network ? ActionKind::Network :
-			choice.use == Catalogue::Use::Plant ? ActionKind::Plant : ActionKind::Place;
-		return { kind, choice.id };
+		switch (choice.use)
+		{
+		case Catalogue::Use::Network: return { ActionKind::Network, choice.id };
+		case Catalogue::Use::Plant: return { ActionKind::Plant, choice.id };
+		case Catalogue::Use::Terrain: return { ActionKind::Terrain, choice.id };
+		case Catalogue::Use::Disaster: return { ActionKind::Disaster, choice.id };
+		default: return { ActionKind::Place, choice.id };
+		}
 	}
 }
 
@@ -143,7 +148,6 @@ void City::Feature::Do(const Action& action)
 		if (catalogue_.MayUse(*city_, Catalogue::Use::Building, action.id, game_.IsEverythingUnlocked())) game_.Run(action);
 		break;
 	case ActionKind::Button:
-	case ActionKind::Menu:
 	case ActionKind::Panel:
 	case ActionKind::News:
 		catalogue_.Close();   // they would cover the window of the game
@@ -170,6 +174,8 @@ void City::Feature::Refresh(cISC4City& city)
 	nextRefresh_ = now + kRefreshMilliseconds;
 	StatusData data;
 	if (!ReadStatus(city, data)) return;
+	// Founding a city changes its tools: the terrain tools of a new city are not for a founded one.
+	if (ready_ && data.founded != status_.founded) catalogue_.Close();
 	status_ = BuildStatus(data, style_);
 	if (!ready_) Log::Write(Log::Level::Info, "City interface: first data read, city %s, funds %lld, rating %d.",
 		data.founded ? "founded" : "not founded", static_cast<long long>(data.funds), data.mayorRating);

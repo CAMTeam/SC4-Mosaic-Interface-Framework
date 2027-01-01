@@ -29,6 +29,11 @@ namespace
 	constexpr uint32_t kRewards[] = { MenuId::kReward };
 	constexpr uint32_t kParks[] = { MenuId::kPark };
 	constexpr uint32_t kPlants[] = { MenuId::kFlora };
+	constexpr uint32_t kMountains[] = { MenuId::kMountains };
+	constexpr uint32_t kValleys[] = { MenuId::kValleys };
+	constexpr uint32_t kLevel[] = { MenuId::kLevel };
+	constexpr uint32_t kAnimals[] = { MenuId::kAnimals };
+	constexpr uint32_t kDisasters[] = { MenuId::kDisasters };
 
 	constexpr CategoryInfo kCategories[] = {
 		{ Category::All, Text::AllBuildings, "civic", {} },
@@ -49,6 +54,11 @@ namespace
 		{ Category::Rewards, Text::Rewards, "reward", kRewards },
 		{ Category::Parks, Text::Parks, "landscape", kParks },
 		{ Category::Plants, Text::Plants, "plants", kPlants },
+		{ Category::Mountains, Text::Mountains, "raise", kMountains, Shelf::Terrain },
+		{ Category::Valleys, Text::Valleys, "valley", kValleys, Shelf::Terrain },
+		{ Category::Level, Text::LevelTerrain, "level", kLevel, Shelf::Terrain },
+		{ Category::Animals, Text::Animals, "animals", kAnimals, Shelf::Terrain },
+		{ Category::Disasters, Text::Disasters, "disasters", kDisasters, Shelf::Disasters },
 	};
 
 	bool IsContinuation(unsigned char byte) { return (byte & 0xC0) == 0x80; }
@@ -197,8 +207,10 @@ namespace
 		return used;
 	}
 
+	// In the category All: terrain and disasters have their own windows.
 	bool IsInAny(const Item& item)
 	{
+		if (item.use == Use::Terrain || item.use == Use::Disaster) return false;
 		return std::any_of(item.menus.begin(), item.menus.end(), [&](uint32_t menu) { return IsVisible(item, menu); });
 	}
 
@@ -213,12 +225,24 @@ namespace
 	}
 }
 
+const Catalogue::CategoryInfo& Catalogue::InfoOf(Category category) { return kCategories[static_cast<std::size_t>(category)]; }
+
+City::Text Catalogue::TitleOf(Shelf shelf)
+{
+	switch (shelf)
+	{
+	case Shelf::Terrain: return City::Text::Terraform;
+	case Shelf::Disasters: return City::Text::Disasters;
+	default: return City::Text::Civic;
+	}
+}
+
 Catalogue::Found Catalogue::Find(const Content& content, Category category, uint32_t submenu, std::string_view query)
 {
 	const std::string folded = Fold(query);
 	const std::vector<std::string_view> words = WordsOf(folded);
 	const bool all = category == Category::All;
-	const std::span<const uint32_t> menus = submenu ? std::span<const uint32_t>(&submenu, 1) : kCategories[static_cast<std::size_t>(category)].menus;
+	const std::span<const uint32_t> menus = submenu ? std::span<const uint32_t>(&submenu, 1) : InfoOf(category).menus;
 
 	Found found;
 	if (!all && words.empty())

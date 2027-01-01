@@ -15,6 +15,7 @@ namespace
 		constexpr float kHeader = 44.0f;
 		constexpr float kPath = 34.0f;
 		constexpr float kCategories = 210.0f;
+		constexpr float kLargestCategory = 36.0f;
 		constexpr float kSearch = 300.0f;
 		constexpr float kCardHeight = 62.0f;
 		constexpr float kGap = 6.0f;
@@ -132,9 +133,19 @@ namespace
 		return clicked && card.enabled;
 	}
 
-	std::string_view IconOf(Use use) { return use == Use::Network ? "roads" : use == Use::Plant ? "plants" : "civic"; }
+	std::string_view IconOf(Use use)
+	{
+		switch (use)
+		{
+		case Use::Network: return "roads";
+		case Use::Plant: return "plants";
+		case Use::Terrain: return "raise";
+		case Use::Disaster: return "disasters";
+		default: return "civic";
+		}
+	}
 
-	City::Text LabelOf(Category category) { return Categories()[static_cast<std::size_t>(category)].label; }
+	City::Text LabelOf(Category category) { return InfoOf(category).label; }
 }
 
 void Catalogue::Panel::Open(Category category)
@@ -192,7 +203,7 @@ void Catalogue::Panel::DrawHeader(const City::Texts& texts, ImVec2 at, float wid
 	ImDrawList* const draw = ImGui::GetWindowDrawList();
 	const float header = Size::kHeader * scale;
 	const float middle = at.y + header * 0.5f;
-	Theme::TextAt(draw, at.x + Size::kPadding * scale, middle, Theme::kAccent, Get(texts, Text::Civic));
+	Theme::TextAt(draw, at.x + Size::kPadding * scale, middle, Theme::kAccent, Get(texts, TitleOf(InfoOf(category_).shelf)));
 
 	const ImVec2 cross(at.x + width - header, at.y);
 	if (Theme::HotArea(draw, "close", cross, ImVec2(at.x + width, at.y + header))) Close();
@@ -207,11 +218,14 @@ void Catalogue::Panel::DrawCategories(const City::Texts& texts, const IconSet& i
 {
 	ImDrawList* const draw = ImGui::GetWindowDrawList();
 	const float width = Size::kCategories * scale;
-	const float row = height / static_cast<float>(Categories().size());
+	const Shelf shelf = InfoOf(category_).shelf;
+	const auto count = std::count_if(Categories().begin(), Categories().end(), [&](const CategoryInfo& info) { return info.shelf == shelf; });
+	const float row = std::min(height / static_cast<float>(count), Size::kLargestCategory * scale);
 	draw->AddLine(ImVec2(at.x + width, at.y), ImVec2(at.x + width, at.y + height), Theme::kLine);
 	float y = at.y;
 	for (const CategoryInfo& info : Categories())
 	{
+		if (info.shelf != shelf) continue;
 		const ImVec2 from(at.x, y), to(at.x + width, y + row);
 		if (info.category == category_) draw->AddRectFilled(from, to, Theme::kOpen);
 		ImGui::PushID(static_cast<int>(info.category));
