@@ -8,6 +8,7 @@
 
 #include <map>
 #include <optional>
+#include <set>
 
 class cIGZWin;
 class cIGZWinMgr;
@@ -17,7 +18,7 @@ namespace Dialogs
 	class Feature
 	{
 	public:
-		explicit Feature(cIGZImGuiService& service) : service_(service) {}
+		explicit Feature(cIGZImGuiService& service);
 
 		// Call while drawing: the windows before the other ones of MOSAIC, the dialogs after them.
 		// `bottom`: the windows beside the city end above it.
@@ -45,6 +46,7 @@ namespace Dialogs
 		};
 		using Originals = std::vector<cRZAutoRefCount<cIGZWin>>;
 
+		bool IsOriginalInFront() const;
 		void RenderMirror(uint64_t id, float scale, float bottom, bool isBehind);
 		void PassOn(cIGZWinMgr& manager, const Originals& originals);
 		void Follow(const Originals& originals);
@@ -55,8 +57,10 @@ namespace Dialogs
 		std::map<uint64_t, Mirror> mirrors_;   // without the windows that MOSAIC cannot draw
 		std::vector<uint64_t> windows_, dialogs_;   // that are open, from back to front
 		std::vector<uint64_t> stack_;          // the windows as ImGui has them
-		uint32_t stacks_ = 0;
+		std::set<uint64_t> named_;             // every window that ImGui has seen in this stack
+		uint32_t stackNumber_;
 		std::vector<Action> actions_;
+		std::optional<Action> held_;           // the canvas that the mouse holds
 		uint64_t nextRead_ = 0;
 		uint64_t nextPaint_ = 0;
 	};

@@ -241,13 +241,22 @@ namespace
 	Area BackgroundOf(cIGZWin& window)
 	{
 		const Area screen = AreaOf(window), whole{ 0, 0, screen.Width(), screen.Height() };
+		// Only the one with two arguments (0x0099911A): the other (0x00999131) crashes when there is no picture.
+		uint32_t way = 0;
 		cIGZBuffer* picture = nullptr;
-		if (const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen)) if (frame->GetBackgroundBitmap(&picture) && picture) return whole;
+		if (const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen)) if (frame->GetBackgroundBitmap(way, &picture) && picture) return whole;
 		Area background;
 		for (const auto& child : ChildrenOf(window))
 		{
-			if (!child->IsVisible() || !As<cIGZWinBMP>(*child, GZIID_cIGZWinBMP)) continue;
-			const Area seen = Common(Inside(AreaOf(*child), screen), whole);
+			if (!child->IsVisible()) continue;
+			Area part = Inside(AreaOf(*child), screen);
+			if (As<cIGZWinGen>(*child, GZIID_cIGZWinGen))
+			{
+				const Area inner = BackgroundOf(*child);   // of a group in the group
+				part = { part.left + inner.left, part.top + inner.top, part.left + inner.right, part.top + inner.bottom };
+			}
+			else if (!As<cIGZWinBMP>(*child, GZIID_cIGZWinBMP)) continue;
+			const Area seen = Common(part, whole);
 			if (seen.Width() > 0 && seen.Height() > 0) background = Union(background, seen);
 		}
 		return background;
@@ -265,6 +274,23 @@ namespace
 			return !As<cIGZWinGen>(*child, GZIID_cIGZWinGen) || !HasVisibleChildren(*child); });
 	}
 
+	// Parts of one window of the original, such as the map, the legend and the buttons of the data views. Each would grow around
+	// its own middle and cover the others.
+	bool HasPartsThatMeet(cIGZWin& group)
+	{
+		const Area whole = AreaOf(group);
+		std::vector<Area> parts;
+		for (const auto& child : ChildrenOf(group))
+		{
+			if (!child->IsVisible()) continue;
+			const Area part = Common(AreaOf(*child), whole);
+			if (part.Width() <= 0 || part.Height() <= 0) continue;
+			if (std::any_of(parts.begin(), parts.end(), [&](const Area& other) { const Area common = Common(part, other); return common.Width() >= 0 && common.Height() >= 0; })) return true;
+			parts.push_back(part);
+		}
+		return false;
+	}
+
 	void FindWindows(cIGZWin& parent, const Area& screen, std::vector<cRZAutoRefCount<cIGZWin>>& windows)
 	{
 		const auto children = ChildrenOf(parent);
@@ -275,7 +301,7 @@ namespace
 			const Area area = Common(AreaOf(window), screen);
 			if (area.Width() <= 0 || area.Height() <= 0) continue;
 			const bool isWholeScreen = int64_t(area.Width()) * area.Height() * 10 > int64_t(screen.Width()) * screen.Height() * 8;
-			if (!isWholeScreen && HasControls(window)) windows.push_back(*child);
+			if (!isWholeScreen && (HasControls(window) || HasPartsThatMeet(window))) windows.push_back(*child);
 			else FindWindows(window, screen, windows);
 		}
 	}
