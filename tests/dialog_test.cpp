@@ -58,6 +58,22 @@ namespace
 		Check(page[9] == nothing, "what is transparent stays so");
 	}
 
+	void TestArt()
+	{
+		// A drawing of a plugin: 6 by 5 pixels, black lines on the colour of the original windows.
+		const uint32_t paper = 0xFFE3E8DE, nearly = 0xFFE7EBDE, rounded = 0xFFE0E8D8, ink = 0xFF000000, white = 0xFFFFFFFF;
+		std::vector<uint32_t> art(30, paper);
+		art[7] = art[8] = art[9] = art[13] = art[14] = art[15] = art[16] = ink;
+		art[0] = nearly; art[5] = rounded; art[29] = ink;
+		Check(IsArtOnPaper(art, 6), "a drawing that should disappear into the window around it");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(30, white), 6), "a photo on white");
+		std::vector<uint32_t> banner(30, ink);
+		banner[14] = paper;
+		Check(!IsArtOnPaper(banner, 6), "a dark banner");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(30, 0x00E3E8DE), 6), "transparent at the edge");
+		Check(!IsArtOnPaper({}, 0) && !IsArtOnPaper({ paper }, 0) && IsArtOnPaper({ paper }, 1), "very small pictures");
+	}
+
 	void TestWindow()
 	{
 		// The panel of the advisors: 840 by 144, with the picture of its background at the right.
@@ -118,6 +134,7 @@ int main()
 	TestBackground();
 	TestHint();
 	TestCanvas();
+	TestArt();
 	TestWindow();
 	TestStack();
 	TestScale();

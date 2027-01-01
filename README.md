@@ -29,6 +29,8 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 - **Query windows and dialogs**: the query windows of the game and of plugins, its questions and its simple option windows,
   in the same style. The original stays below and does the work. Lists and long texts are drawn by the game and
   shown in dark colours.
+  The windows of plugins need no change for this: their texts with a tip stay texts, and drawings on the light colour of
+  the original windows become dark too.
 - **Advisors, news, building styles, My Sims and vehicles**: the windows of the city view are drawn in the same style over the
   original, which does the work. Only the original window of the budget stays as it is. The headlines are at the top of the screen.
 - **Region view**: its toolbars, menus and the window of a city, in the same way.

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 {
@@ -62,6 +63,25 @@ void Dialogs::Darken(std::vector<uint32_t>& pixels)
 		const auto moved = [&](float part) { return static_cast<uint32_t>(std::lround(std::clamp(wanted + (part - middle) * distance, 0.0f, 255.0f))); };
 		pixel = (pixel & 0xFF000000u) | moved(blue) << 16 | moved(green) << 8 | moved(red);
 	}
+}
+
+bool Dialogs::IsArtOnPaper(const std::vector<uint32_t>& pixels, uint32_t width)
+{
+	constexpr int kPaper[] = { 222, 232, 227 };   // red, green and blue of the fill of the query windows in SimCity_1.dat
+	constexpr int kNear = 12;                     // plugins are not exact, and images of 16 bits round the colours
+	const std::size_t height = width ? pixels.size() / width : 0;
+	std::size_t edge = 0, paper = 0;
+	for (std::size_t y = 0; y < height; ++y)
+		for (std::size_t x = 0; x < width; ++x)
+		{
+			if (x != 0 && y != 0 && x != width - 1 && y != height - 1) continue;
+			++edge;
+			const uint32_t pixel = pixels[y * width + x];
+			bool isNear = pixel >> 24 >= 128;
+			for (int part = 0; part < 3; ++part) isNear = isNear && std::abs(static_cast<int>(pixel >> part * 8 & 0xFF) - kPaper[part]) <= kNear;
+			if (isNear) ++paper;
+		}
+	return edge > 0 && paper * 4 >= edge * 3;
 }
 
 bool Dialogs::HasOneColour(const std::vector<uint32_t>& pixels)

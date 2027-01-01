@@ -214,6 +214,17 @@ void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from,
 
 void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
 {
+	if (control.isLabel)
+	{
+		// It does not light up under the mouse, as in the original, but a click is passed on.
+		ImGui::SetCursorScreenPos(from);
+		ImGui::SetNextItemAllowOverlap();
+		const bool isClicked = ImGui::InvisibleButton("label", ImVec2(to.x - from.x, to.y - from.y));
+		if (control.isEnabled && isClicked) Act(frame.action, control, Action::Kind::Click);
+		if (control.isEnabled) Hint(control.hint, frame.scale);
+		DrawText(frame, control, from, to);
+		return;
+	}
 	const Picture picture = control.text.empty() ? frame.pictureOf(control.id) : Picture();
 	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture

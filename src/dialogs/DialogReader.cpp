@@ -8,6 +8,8 @@
 //  * A slider tells its dialog about a change in SetValue (0x009C3153) and, when the mouse lets go, with 0x887113A4
 //    (0x009C2EC9).
 //  * Alignment of a text: 0 to 8, three for left, centre and right each (0x009C1E82 and the script names at 0x0095C5D0).
+//  * A button: no image unless it gets one (+0x158, SetStyle 0x009B11D7); alignment 0 centre, 1 left, 2 right (0x009B0B87);
+//    colour 0 of its caption is the normal one (0x0095E7B9).
 //  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF) and EnumChildren: without a new reference.
 //  * A control without a private buffer is painted into the one around it (0x0099C6F8).
 //  * Lists, drop-down lists, pages of text (cGZWinHTML) and everything else without a model here are shown as the game
@@ -42,6 +44,7 @@ namespace
 	constexpr uint32_t kFlatRect = 0xC2AFA76F;   // the interface of GZWinFlatRect, in the table at 0x00B16FB0
 	constexpr uint32_t kSliderReleased = 0x887113A4;
 	constexpr long kWrappedText = 2;
+	constexpr int32_t kNormalColour = 0;   // of the caption of a button
 	constexpr int kMostLevels = 3;       // a dialog is a child of the main window, of the one of the city or of the view
 
 	std::string TextOf(const cIGZString* text) { return text ? Catalogue::ToUtf8({ text->ToChar(), text->Strlen() }) : std::string(); }
@@ -148,6 +151,16 @@ namespace
 			control.hint = HintOf(TextOf(&tip));
 		}
 		control.isOn = button.IsOn();
+		cIGZBuffer* image = nullptr;
+		control.isLabel = button.GetStyle() == cIGZWinBtn::Style::Standard && !control.text.empty() && !button.GetBtnFlag(cIGZWinBtn::BtnFlagFill) &&
+			!(button.GetBuffer(image) && image);
+		if (!control.isLabel) return;
+		cIGZWinBtn::CaptionStyle alignment = cIGZWinBtn::CaptionStyle::AlignCenter;
+		button.GetCaptionStyle(alignment);
+		control.align = alignment == cIGZWinBtn::CaptionStyle::AlignLeft ? Align::Left : alignment == cIGZWinBtn::CaptionStyle::AlignRight ? Align::Right : Align::Centre;
+		button.GetFontColor(kNormalColour, control.colour);
+		control.isWrapped = button.GetBtnFlag(cIGZWinBtn::BtnFlagWrapCaption);
+		control.isInMiddle = true;
 	}
 
 	// What MOSAIC draws itself. Empty: the game draws this one. `isShown` is false for what only is a background.

@@ -27,7 +27,7 @@ void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog, bool onlyMov
 		Pixels pixels;
 		if (!image || !ReadPixels(*image, part.left, part.top, part.Width(), part.Height(), pixels)) continue;
 		if (control.isOnlyIfPainted && HasOneColour(pixels.colours)) continue;
-		if (isCanvas && IsPaper(pixels.colours)) Darken(pixels.colours);
+		if (isCanvas ? IsPaper(pixels.colours) : control.kind == Kind::Picture && IsArtOnPaper(pixels.colours, pixels.width)) Darken(pixels.colours);
 		Entry entry;
 		if (const auto before = old.find(control.id); before != old.end()) entry = std::move(before->second);
 		Entry& target = entries_.try_emplace(control.id, std::move(entry)).first->second;

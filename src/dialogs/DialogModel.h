@@ -32,6 +32,7 @@ namespace Dialogs
 		uint32_t longest = 0;       // of a field: how many bytes it keeps, 0 without a limit
 		bool isEnabled = true;
 		bool isDropDown = false;    // a button that opens a list
+		bool isLabel = false;       // a button that the original shows as a text only: plugins use them for texts with a tip
 		bool isOn = false;          // a check box that is ticked, a button that is down
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
 		// Of a canvas that reaches out of the window around it: where the visible part begins.
@@ -78,6 +79,10 @@ namespace Dialogs
 	bool IsPaper(const std::vector<uint32_t>& pixels);
 	// Makes it light text on the dark background of MOSAIC. Red stays red and blue stays blue.
 	void Darken(std::vector<uint32_t>& pixels);
+
+	// A drawing on the light colour of the original windows, which should look like a part of them: plugins put them behind
+	// their texts. A photo with a white background is none.
+	bool IsArtOnPaper(const std::vector<uint32_t>& pixels, uint32_t width);
 
 	bool HasOneColour(const std::vector<uint32_t>& pixels);
 
