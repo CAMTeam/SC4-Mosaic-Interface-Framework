@@ -1,6 +1,7 @@
 #include "dialogs/DialogModel.h"
 
 #include <algorithm>
+#include <cmath>
 
 Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 {
@@ -13,6 +14,8 @@ Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 	return Tone::Other;
 }
 
+bool Dialogs::IsBlank(const std::string& text) { return text.find_first_not_of(" \t\r\n") == std::string::npos; }
+
 std::string Dialogs::HintOf(const std::string& tip)
 {
 	const std::size_t bar = tip.find('|');
@@ -21,6 +24,44 @@ std::string Dialogs::HintOf(const std::string& tip)
 	while (text < tip.size() && tip[text] == ' ') ++text;
 	if (bar == 0) return tip.substr(text);
 	return text == tip.size() ? tip.substr(0, bar) : tip.substr(0, bar) + "\n" + tip.substr(text);
+}
+
+Dialogs::Area Dialogs::Common(const Area& area, const Area& frame)
+{
+	return { std::max(area.left, frame.left), std::max(area.top, frame.top), std::min(area.right, frame.right), std::min(area.bottom, frame.bottom) };
+}
+
+bool Dialogs::IsPaper(const std::vector<uint32_t>& pixels)
+{
+	constexpr int kLight = 170, kGrey = 60;   // lowest brightness, and the largest difference between red, green and blue
+	std::size_t seen = 0, paper = 0;
+	for (const uint32_t pixel : pixels)
+	{
+		if (pixel >> 24 < 128) continue;
+		++seen;
+		const int red = pixel & 0xFF, green = pixel >> 8 & 0xFF, blue = pixel >> 16 & 0xFF;
+		const int highest = std::max({ red, green, blue }), lowest = std::min({ red, green, blue });
+		if (lowest >= kLight && highest - lowest <= kGrey) ++paper;
+	}
+	return seen > 0 && paper * 2 > seen;
+}
+
+void Dialogs::Darken(std::vector<uint32_t>& pixels)
+{
+	constexpr float kPaper = 222.0f, kPanel = 20.0f, kInk = 235.0f;   // brightness of the paper, of MOSAIC and of its text
+	constexpr float kTint = 60.0f;
+	for (uint32_t& pixel : pixels)
+	{
+		if (pixel >> 24 == 0) continue;
+		const float red = static_cast<float>(pixel & 0xFF), green = static_cast<float>(pixel >> 8 & 0xFF), blue = static_cast<float>(pixel >> 16 & 0xFF);
+		const float highest = std::max({ red, green, blue }), lowest = std::min({ red, green, blue }), middle = (highest + lowest) * 0.5f;
+		// The tint of the paper goes. Colours with a meaning, such as links, stay and become a little lighter.
+		const bool isColour = highest - lowest > kTint;
+		const float wanted = std::max(kInk + (kPanel - kInk) * std::min(middle / kPaper, 1.0f), kPanel) + (isColour ? 40.0f : 0.0f);
+		const float distance = isColour ? 1.0f : 0.25f;   // from grey
+		const auto moved = [&](float part) { return static_cast<uint32_t>(std::lround(std::clamp(wanted + (part - middle) * distance, 0.0f, 255.0f))); };
+		pixel = (pixel & 0xFF000000u) | moved(blue) << 16 | moved(green) << 8 | moved(red);
+	}
 }
 
 bool Dialogs::IsBackground(const Area& picture, const Area& dialog)

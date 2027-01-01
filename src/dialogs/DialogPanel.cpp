@@ -99,7 +99,7 @@ namespace
 	}
 }
 
-Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, float wantedScale)
+Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, float wantedScale, bool isBehind)
 {
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const float scale = ScaleOf(dialog.place, wantedScale, screen.x, screen.y);
@@ -116,7 +116,9 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
-	const bool isVisible = ImGui::Begin("##MosaicDialog", nullptr, kWindowFlags);
+	char name[40]{};
+	std::snprintf(name, sizeof(name), "##MosaicDialog%llX", static_cast<unsigned long long>(dialog.id));
+	const bool isVisible = ImGui::Begin(name, nullptr, kWindowFlags | (isBehind ? ImGuiWindowFlags_NoInputs : 0));
 	ImGui::PopStyleVar(3);
 	Frame frame{ dialog, pictureOf, scale, ImGui::GetWindowDrawList(), {} };
 	frame.action.dialog = dialog.id;
@@ -141,6 +143,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 			case Kind::Check: DrawCheck(frame, control, from, to); break;
 			case Kind::Slider: DrawSlider(frame, control, from, to); break;
 			case Kind::Picture: DrawPicture(frame, control, from, to); break;
+			case Kind::Canvas: DrawCanvas(frame, control, from, to); break;
 			}
 			ImGui::PopID();
 		}
@@ -218,8 +221,13 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 	}
 	if (control.isEnabled && Theme::HotArea(frame.draw, "button", from, to)) Act(frame.action, control, Action::Kind::Click);
 	if (control.isEnabled) Hint(control.hint, frame.scale);
-	const float margin = 4.0f * frame.scale;
-	Line(frame.draw, control.text, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin, to.y), Align::Centre, Size::kText * frame.scale,
+	const float margin = 4.0f * frame.scale, arrow = control.isDropDown ? 14.0f * frame.scale : 0.0f;
+	if (control.isDropDown)
+	{
+		const float x = to.x - 10.0f * frame.scale, y = (from.y + to.y) * 0.5f, half = 4.0f * frame.scale;
+		frame.draw->AddTriangleFilled(ImVec2(x - half, y - half * 0.5f), ImVec2(x + half, y - half * 0.5f), ImVec2(x, y + half * 0.7f), Theme::kAccent);
+	}
+	Line(frame.draw, control.text, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin - arrow, to.y), Align::Centre, Size::kText * frame.scale,
 		Size::kSmallestText * frame.scale, control.isEnabled ? Theme::kStrong : Theme::kQuiet);
 }
 
@@ -265,4 +273,23 @@ void Dialogs::Panel::DrawPicture(Frame& frame, const Control& control, ImVec2 fr
 	frame.draw->PushClipRect(from, to, true);
 	frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	frame.draw->PopClipRect();
+}
+
+void Dialogs::Panel::DrawCanvas(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
+{
+	DrawPicture(frame, control, from, to);
+	if (!control.takesMouse || !control.isEnabled) return;
+	ImGui::SetCursorScreenPos(from);
+	ImGui::SetNextItemAllowOverlap();   // a control of the original can be inside another one
+	ImGui::InvisibleButton("canvas", ImVec2(to.x - from.x, to.y - from.y));
+	const ImVec2 mouse = ImGui::GetIO().MousePos;
+	const float wheel = ImGui::IsItemHovered() ? ImGui::GetIO().MouseWheel : 0.0f;
+	if (ImGui::IsItemActivated()) Act(frame.action, control, Action::Kind::Press);
+	else if (ImGui::IsItemDeactivated()) Act(frame.action, control, Action::Kind::Drop);
+	else if (ImGui::IsItemActive() && (mouse.x != mouse_.x || mouse.y != mouse_.y)) Act(frame.action, control, Action::Kind::Drag);
+	else if (wheel != 0.0f) Act(frame.action, control, Action::Kind::Wheel, static_cast<int32_t>(std::lround(wheel * 120.0f)));
+	else return;
+	mouse_ = mouse;
+	frame.action.x = static_cast<int32_t>(std::floor((mouse.x - from.x) / frame.scale)) + control.shiftX;
+	frame.action.y = static_cast<int32_t>(std::floor((mouse.y - from.y) / frame.scale)) + control.shiftY;
 }

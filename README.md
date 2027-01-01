@@ -27,14 +27,14 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   [sc4-custom-budget-departments](https://github.com/0xC0000054/sc4-custom-budget-departments) are shown too.
   *Original window* opens the one of the game.
 - **Query windows and dialogs**: the query windows of the game and of plugins, its questions and its simple option windows,
-  in the same style. The original stays below and does the work. One with a control that MOSAIC does not know, such as a
-  list, is shown as it is.
+  in the same style. The original stays below and does the work. Lists and long texts are drawn by the game and
+  shown in dark colours.
 - **Population panel**: residents by wealth, jobs, education, health, life expectancy and the age distribution. A click on
   the population opens it.
 
 All are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
 of the toolbar brings them back. These parts are still the original ones: the windows of the news, advisors and building
-styles, the dialogs with lists and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
+styles, and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
 buttons: play them with the original interface.
 
 ## Installing

@@ -13,7 +13,9 @@ namespace Dialogs
 		int32_t Height() const { return bottom - top; }
 	};
 
-	enum class Kind { Text, Edit, Button, Check, Slider, Picture };
+	// Canvas: a control that the game draws itself, such as a list or a page of text. MOSAIC shows its pixels and passes the
+	// mouse on.
+	enum class Kind { Text, Edit, Button, Check, Slider, Picture, Canvas };
 	enum class Align { Left, Centre, Right };
 
 	struct Control
@@ -29,8 +31,12 @@ namespace Dialogs
 		bool isInMiddle = false;    // a wrapped text: of the height
 		uint32_t longest = 0;       // of a field: how many bytes it keeps, 0 without a limit
 		bool isEnabled = true;
+		bool isDropDown = false;    // a button that opens a list
 		bool isOn = false;          // a check box that is ticked, a button that is down
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
+		// Of a canvas that reaches out of the window around it: where the visible part begins.
+		int32_t shiftX = 0, shiftY = 0;
+		bool takesMouse = true;     // a canvas
 	};
 
 	struct Dialog
@@ -43,11 +49,12 @@ namespace Dialogs
 	// What the player did in the window.
 	struct Action
 	{
-		enum class Kind { None, Click, Slide, Release, Write };
+		enum class Kind { None, Click, Slide, Release, Write, Press, Drag, Drop, Wheel };   // the last four: on a canvas
 		Kind kind = Kind::None;
 		uint64_t dialog = 0;
 		uint64_t control = 0;
-		int32_t value = 0;          // of a slider
+		int32_t value = 0;          // of a slider, or how far the wheel turned
+		int32_t x = 0, y = 0;       // on a canvas, in pixels of the original control
 		std::string text;           // of a field
 	};
 
@@ -55,8 +62,19 @@ namespace Dialogs
 	enum class Tone { Plain, Good, Bad, Other };
 	Tone ToneOf(uint32_t colour);
 
+	// Some buttons of the original have a caption of spaces, which means a picture without a text.
+	bool IsBlank(const std::string& text);
+
 	// The tips of the game have a title and a text, with a bar between them.
 	std::string HintOf(const std::string& tip);
+
+	// The part of `area` that is inside `frame`.
+	Area Common(const Area& area, const Area& frame);
+
+	// Dark text on light paper, as in the lists and the texts of the original. The colours are 0xAABBGGRR.
+	bool IsPaper(const std::vector<uint32_t>& pixels);
+	// Makes it light text on the dark background of MOSAIC. Red stays red and blue stays blue.
+	void Darken(std::vector<uint32_t>& pixels);
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);
