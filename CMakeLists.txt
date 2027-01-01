@@ -14,6 +14,10 @@ set(GZCOM ${CMAKE_SOURCE_DIR}/vendor/gzcom-dll/gzcom-dll)
 
 set(MOSAIC_SOURCES
   src/MosaicDllDirector.cpp
+  src/budget/BudgetFeature.cpp
+  src/budget/BudgetModel.cpp
+  src/budget/BudgetPanel.cpp
+  src/budget/BudgetReader.cpp
   src/catalogue/CatalogueFeature.cpp
   src/catalogue/CatalogueModel.cpp
   src/catalogue/CataloguePanel.cpp

@@ -91,7 +91,7 @@ namespace
 		{ Text::Emergency, "emergency", Button(0x6991EE42), {} },
 		{ Text::God, "god", {}, kGod },
 		{ Text::Advisors, "advisors", Panel(0x49EDF9B7), {}, true },
-		{ Text::Budget, "budget", Panel(0x00000041), {} },
+		{ Text::Budget, "budget", { ActionKind::Budget, 0 }, {} },
 		{ Text::DataViews, "dataviews", Panel(0x99887755), {} },
 		{ Text::Graphs, "graphs", Panel(0x15200002), {} },
 		{ Text::Polls, "polls", Panel(0x15200003), {} },

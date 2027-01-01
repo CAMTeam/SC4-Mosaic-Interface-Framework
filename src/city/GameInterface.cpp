@@ -225,6 +225,7 @@ void City::GameInterface::Run(const Action& action)
 		break;
 	case ActionKind::None:
 	case ActionKind::Original:
+	case ActionKind::Budget:
 	case ActionKind::Catalogue:
 	case ActionKind::Map:
 		break;

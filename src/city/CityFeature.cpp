@@ -13,6 +13,9 @@ namespace
 	constexpr uint64_t kRefreshMilliseconds = 250;   // days go by quickly at the highest speed
 	constexpr float kGap = 6.0f;                     // between the toolbar and the windows over it, at scale 1
 
+	// The button of the original window of the budget, which also has the single lines and the deals with neighbours.
+	constexpr City::Action kOriginalBudget{ City::ActionKind::Panel, 0x00000041 };
+
 	City::Action ActionFor(const Catalogue::Panel::Choice& choice)
 	{
 		using City::ActionKind;
@@ -39,6 +42,7 @@ void City::Feature::SetCity(cISC4City* city)
 	bar_.Open(nullptr);
 	catalogue_.SetCity(city);
 	map_.SetCity(city);
+	budget_.SetCity(city);
 	if (!city) return;
 	if (!game_.Open())
 	{
@@ -67,11 +71,12 @@ void City::Feature::Render()
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const float barTop = screen.y - Bar::Height(scale);
 	const float gap = kGap * scale;
-	if (bar_.IsOpen()) catalogue_.Close();   // they are in the same place
+	if (bar_.IsOpen()) { catalogue_.Close(); budget_.Close(); }   // they are in the same place
 	// In the corner, or over the toolbar when that reaches the corner.
 	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
 	if (const auto choice = catalogue_.Render(texts_, icons_, style_, barTop - gap, scale)) clicked_ = ActionFor(*choice);
+	budget_.Render(texts_, style_, barTop - gap, scale);
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
 }
@@ -97,6 +102,7 @@ void City::Feature::Work()
 		game_.KeepHidden(bottomSpace_);
 		catalogue_.Work(*city_, game_.IsEverythingUnlocked());
 		map_.Work(*city_, *game_.View());
+		if (budget_.Work(*city_)) game_.Run(kOriginalBudget);
 	}
 	clicked_ = {};   // what was clicked behind a dialog that this action opened
 	working_ = false;
@@ -111,7 +117,12 @@ void City::Feature::Do(const Action& action)
 		game_.ShowOriginal();
 		break;
 	case ActionKind::Catalogue:
+		budget_.Close();
 		catalogue_.Toggle(static_cast<Catalogue::Category>(action.id));
+		break;
+	case ActionKind::Budget:
+		catalogue_.Close();
+		budget_.Toggle();
 		break;
 	case ActionKind::Map:
 		map_.Toggle();
@@ -123,7 +134,8 @@ void City::Feature::Do(const Action& action)
 	case ActionKind::Menu:
 	case ActionKind::Panel:
 	case ActionKind::News:
-		catalogue_.Close();   // it would cover the window of the game
+		catalogue_.Close();   // they would cover the window of the game
+		budget_.Close();
 		game_.Run(action);
 		break;
 	default:

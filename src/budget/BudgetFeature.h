@@ -1,0 +1,29 @@
+// The window of the budget in the game.
+#pragma once
+#include "budget/BudgetPanel.h"
+
+class cISC4City;
+
+namespace Budget
+{
+	class Feature
+	{
+	public:
+		// nullptr when no city is open.
+		void SetCity(cISC4City* city);
+		void Toggle() { panel_.Toggle(); }
+		void Close() { panel_.Close(); }
+		bool IsOpen() const { return panel_.IsOpen(); }
+		void Render(const City::Texts& texts, Population::NumberStyle style, float bottom, float scale);
+		// Applies what the player changed and reads the budget. Call outside of drawing.
+		// True when the player asked for the original window.
+		bool Work(cISC4City& city);
+
+	private:
+		Panel panel_;
+		Data data_;
+		Change change_;
+		uint64_t nextRead_ = 0;
+		bool isRead_ = false;
+	};
+}

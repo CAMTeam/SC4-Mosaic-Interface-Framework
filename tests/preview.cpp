@@ -1,7 +1,8 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map|taxes|departments|ordinances|loans>
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
+#include "budget/BudgetPanel.h"
 #include "catalogue/CataloguePanel.h"
 #include "city/CityBar.h"
 #include "map/MapPanel.h"
@@ -169,6 +170,27 @@ namespace
 		return picture;
 	}
 
+	Budget::Data ExampleBudget()
+	{
+		Budget::Data data;
+		data.funds = 998541489;
+		data.income = 21387;
+		data.expenses = 29000;
+		for (std::size_t n = 0; n < Budget::kTaxes; ++n) data.taxes[n] = { 7.0f + 0.5f * float(n % 5), int64_t(n * 412) };
+		data.departments = { { 1, "Police", 3400, 0, 1.0f, 1.2f, false }, { 2, "Education Staff", 9200, 0, 0.85f, 1.2f, false },
+			{ 3, "Health Coverage", 4100, 0, 1.1f, 1.2f, false }, { 4, "Roads", 5300, 0, 1.0f, 1.2f, false },
+			{ 5, "Landmarks", 1200, 300, 1.0f, 1.2f, true }, { 6, "A department of a plugin with a very long name", 90, 0, 0.0f, 1.2f, false } };
+		data.ordinances = { { 1, "Free Clinics", "More health for everybody.", -250, true }, { 2, "Legalize Gambling", "", 300, false },
+			{ 3, "Smoke Detectors", "", -60, true } };
+		data.loans = { { 50000, 31250, 550, 75 }, { 10000, 9800, 110, 118 } };
+		data.borrowed = 41050;
+		data.borrowingLimit = 300000;
+		data.loanStep = 5000;
+		data.highestLoan = 100000;
+		data.mostLoans = 20;
+		return data;
+	}
+
 	// What to draw in every frame.
 	std::function<void(float)> Scene(const std::string& name)
 	{
@@ -189,6 +211,15 @@ namespace
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
 				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 480.0f * scale, scale); };
+		const std::vector<std::string> pages = { "taxes", "departments", "ordinances", "loans" };
+		const auto page = std::find(pages.begin(), pages.end(), name);
+		if (page != pages.end())
+		{
+			const auto panel = std::make_shared<Budget::Panel>();
+			panel->Toggle();
+			panel->Show(static_cast<Budget::Page>(page - pages.begin()));
+			return [panel, data = ExampleBudget()](float scale) { panel->Draw(data, City::EnglishTexts(), {}, 590.0f * scale, scale); };
+		}
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		if (name == "map")
@@ -210,8 +241,9 @@ int main(int count, char** arguments)
 	if (count < 5) return 2;
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
+	const bool isBudget = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans";
 	const bool wide = name != "population" && name != "button";
-	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "map" ? 500 : wide ? 260 : 620) * scale), {} };
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "map" ? 500 : isBudget ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)
