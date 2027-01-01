@@ -231,7 +231,9 @@ namespace
 		nuclear.forbidden = nuclear.everythingUnlocked = true;
 		Check(AvailabilityOf(nuclear) == Availability::Forbidden, "the nuclear free zone");
 		Conditions ferry;
-		ferry.limitReached = true;
+		ferry.ferries = 15;
+		Check(AvailabilityOf(ferry) == Availability::Available, "one more ferry terminal");
+		ferry.ferries = 16;
 		Check(AvailabilityOf(ferry) == Availability::LimitReached, "too many ferry terminals");
 	}
 

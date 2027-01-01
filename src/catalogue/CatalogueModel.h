@@ -5,6 +5,7 @@
 #include "city/CityTexts.h"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -36,12 +37,13 @@ namespace Catalogue
 	{
 		bool forbidden = false;             // by an ordinance
 		bool alreadyBuilt = false;          // and allowed only once
-		bool limitReached = false;          // no more of this kind in the city
+		std::optional<uint32_t> ferries;    // of a ferry terminal: how many of its kind the city has
 		bool needsToBeEarned = false;
 		bool earned = false;
 		bool secret = false;                // not in the original menus, even when it is earned
 		bool everythingUnlocked = false;    // the cheat of the game
 	};
+	constexpr uint32_t kMostFerries = 16;   // of one kind, 0x007F04F5
 	// The rules of the original menus.
 	Availability AvailabilityOf(const Conditions& conditions);
 	bool IsSecret(const Conditions& conditions);
