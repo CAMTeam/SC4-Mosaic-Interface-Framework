@@ -87,6 +87,7 @@ jobs:
         Copy-Item vendor/gzcom-dll/LICENSE (Join-Path $out 'LICENSE-gzcom-dll.txt')
         Copy-Item vendor/sc4-render-services/LICENSE.txt (Join-Path $out 'LICENSE-sc4-render-services.txt')
         Copy-Item vendor/sc4-render-services/vendor/imgui/LICENSE.txt (Join-Path $out 'LICENSE-imgui.txt')
+        Copy-Item vendor/nanosvg/LICENSE.txt (Join-Path $out 'LICENSE-nanosvg.txt')
         # LF line endings, so sha256sum -c reads it on any system.
         $sums = Get-ChildItem -File -Recurse $out | Get-FileHash -Algorithm SHA256 |
           ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetRelativePath($out.FullName, $_.Path).Replace('\','/'))`n" }

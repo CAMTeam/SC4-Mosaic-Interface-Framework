@@ -1,0 +1,35 @@
+// The original interface of the city view: hides it, brings it back and uses its functions.
+//
+// It is hidden, not removed. Its buttons are still there, so the game's own menus open beside them as before.
+#pragma once
+#include "city/Tools.h"
+
+#include <cstdint>
+
+class cIGZWin;
+class cISC4View3DWin;
+
+namespace City
+{
+	// Never call these while the screen is drawn: they change windows, and a command can open a dialog.
+	class GameInterface
+	{
+	public:
+		// Finds the windows of the open city. False when they are not there.
+		bool Open();
+		void Close();
+
+		void ShowOriginal();
+		// Hides the original toolbars again if the game has shown them, and lifts its other windows, such as the budget, above
+		// the lowest `bottomSpace` pixels of the screen.
+		void KeepHidden(int32_t bottomSpace);
+
+		void Run(const Action& action);
+
+	private:
+		// Not counted references: the game keeps the view until the city closes, and Close() is called before that. A counted
+		// one would be released too late when the game quits after an error.
+		cISC4View3DWin* view_ = nullptr;
+		cIGZWin* window_ = nullptr;   // the window of view_
+	};
+}

@@ -1,0 +1,48 @@
+// The city interface in the game: draws the bars instead of the original interface.
+#pragma once
+#include "city/CityBar.h"
+#include "city/GameInterface.h"
+#include "core/Ui.h"
+
+#include <functional>
+
+class cISC4City;
+
+namespace City
+{
+	class Feature
+	{
+	public:
+		// `askForWork` must make the game call Work() soon, outside of drawing.
+		Feature(Ui& ui, std::function<void()> askForWork, std::function<void()> togglePopulation);
+
+		// nullptr when no city is open.
+		void SetCity(cISC4City* city);
+		void Render();
+		// Hides the original interface and does what the player clicked.
+		void Work();
+		// True while the bars are on the screen.
+		bool IsShown() const { return ready_ && !original_; }
+
+	private:
+		void Refresh(cISC4City& city);
+		void AskForWork();
+
+		Ui& ui_;
+		std::function<void()> askForWork_;
+		std::function<void()> togglePopulation_;
+		Bar bar_;
+		GameInterface game_;
+		Texts texts_ = EnglishTexts();
+		Status status_;
+		Population::NumberStyle style_;
+		cISC4City* city_ = nullptr;
+		uint64_t nextRefresh_ = 0;
+		Action clicked_;
+		int32_t bottomSpace_ = 0;
+		bool ready_ = false;
+		bool original_ = false;   // the player asked for the original interface
+		bool asked_ = false;
+		bool working_ = false;
+	};
+}

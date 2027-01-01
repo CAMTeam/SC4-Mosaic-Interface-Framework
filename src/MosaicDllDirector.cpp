@@ -1,42 +1,37 @@
 // SC4Mosaic.dll - MOSAIC, the SC4 Mosaic Interface Framework of the Colossus Addon Mod (CAM).
 //
-// Version 0.1.0:
-//  * Population panel (src/population), drawn with the ImGui service of SC4RenderServices.dll.
+//  * City interface (src/city): a toolbar and a status bar instead of the original ones.
+//  * Population panel (src/population).
 //
-// The game's own windows are not touched: the panel is drawn over them.
+// Both are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
 
+#include "city/CityFeature.h"
 #include "core/Log.h"
 #include "core/Settings.h"
-#include "population/PopulationPanel.h"
-#include "population/PopulationReader.h"
+#include "core/Ui.h"
+#include "population/PopulationFeature.h"
 #include "version.h"
 
 #include "cIGZFrameWork.h"
 #include "cIGZMessage2Standard.h"
 #include "cIGZMessageServer2.h"
 #include "cIGZMessageTarget2.h"
-#include "cISC4City.h"
 #include "cRZCOMDllDirector.h"
+#include "cRZMessage2Standard.h"
 #include "GZCLSIDDefs.h"
 #include "GZServPtrs.h"
-#include "imgui.h"
 #include "cIGZImGuiService.h"
 #include "ImGuiServiceIds.h"
 
-#include <Windows.h>
-#include <algorithm>
-#include <filesystem>
 #include <memory>
 
 namespace
 {
 	constexpr uint32_t kDirectorID = 0x03F6912F;
 	constexpr uint32_t kPopulationPanelID = 0xB8BC5ED3;
-	constexpr uint32_t kFontID = 0x0AD7DDF8;
-	constexpr int32_t kPanelOrder = 200;
-	constexpr float kFontSize = 17.0f;
-	constexpr float kDesignHeight = 1080.0f;   // the panel's sizes are made for a window this high
-	constexpr ULONGLONG kRefreshMilliseconds = 1000;
+	constexpr uint32_t kCityPanelID = 0x5E3F5DA4;
+	constexpr int32_t kCityOrder = 190;         // under the population panel
+	constexpr int32_t kPopulationOrder = 200;
 
 	// Each build of the game has a different byte here (from SC4Fix).
 	bool IsSupportedGame()
@@ -49,100 +44,20 @@ namespace
 	// Sent when a city is completely loaded, and before it closes (source: SC4SIM, src/SimDllDirector.cpp).
 	constexpr uint32_t kMessagePostCityInit = 0x26D31EC1;
 	constexpr uint32_t kMessagePreCityShutdown = 0x26D31EC2;
-	constexpr uint32_t kMessages[] = { kMessagePostCityInit, kMessagePreCityShutdown };
+	// Posted by this DLL to itself: the game delivers it outside of drawing.
+	constexpr uint32_t kMessageWork = 0x8E47CCE7;
+	constexpr uint32_t kMessages[] = { kMessagePreCityShutdown, kMessagePostCityInit, kMessageWork };
 
-	wchar_t WindowsSeparator(LCTYPE type)
+	void PostWorkMessage()
 	{
-		wchar_t text[8]{};
-		return GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, type, text, 8) == 2 ? text[0] : L'\0';
+		const cIGZMessageServer2Ptr messages;
+		if (!messages) return;
+		cRZMessage2Standard* const message = new cRZMessage2Standard();
+		message->AddRef();
+		message->SetType(kMessageWork);
+		messages->MessagePost(static_cast<cIGZMessage2Standard*>(message), false);
+		message->Release();
 	}
-
-	// Segoe UI comes with Windows and is not shipped with the mod. Without it (Linux) the service's own font is used.
-	bool RegisterSystemFont(cIGZImGuiService& imgui)
-	{
-		char windows[MAX_PATH]{};
-		if (GetWindowsDirectoryA(windows, MAX_PATH) == 0) return false;
-		const std::filesystem::path font = std::filesystem::path(windows) / "Fonts" / "segoeui.ttf";
-		std::error_code error;
-		return std::filesystem::exists(font, error) && imgui.RegisterFont(kFontID, font.string().c_str(), kFontSize);
-	}
-
-	class PopulationFeature
-	{
-	public:
-		PopulationFeature(cIGZImGuiService& imgui, const Settings& settings)
-			: imgui_(imgui), panel_(settings.populationPanelStartsOpen), scale_(settings.scale),
-			style_(Population::ChooseNumberStyle(WindowsSeparator(LOCALE_STHOUSAND), WindowsSeparator(LOCALE_SDECIMAL)))
-		{
-		}
-
-		// Not in a destructor: when the game quits after an error, the service may be gone before this DLL's objects.
-		void ReleaseFont()
-		{
-			if (hasFont_) imgui_.UnregisterFont(kFontID);
-			hasFont_ = false;
-		}
-
-		PopulationFeature(const PopulationFeature&) = delete;
-		PopulationFeature& operator=(const PopulationFeature&) = delete;
-
-		// Called by the ImGui service on the game's own thread: once before the first frame, then every frame.
-		static void OnInit(void* self) { static_cast<PopulationFeature*>(self)->Init(); }
-		static void OnRender(void* self) { static_cast<PopulationFeature*>(self)->Render(); }
-
-		// nullptr when no city is open.
-		void SetCity(cISC4City* city)
-		{
-			city_ = city;
-			nextRefresh_ = 0;
-			ready_ = false;
-			if (city) texts_ = Population::LoadTexts();
-		}
-
-	private:
-		// The service takes fonts only from here on: while the game starts, ImGui is not there yet.
-		void Init()
-		{
-			hasFont_ = RegisterSystemFont(imgui_);
-			Log::Write(Log::Level::Info, "Population panel: font %s.", hasFont_ ? "Segoe UI" : "default");
-		}
-
-		void Render()
-		{
-			if (!city_) return;
-			Refresh(*city_);
-			if (!ready_) return;
-			const float automatic = std::clamp(ImGui::GetIO().DisplaySize.y / kDesignHeight, 0.75f, 3.0f);
-			ImFont* const font = hasFont_ ? static_cast<ImFont*>(imgui_.GetFont(kFontID)) : nullptr;
-			if (font) ImGui::PushFont(font, 0.0f);
-			panel_.Draw(view_, texts_, scale_ > 0.0f ? scale_ : automatic);
-			if (font) ImGui::PopFont();
-		}
-
-		void Refresh(cISC4City& city)
-		{
-			const ULONGLONG now = GetTickCount64();
-			if (now < nextRefresh_) return;
-			nextRefresh_ = now + kRefreshMilliseconds;
-			Population::Data data;
-			if (!Population::ReadCity(city, data)) return;
-			view_ = Population::BuildView(data, style_);
-			if (!ready_) Log::Write(Log::Level::Info, "Population panel: first data read, %d residents, age data %s.",
-				data.population, view_.ages.empty() ? "missing" : "present");
-			ready_ = true;
-		}
-
-		cIGZImGuiService& imgui_;
-		Population::Panel panel_;
-		Population::Texts texts_ = Population::EnglishTexts();
-		Population::View view_;
-		cISC4City* city_ = nullptr;
-		ULONGLONG nextRefresh_ = 0;
-		bool ready_ = false;
-		bool hasFont_ = false;
-		float scale_;
-		Population::NumberStyle style_;
-	};
 }
 
 class MosaicDllDirector final : public cRZCOMDllDirector, public cIGZMessageTarget2
@@ -176,68 +91,87 @@ public:
 
 	bool PostAppInit() override
 	{
-		const Settings settings = Settings::Load();
-		if (!settings.populationPanelEnabled)
-		{
-			Log::Write(Log::Level::Info, "Population panel: off in SC4Mosaic.ini.");
-			return true;
-		}
 		if (!mpFrameWork->GetSystemService(kImGuiServiceID, GZIID_cIGZImGuiService, reinterpret_cast<void**>(&imgui_)))
 		{
 			imgui_ = nullptr;
-			Log::Write(Log::Level::Error, "Population panel: SC4RenderServices.dll 0.9.2 or later is missing. "
-				"Install it in the Plugins folder.");
+			Log::Write(Log::Level::Error, "SC4RenderServices.dll 0.9.2 or later is missing. Install it in the Plugins folder.");
 			return true;
 		}
-		InstallPopulationPanel(settings);
+		// Half installed is worse than not at all: without PreCityShutdown the windows would read a closed city.
+		if (!Install(Settings::Load())) Remove();
 		return true;
 	}
 
 	bool PreAppShutdown() override
 	{
-		if (!imgui_) return true;
-		RemovePopulationPanel();
-		imgui_->Release();
-		imgui_ = nullptr;
+		Remove();
 		return true;
 	}
 
 	bool DoMessage(cIGZMessage2* message) override
 	{
-		if (!population_) return true;
-		if (message->GetType() == kMessagePostCityInit)
-			population_->SetCity(static_cast<cISC4City*>(static_cast<cIGZMessage2Standard*>(message)->GetVoid1()));
-		else if (message->GetType() == kMessagePreCityShutdown)
-			population_->SetCity(nullptr);
+		switch (message->GetType())
+		{
+		case kMessagePostCityInit:
+			SetCity(static_cast<cISC4City*>(static_cast<cIGZMessage2Standard*>(message)->GetVoid1()));
+			break;
+		case kMessagePreCityShutdown:
+			SetCity(nullptr);
+			break;
+		case kMessageWork:
+			if (city_) city_->Work();
+			break;
+		}
 		return true;
 	}
 
 private:
-	void InstallPopulationPanel(const Settings& settings)
+	static void OnInit(void* self) { static_cast<MosaicDllDirector*>(self)->ui_->RegisterFont(); }
+	static void OnRenderCity(void* self) { static_cast<MosaicDllDirector*>(self)->city_->Render(); }
+	static void OnRenderPopulation(void* self) { static_cast<MosaicDllDirector*>(self)->RenderPopulation(); }
+
+	void RenderPopulation()
 	{
-		population_ = std::make_unique<PopulationFeature>(*imgui_, settings);
-		ImGuiPanelDesc panel{};
-		panel.id = kPopulationPanelID;
-		panel.order = kPanelOrder;
-		panel.visible = true;
-		panel.on_init = &PopulationFeature::OnInit;
-		panel.on_render = &PopulationFeature::OnRender;
-		panel.data = population_.get();
-		const bool installed = imgui_->RegisterPanel(panel) && FollowCities();
-		// Half installed is worse than not at all: without PreCityShutdown the panel would read a closed city.
-		if (!installed) RemovePopulationPanel();
-		Log::Write(installed ? Log::Level::Info : Log::Level::Error, "Population panel: %s (ImGui service %u).",
-			installed ? "installed" : "could not be installed", imgui_->GetApiVersion());
+		population_->ShowOwnButton(!city_ || !city_->IsShown());
+		population_->Render();
 	}
 
-	void RemovePopulationPanel()
+	void SetCity(cISC4City* city)
 	{
-		if (!population_) return;
-		const cIGZMessageServer2Ptr messages;
-		if (messages) for (const uint32_t message : kMessages) messages->RemoveNotification(this, message);
-		imgui_->UnregisterPanel(kPopulationPanelID);
-		population_->ReleaseFont();
-		population_.reset();
+		if (city_) city_->SetCity(city);
+		if (population_) population_->SetCity(city);
+	}
+
+	bool Install(const Settings& settings)
+	{
+		ui_ = std::make_unique<Ui>(*imgui_, settings.scale);
+		if (settings.populationPanelEnabled)
+			population_ = std::make_unique<Population::Feature>(*ui_, settings.populationPanelStartsOpen);
+		if (settings.cityInterfaceEnabled)
+			city_ = std::make_unique<City::Feature>(*ui_, &PostWorkMessage, [this] { if (population_) population_->Toggle(); });
+		if (!FollowCities())
+		{
+			Log::Write(Log::Level::Error, "The game's messages could not be followed: nothing is installed.");
+			return false;
+		}
+		const bool installed = (!city_ || Register("City interface", kCityPanelID, kCityOrder, &OnRenderCity)) &&
+			(!population_ || Register("Population panel", kPopulationPanelID, kPopulationOrder, &OnRenderPopulation));
+		return installed;
+	}
+
+	bool Register(const char* name, uint32_t id, int32_t order, void (*render)(void*))
+	{
+		ImGuiPanelDesc panel{};
+		panel.id = id;
+		panel.order = order;
+		panel.visible = true;
+		panel.on_init = &OnInit;
+		panel.on_render = render;
+		panel.data = this;
+		const bool registered = imgui_->RegisterPanel(panel);
+		Log::Write(registered ? Log::Level::Info : Log::Level::Error, "%s: %s (ImGui service %u).", name,
+			registered ? "installed" : "refused by the ImGui service", imgui_->GetApiVersion());
+		return registered;
 	}
 
 	bool FollowCities()
@@ -248,8 +182,25 @@ private:
 		return true;
 	}
 
+	void Remove()
+	{
+		if (!imgui_) return;
+		const cIGZMessageServer2Ptr messages;
+		if (messages) for (const uint32_t message : kMessages) messages->RemoveNotification(this, message);
+		imgui_->UnregisterPanel(kCityPanelID);
+		imgui_->UnregisterPanel(kPopulationPanelID);
+		city_.reset();
+		population_.reset();
+		if (ui_) ui_->ReleaseFont();
+		ui_.reset();
+		imgui_->Release();
+		imgui_ = nullptr;
+	}
+
 	cIGZImGuiService* imgui_ = nullptr;
-	std::unique_ptr<PopulationFeature> population_;
+	std::unique_ptr<Ui> ui_;
+	std::unique_ptr<Population::Feature> population_;
+	std::unique_ptr<City::Feature> city_;
 };
 
 cRZCOMDllDirector* RZGetCOMDllDirector()

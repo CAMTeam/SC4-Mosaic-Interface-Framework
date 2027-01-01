@@ -37,6 +37,7 @@ Settings Settings::Load()
 	const std::filesystem::path ini = ModulePath::NextToDll(L"SC4Mosaic.ini");
 	if (ini.empty()) return settings;
 	settings.scale = ReadScale(ini, settings.scale);
+	settings.cityInterfaceEnabled = ReadBool(ini, L"CityInterface", L"Enabled", settings.cityInterfaceEnabled);
 	settings.populationPanelEnabled = ReadBool(ini, L"PopulationPanel", L"Enabled", settings.populationPanelEnabled);
 	settings.populationPanelStartsOpen = ReadBool(ini, L"PopulationPanel", L"StartOpen", settings.populationPanelStartsOpen);
 	return settings;

@@ -41,8 +41,8 @@ jobs:
       - name: Test check_pr.py
         run: python3 .github/scripts/test_check_pr.py
 
-  population-panel:
-    # The population panel without the game: the numbers it shows, and a picture of it to look at.
+  windows:
+    # MOSAIC's windows without the game: what they show, and pictures of them to look at.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -51,7 +51,7 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: Test the model
+      - name: Test the population panel
         run: |
           g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/population_model_test.cpp \
             src/population/PopulationModel.cpp src/population/PopulationHistory.cpp -o model_test
@@ -60,17 +60,28 @@ jobs:
       - name: Test the texts
         run: python3 tests/test_locale_texts.py
 
-      - name: Draw the panel
+      - name: Embed the icons
+        run: |
+          python3 tools/tests/test_embed_icons.py
+          python3 tools/embed_icons.py icons IconFiles.cpp
+
+      - name: Test the city interface and draw the windows
         run: |
           imgui=vendor/sc4-render-services/vendor/imgui
-          g++ -std=c++20 -O1 -Isrc -I$imgui tests/preview.cpp src/population/PopulationModel.cpp \
-            src/population/PopulationPanel.cpp $imgui/imgui.cpp $imgui/imgui_draw.cpp $imgui/imgui_tables.cpp \
-            $imgui/imgui_widgets.cpp -o preview
-          ./preview "$(fc-match -f '%{file}' 'DejaVu Sans')" 1.5 population-panel.ppm
+          sources="IconFiles.cpp src/icons/IconSet.cpp src/icons/NanoSvg.cpp src/city/CityBar.cpp src/city/StatusModel.cpp
+            src/city/Tools.cpp src/population/PopulationModel.cpp src/population/PopulationPanel.cpp
+            $imgui/imgui.cpp $imgui/imgui_draw.cpp $imgui/imgui_tables.cpp $imgui/imgui_widgets.cpp"
+          include="-Isrc -Ivendor/nanosvg/src -I$imgui"
+          g++ -std=c++20 -O1 $include tests/city_interface_test.cpp $sources -o city_test
+          ./city_test
+          g++ -std=c++20 -O1 $include tests/preview.cpp $sources -o preview
+          font=$(fc-match -f '%{file}' 'DejaVu Sans')
+          mkdir pictures
+          for window in population button city items newcity; do ./preview "$font" 1 pictures/$window.ppm $window; done
 
-      - name: Upload the picture
+      - name: Upload the pictures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: population-panel-preview
-          path: population-panel.ppm
+          name: preview
+          path: pictures/
           if-no-files-found: error
