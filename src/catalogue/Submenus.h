@@ -3,7 +3,6 @@
 #pragma once
 #include <cstdint>
 #include <map>
-#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -26,7 +25,7 @@ namespace Catalogue
 		uint32_t id = 0;
 		uint32_t parent = 0;    // an original menu or another submenu
 		uint32_t icon = 0;
-		uint32_t order = 0;
+		int32_t order = 0;      // the game compares it with its sign (0x0040F091)
 		std::string name;
 		std::string description;
 	};
@@ -55,13 +54,17 @@ namespace Catalogue
 		std::vector<uint32_t> groups;         // 0xAA1DD396, occupant groups
 		std::vector<uint32_t> submenus;       // 0xAA1DD399, the menus it asks for
 		std::vector<uint32_t> departments;    // 0xEA54D283, of the budget
-		uint32_t powerPlantType = 0;          // 0x27812853
+		std::vector<uint32_t> powerPlantTypes;   // 0x27812853
 		uint32_t patients = 0;                // 0x69220415
-		uint32_t query = 0;                   // 0x2A499F85
+		std::vector<uint32_t> queries;        // 0x2A499F85
 		float height = 0.0f;                  // 0x27812810, metres
 		bool hasJobs = false;                 // 0x27812834
 		bool isConditional = false;           // 0xEA3209F8
 	};
+
+	// For a network or a plant: `menus` has the submenu it asks for, if any, and then its original menus. Keeps the submenu when
+	// it exists, otherwise the original menus. The Submenus DLL hides a network whose submenu is missing; here it stays usable.
+	void KeepMenusThatExist(std::vector<uint32_t>& menus, const SubmenuTree& tree);
 
 	// The menus a building is in: those it asks for when they exist, otherwise those that fit its traits.
 	std::vector<uint32_t> MenusOf(const Traits& traits, const SubmenuTree& tree);

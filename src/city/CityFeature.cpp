@@ -71,7 +71,7 @@ void City::Feature::Render()
 	// In the corner, or over the toolbar when that reaches the corner.
 	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
-	if (const auto choice = catalogue_.Render(texts_, icons_, style_, barTop - gap, scale)) clicked_ = ActionFor(*choice);
+	if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
 }

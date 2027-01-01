@@ -69,6 +69,7 @@ namespace
 	std::string Price(const Item& item, const City::Texts& texts, Population::NumberStyle style)
 	{
 		if (item.availability == Availability::AlreadyBuilt) return Get(texts, Text::AlreadyBuilt);
+		if (item.availability == Availability::LimitReached) return Get(texts, Text::LimitReached);
 		if (item.availability != Availability::Available) return Get(texts, Text::NotAvailable);
 		// The price of a network depends on its length, that of a plant on the brush.
 		return item.use == Use::Building ? "\xC2\xA7" + Population::FormatNumber(item.cost, style) : std::string();
@@ -151,7 +152,7 @@ void Catalogue::Panel::Show(Category category, uint32_t submenu)
 }
 
 std::optional<Catalogue::Panel::Choice> Catalogue::Panel::Draw(const Content& content, bool complete, const City::Texts& texts, const IconSet& icons,
-	const PictureOf& pictureOf, Population::NumberStyle style, float bottom, float scale)
+	const PictureOf& pictureOf, Population::NumberStyle style, float reserved, float bottom, float scale)
 {
 	if (!open_) return std::nullopt;
 	if (stale_)
@@ -161,7 +162,7 @@ std::optional<Catalogue::Panel::Choice> Catalogue::Panel::Draw(const Content& co
 	}
 	const StyleScope scope(scale);
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const ImVec2 size(std::min(Size::kWidth * scale, screen.x), std::min(Size::kHeight * scale, bottom));
+	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
 	const ImVec2 at((screen.x - size.x) * 0.5f, bottom - size.y);
 	std::optional<Choice> chosen;
 	ImGui::SetNextWindowPos(at);
@@ -231,18 +232,24 @@ float Catalogue::Panel::DrawPath(const Content& content, const City::Texts& text
 	for (const Submenu* menu = content.submenus.Find(submenu_); menu && path.size() < content.submenus.Size(); menu = content.submenus.Find(menu->parent))
 		path.insert(path.begin(), menu);
 
+	// A long path loses its first submenus: where the player is must stay visible.
+	const auto widthOf = [&](const std::string& name) { return ImGui::CalcTextSize(name.c_str()).x + Size::kPadding * 2.0f * scale; };
+	float needed = widthOf(Get(texts, LabelOf(category_)));
+	for (const Submenu* const menu : path) needed += widthOf(menu->name);
+	for (; needed > width && path.size() > 1; path.erase(path.begin())) needed -= widthOf(path.front()->name);
+
 	ImDrawList* const draw = ImGui::GetWindowDrawList();
 	const float height = Size::kPath * scale;
 	const float middle = at.y + height * 0.5f;
 	float x = at.x;
 	const auto step = [&](const std::string& name, uint32_t submenu, bool isLast)
 	{
-		const float needed = ImGui::CalcTextSize(name.c_str()).x + Size::kPadding * 2.0f * scale;
+		const float step = widthOf(name);
 		ImGui::PushID(static_cast<int>(submenu));
-		if (Theme::HotArea(draw, "step", ImVec2(x, at.y), ImVec2(x + needed, at.y + height)) && !isLast) Show(category_, submenu);
+		if (Theme::HotArea(draw, "step", ImVec2(x, at.y), ImVec2(x + step, at.y + height)) && !isLast) Show(category_, submenu);
 		ImGui::PopID();
 		Theme::TextAt(draw, x + Size::kPadding * scale, middle, isLast ? Theme::kStrong : Theme::kAccent, name);
-		x += needed;
+		x += step;
 		if (!isLast) Theme::Chevron(draw, ImVec2(x, middle), 4.0f * scale, scale);
 	};
 	step(Get(texts, LabelOf(category_)), 0, false);

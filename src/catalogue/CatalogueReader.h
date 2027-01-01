@@ -41,14 +41,16 @@ namespace Catalogue
 			uint32_t onlyOnce;        // 0: no limit
 			bool needsToBeEarned;
 			bool isNuclear;
+			uint32_t ferry;           // kind of ferry terminal, 0 for another building
 		};
 
 		void ReadMenuItem(const cGZPersistResourceKey& key);
 		void ReadSubmenu(const Exemplar& exemplar, const cGZPersistResourceKey& key);
 		void ReadNetworkOrPlant(const Exemplar& exemplar, const cGZPersistResourceKey& key);
-		void PlaceMenuItems();
 		void ReadBuilding(cISC4City& city, uint32_t type);
-		Availability AvailabilityNow(cISC4City& city, const Condition& condition, bool everythingUnlocked) const;
+		Conditions ConditionsNow(cISC4City& city, const Condition& condition, bool everythingUnlocked) const;
+		// True when something changed.
+		bool Update(cISC4City& city, const Condition& condition, bool everythingUnlocked);
 
 		std::vector<cGZPersistResourceKey> menuItems_;   // submenus, networks and plants
 		std::size_t nextMenuItem_ = 0;

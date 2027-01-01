@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
 
 namespace
 {
@@ -76,6 +77,8 @@ namespace
 
 	enum PowerPlant : uint32_t { Coal = 1, Hydrogen = 2, NaturalGas = 3, Nuclear = 5, Oil = 6, Solar = 7, Waste = 8, Wind = 9, Auxiliary = 10 };
 
+	bool IsPlant(const Traits& traits, std::initializer_list<uint32_t> types) { return HasAny(traits.powerPlantTypes, std::span(types.begin(), types.size())); }
+
 	constexpr uint32_t kGovernment = 0x9FAF7A3B, kReligion = 0x26EB3057, kEntertainment = 0xBE9FDA0C, kCanals = 0x03C6629C;
 
 	constexpr Rule kRules[] = {
@@ -110,11 +113,9 @@ namespace
 		{ 0x84D42CD6, [](const Traits& t) { return Any(t, kWaterTransit) && Any(t, kBteWaterfront) && !IsCanal(t) &&
 			!Any(t, kPassengerFerry, kCarFerry, kSeaport); } },
 		// Power: dirty, clean, other
-		{ 0x4B465151, [](const Traits& t) { return Any(t, kPower) && (t.powerPlantType == Coal || t.powerPlantType == NaturalGas ||
-			t.powerPlantType == Oil || t.powerPlantType == Waste); } },
-		{ 0xCDE0316B, [](const Traits& t) { return Any(t, kPower) && (t.powerPlantType == Hydrogen || t.powerPlantType == Nuclear ||
-			t.powerPlantType == Solar || t.powerPlantType == Wind); } },
-		{ 0xD013F32D, [](const Traits& t) { return Any(t, kPower) && (t.powerPlantType == 0 || t.powerPlantType == Auxiliary); } },
+		{ 0x4B465151, [](const Traits& t) { return Any(t, kPower) && IsPlant(t, { Coal, NaturalGas, Oil, Waste }); } },
+		{ 0xCDE0316B, [](const Traits& t) { return Any(t, kPower) && IsPlant(t, { Hydrogen, Nuclear, Solar, Wind }); } },
+		{ 0xD013F32D, [](const Traits& t) { return Any(t, kPower) && (t.powerPlantTypes.empty() || IsPlant(t, { Auxiliary })); } },
 		// Police: small, large, deluxe
 		{ 0x65D88585, [](const Traits& t) { return Any(t, kPolice) && Any(t, kPoliceSmall, kPoliceKiosk) && !Any(t, kPoliceLarge, kPoliceDeluxe); } },
 		{ 0x7D6DC8BC, [](const Traits& t) { return Any(t, kPolice) && Any(t, kPoliceLarge) && !Any(t, kPoliceDeluxe); } },
@@ -133,46 +134,50 @@ namespace
 		{ kGovernment, [](const Traits& t) { return HasDepartment(t, kGovernmentDepartment) ||
 			Any(t, kMayorHouse, kBureaucracy, kConvention, kStockExchange) || (Any(t, kCourthouse) && !Any(t, kLandmark)); } },
 		{ kReligion, [](const Traits& t) { return Any(t, kWorship, kCemetery, kBteReligious); } },
-		{ kEntertainment, [](const Traits& t) { return t.query == kRadioStationQuery || Any(t, kStadium, kOpera, kNightClub, kZoo, kStateFair,
+		{ kEntertainment, [](const Traits& t) { return HasAny(t.queries, std::span(&kRadioStationQuery, 1)) || Any(t, kStadium, kOpera, kNightClub, kZoo, kStateFair,
 			kCasino, kTelevision, kSgEntertainment, kBteEntertainment); } },
 	};
 
 	constexpr uint32_t kTheThreeOfLandmarks[] = { kGovernment, kReligion, kEntertainment };
 	constexpr uint32_t kThoseOfParks[] = { kCanals, kReligion, kEntertainment };
 
-	// The original menus and the occupant groups that put a building there.
+	// The original menus and the occupant groups that put a building there. The game leaves water treatment plants out of the
+	// waste menu (0x007F3A88). It also leaves plants that burn waste out of the power menu (0x007F3ADE), but the Submenus DLL does
+	// not, and with the power plants they are easier to find.
 	struct OriginalMenu
 	{
 		uint32_t id;
 		std::array<uint32_t, 4> groups;              // 0: none
+		uint32_t otherGroup;                         // a building with this group is not in the menu. 0: none
 		std::span<const uint32_t> otherSubmenus;     // submenus of other menus that take a building away from this one
 	};
 	constexpr OriginalMenu kOriginalMenus[] = {
-		{ MenuId::kRail, { kRail }, {} },
-		{ MenuId::kMiscTransit, { kMiscTransit }, {} },
-		{ MenuId::kAirport, { kAirport }, {} },
-		{ MenuId::kWaterTransit, { kWaterTransit }, {} },
-		{ MenuId::kPower, { kPower }, {} },
-		{ MenuId::kWater, { kWater }, {} },
-		{ MenuId::kGarbage, { kWaste }, {} },
-		{ MenuId::kPolice, { kPolice, kJail }, {} },
-		{ MenuId::kFire, { kFire }, {} },
-		{ MenuId::kEducation, { kSchool, kCollege, kLibrary, kMuseum }, {} },
-		{ MenuId::kHealth, { kHealth }, {} },
-		{ MenuId::kLandmark, { kLandmark }, {} },
-		{ MenuId::kReward, { kReward }, kTheThreeOfLandmarks },
-		{ MenuId::kPark, { kPark }, kThoseOfParks },
-		{ MenuId::kFlora, {}, {} },
-		{ MenuId::kRoad, {}, {} },
-		{ MenuId::kHighway, {}, {} },
-		{ MenuId::kResidential, {}, {} },
-		{ MenuId::kCommercial, {}, {} },
-		{ MenuId::kIndustrial, {}, {} },
+		{ MenuId::kRail, { kRail }, 0, {} },
+		{ MenuId::kMiscTransit, { kMiscTransit }, 0, {} },
+		{ MenuId::kAirport, { kAirport }, 0, {} },
+		{ MenuId::kWaterTransit, { kWaterTransit }, 0, {} },
+		{ MenuId::kPower, { kPower }, 0, {} },
+		{ MenuId::kWater, { kWater }, 0, {} },
+		{ MenuId::kGarbage, { kWaste }, kWater, {} },
+		{ MenuId::kPolice, { kPolice, kJail }, 0, {} },
+		{ MenuId::kFire, { kFire }, 0, {} },
+		{ MenuId::kEducation, { kSchool, kCollege, kLibrary, kMuseum }, 0, {} },
+		{ MenuId::kHealth, { kHealth }, 0, {} },
+		{ MenuId::kLandmark, { kLandmark }, 0, {} },
+		{ MenuId::kReward, { kReward }, 0, kTheThreeOfLandmarks },
+		{ MenuId::kPark, { kPark }, 0, kThoseOfParks },
+		{ MenuId::kFlora, {}, 0, {} },
+		{ MenuId::kRoad, {}, 0, {} },
+		{ MenuId::kHighway, {}, 0, {} },
+		{ MenuId::kResidential, {}, 0, {} },
+		{ MenuId::kCommercial, {}, 0, {} },
+		{ MenuId::kIndustrial, {}, 0, {} },
 	};
 
 	bool IsZoneMenu(uint32_t id) { return id == MenuId::kResidential || id == MenuId::kCommercial || id == MenuId::kIndustrial; }
 
-	// True when one of the submenus the building is in makes it superfluous in this original menu.
+	// True when one of the submenus the building is in makes it superfluous in this original menu. It goes by where the submenu
+	// is, so a plugin can move one; the Submenus DLL has fixed lists, which are the same for its own submenus.
 	bool IsTakenAway(const OriginalMenu& menu, const std::vector<uint32_t>& submenus, const Traits& traits, const SubmenuTree& tree)
 	{
 		// A reward stays in its menu too, so the player finds what was just earned.
@@ -239,6 +244,14 @@ bool Catalogue::SubmenuTree::IsInside(uint32_t menu, uint32_t ancestor) const
 	return false;
 }
 
+void Catalogue::KeepMenusThatExist(std::vector<uint32_t>& menus, const SubmenuTree& tree)
+{
+	if (menus.empty()) return;
+	const uint32_t first = menus.front();
+	if (!IsOriginalMenu(first) && tree.IsReachable(first)) menus = { first };
+	else std::erase_if(menus, [](uint32_t menu) { return !IsOriginalMenu(menu); });
+}
+
 std::vector<uint32_t> Catalogue::MenusOf(const Traits& traits, const SubmenuTree& tree)
 {
 	std::vector<uint32_t> menus;
@@ -250,7 +263,7 @@ std::vector<uint32_t> Catalogue::MenusOf(const Traits& traits, const SubmenuTree
 	const std::vector<uint32_t> submenus = menus;
 	for (const OriginalMenu& menu : kOriginalMenus)
 	{
-		const bool belongs = std::any_of(menu.groups.begin(), menu.groups.end(), [&](uint32_t group) { return group != 0 && Any(traits, group); });
+		const bool belongs = !(menu.otherGroup != 0 && Any(traits, menu.otherGroup)) && std::any_of(menu.groups.begin(), menu.groups.end(), [&](uint32_t group) { return group != 0 && Any(traits, group); });
 		if (belongs && !IsTakenAway(menu, submenus, traits, tree)) menus.push_back(menu.id);
 	}
 	return menus;

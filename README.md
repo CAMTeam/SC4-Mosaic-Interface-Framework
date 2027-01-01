@@ -8,7 +8,7 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 - **City interface**: a toolbar and a status bar at the bottom of the screen instead of the original toolbars. The
   toolbar has the zones, roads, rails, services, god tools, views and the game menu. The status bar has the speed, date,
   demand, mayor rating, funds and population. Before a city is founded, it has the terrain tools.
-- **Buildings**: one window with everything the original menus have: buildings, networks and plants, those of plugins too, by
+- **Buildings**: one window with the buildings, networks and plants of the original menus, those of plugins too, by
   category and with a search. It finds words of the name in any order, without capitals and accents.
 - **Submenus**: the window shows the submenus of the [Submenus DLL](https://github.com/memo33/submenus-dll), with their icons, and
   puts the buildings into them by the same rules. Install that mod to have them: its files contain the submenus.
@@ -17,9 +17,9 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   the population opens it.
 
 All are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
-of the toolbar brings them back. These parts are still the original ones: the menus of
-terrain tools, emergency and disasters, the windows of the news, advisors, budget, data views, graphs, polls and building
-styles, the query windows and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
+of the toolbar brings them back. These parts are still the original ones: the menus of landscape
+(*More...*), terrain, emergency and disasters, the windows of the news, advisors, budget, data views, graphs, polls and
+building styles, the query windows and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
 buttons: play them with the original interface.
 
 ## Installing
@@ -76,3 +76,6 @@ included.
 `SC4Mosaic.dll` contains code of [gzcom-dll](https://github.com/SC4SDK/gzcom-dll) and
 [sc4-render-services](https://github.com/caspervg/sc4-render-services), both LGPL 2.1, and of
 [NanoSVG](https://github.com/memononen/nanosvg) (zlib licence).
+
+The submenus follow the format and the rules of the [Submenus DLL](https://github.com/memo33/submenus-dll) by memo33 (LGPL 3.0).
+MOSAIC has its own code for them.

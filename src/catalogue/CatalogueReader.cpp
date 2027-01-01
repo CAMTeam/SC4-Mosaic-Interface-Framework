@@ -24,6 +24,7 @@
 #include "cISC4CivicBuildingSimulator.h"
 #include "cISC4LotConfigurationManager.h"
 #include "cISC4OrdinanceSimulator.h"
+#include "cISC4TrafficSimulator.h"
 #include "cRZAutoRefCount.h"
 #include "cRZUnknown.h"
 #include "GZServPtrs.h"
@@ -51,6 +52,9 @@ namespace
 	// The menu of the power plants leaves this group out while the ordinance is on (0x007F3AF1 to 0x007F3B1B).
 	constexpr uint32_t kNuclearGroup = 0x6A650FFE;
 	constexpr uint32_t kNuclearFreeZone = 0xE0D0722E;
+	// The kind of a ferry terminal. The menu refuses a terminal when the city has 16 of its kind (0x007F04BE to 0x007F04FA); the
+	// placement tool only counts down from there, so it would let one more through.
+	constexpr uint32_t kFerryKind = 0x0BD86FD3, kMostFerries = 16;
 	constexpr uint32_t kDefaultIcon = 0x144161EC;
 	constexpr uint32_t kDefaultMenuItemOrder = 1000;    // 0x0078F083
 
@@ -115,9 +119,9 @@ namespace
 		traits.groups = exemplar.Numbers(kOccupantGroups);
 		traits.submenus = exemplar.Numbers(kBuildingSubmenus);
 		traits.departments = exemplar.Numbers(kDepartments);
-		traits.powerPlantType = exemplar.Number(kPowerPlantType);
+		traits.powerPlantTypes = exemplar.Numbers(kPowerPlantType);
 		traits.patients = exemplar.Number(kPatients);
-		traits.query = exemplar.Number(kQuery);
+		traits.queries = exemplar.Numbers(kQuery);
 		const std::vector<float> size = exemplar.Decimals(kOccupantSize);
 		if (size.size() == 3) traits.height = size[1];
 		traits.hasJobs = exemplar.Has(kCapacitySatisfied);
@@ -164,7 +168,8 @@ bool Catalogue::CatalogueReader::Advance(cISC4City& city, uint32_t milliseconds)
 	while (nextMenuItem_ < menuItems_.size() && Clock::now() < end)
 	{
 		ReadMenuItem(menuItems_[nextMenuItem_++]);
-		if (nextMenuItem_ == menuItems_.size()) PlaceMenuItems();
+		if (nextMenuItem_ == menuItems_.size())
+			for (Item& item : content_.items) KeepMenusThatExist(item.menus, content_.submenus);
 	}
 	if (nextMenuItem_ == menuItems_.size())
 	{
@@ -192,7 +197,7 @@ void Catalogue::CatalogueReader::ReadSubmenu(const Exemplar& exemplar, const cGZ
 	submenu.id = exemplar.Number(kItemButton, key.instance);
 	submenu.parent = exemplar.Number(kSubmenuParent);
 	submenu.icon = exemplar.Number(kItemIcon, kDefaultIcon);
-	submenu.order = exemplar.Number(kItemOrder, kDefaultMenuItemOrder);
+	submenu.order = static_cast<int32_t>(exemplar.Number(kItemOrder, kDefaultMenuItemOrder));
 	submenu.name = exemplar.Text(kUserVisibleName, kItemName);
 	submenu.description = exemplar.Text(kItemDescriptionKey, kItemDescription);
 	content_.submenus.Add(std::move(submenu));
@@ -205,24 +210,14 @@ void Catalogue::CatalogueReader::ReadNetworkOrPlant(const Exemplar& exemplar, co
 	item.use = isPlant ? Use::Plant : Use::Network;
 	item.type = key.instance;
 	item.id = exemplar.Number(kItemButton, key.instance);
-	item.order = exemplar.Number(kItemOrder, kDefaultMenuItemOrder);
-	// The submenu goes first. PlaceMenuItems removes it when it does not exist, or else the original menus.
+	item.order = static_cast<int32_t>(exemplar.Number(kItemOrder, kDefaultMenuItemOrder));
+	// The submenu goes first, see KeepMenusThatExist.
 	const uint32_t submenu = exemplar.Number(kSubmenuParent);
 	if (submenu != 0 && (isPlant || exemplar.Number(kItemClass) == kClassNetwork)) item.menus.push_back(submenu);
 	if (isPlant && exemplar.Has(kItemButton)) item.menus.push_back(MenuId::kFlora);
 	if (!isPlant)
 		for (const NetworkMenu& menu : kNetworkMenus) if (exemplar.Has(menu.marker)) item.menus.push_back(menu.menu);
 	if (!item.menus.empty() && ReadItem(exemplar, item)) content_.items.push_back(std::move(item));
-}
-
-void Catalogue::CatalogueReader::PlaceMenuItems()
-{
-	for (Item& item : content_.items)
-	{
-		const uint32_t first = item.menus.front();
-		if (content_.submenus.Find(first) && content_.submenus.IsReachable(first)) item.menus = { first };
-		else std::erase_if(item.menus, [](uint32_t menu) { return !IsOriginalMenu(menu); });
-	}
 }
 
 void Catalogue::CatalogueReader::ReadBuilding(cISC4City& city, uint32_t type)
@@ -242,27 +237,32 @@ void Catalogue::CatalogueReader::ReadBuilding(cISC4City& city, uint32_t type)
 	if (building.menus.empty() || !building.id || !lots->GetLotConfiguration(building.id) || !ReadItem(exemplar, building)) return;
 	building.cost = exemplar.Number(kPlopCost);
 	// The game puts buildings and networks in one order this way (0x007F05A6).
-	building.order = (exemplar.Number(kItemOrder) << 16) + building.cost;
+	building.order = static_cast<int32_t>((exemplar.Number(kItemOrder) << 16) + building.cost);
 	building.shownInSubmenus = exemplar.Number(kItemClass) == kClassShownInSubmenus;
 
 	const uint32_t onlyOnce = exemplar.Number(kOnlyOnce);
 	const bool isNuclear = std::find(traits.groups.begin(), traits.groups.end(), kNuclearGroup) != traits.groups.end();
+	const std::vector<uint32_t> ferry = exemplar.Numbers(kFerryKind);
 	content_.items.push_back(std::move(building));
-	if (!traits.isConditional && onlyOnce == 0 && !isNuclear) return;
-	conditions_.push_back({ content_.items.size() - 1, onlyOnce, traits.isConditional, isNuclear });
-	content_.items.back().availability = AvailabilityNow(city, conditions_.back(), false);
+	if (!traits.isConditional && onlyOnce == 0 && !isNuclear && ferry.empty()) return;
+	conditions_.push_back({ content_.items.size() - 1, onlyOnce, traits.isConditional, isNuclear, ferry.empty() ? 0 : ferry.front() });
+	Update(city, conditions_.back(), false);
 }
 
 bool Catalogue::CatalogueReader::UpdateAvailability(cISC4City& city, bool everythingUnlocked)
 {
 	bool changed = false;
-	for (const Condition& condition : conditions_)
-	{
-		const Availability now = AvailabilityNow(city, condition, everythingUnlocked);
-		Availability& before = content_.items[condition.item].availability;
-		changed = changed || before != now;
-		before = now;
-	}
+	for (const Condition& condition : conditions_) changed = Update(city, condition, everythingUnlocked) || changed;
+	return changed;
+}
+
+bool Catalogue::CatalogueReader::Update(cISC4City& city, const Condition& condition, bool everythingUnlocked)
+{
+	const Conditions now = ConditionsNow(city, condition, everythingUnlocked);
+	Item& item = content_.items[condition.item];
+	const bool changed = item.availability != AvailabilityOf(now) || item.isSecret != IsSecret(now);
+	item.availability = AvailabilityOf(now);
+	item.isSecret = IsSecret(now);
 	return changed;
 }
 
@@ -272,7 +272,7 @@ bool Catalogue::CatalogueReader::IsAvailable(Use use, uint32_t id) const
 		{ return item.use == use && item.id == id && item.availability == Availability::Available; });
 }
 
-Catalogue::Availability Catalogue::CatalogueReader::AvailabilityNow(cISC4City& city, const Condition& condition, bool everythingUnlocked) const
+Catalogue::Conditions Catalogue::CatalogueReader::ConditionsNow(cISC4City& city, const Condition& condition, bool everythingUnlocked) const
 {
 	using Simulator = cISC4CivicBuildingSimulator;
 	Simulator* const buildings = city.GetCivicBuildingSimulator();
@@ -286,5 +286,7 @@ Catalogue::Availability Catalogue::CatalogueReader::AvailabilityNow(cISC4City& c
 		buildings->GetConditionalBuildingStatus(content_.items[condition.item].type) : nullptr;
 	conditions.earned = status && (status->status & Simulator::ConditionalBuildingStatusAvailable);
 	conditions.secret = status && (status->status & Simulator::ConditionalBuildingStatusHidden);
-	return AvailabilityOf(conditions);
+	cISC4TrafficSimulator* const traffic = city.GetTrafficSimulator();
+	conditions.limitReached = condition.ferry != 0 && traffic && traffic->GetFerryTerminalCount(condition.ferry) >= kMostFerries;
+	return conditions;
 }

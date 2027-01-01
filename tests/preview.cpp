@@ -131,7 +131,7 @@ namespace
 				item.id = 1;
 				item.name = example.name;
 				item.cost = example.cost;
-				item.order = copy + 10;
+				item.order = static_cast<int32_t>(copy) + 10;
 				item.menus = { example.menu };
 				item.availability = example.availability;
 				content.items.push_back(item);
@@ -188,7 +188,7 @@ namespace
 					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 150.0f * scale, 90.0f * scale);
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
-				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 480.0f * scale, scale); };
+				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 0.0f, 480.0f * scale, scale); };
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		if (name == "map")

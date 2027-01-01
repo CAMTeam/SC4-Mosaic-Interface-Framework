@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <set>
 #include <tuple>
 #include <utility>
 
@@ -110,11 +111,16 @@ namespace
 // 0x007F042C to 0x007F04B8. That only one can be built comes before the cheat there too.
 Catalogue::Availability Catalogue::AvailabilityOf(const Conditions& conditions)
 {
-	if (conditions.forbidden) return Availability::Hidden;
+	if (conditions.forbidden) return Availability::Forbidden;
 	if (conditions.alreadyBuilt) return Availability::AlreadyBuilt;
-	if (!conditions.needsToBeEarned || conditions.everythingUnlocked) return Availability::Available;
-	if (conditions.secret) return Availability::Hidden;
-	return conditions.earned ? Availability::Available : Availability::NotYet;
+	if (conditions.needsToBeEarned && !conditions.earned && !conditions.everythingUnlocked) return Availability::NotYet;
+	return conditions.limitReached ? Availability::LimitReached : Availability::Available;
+}
+
+// 0x007F0493 to 0x007F04B1.
+bool Catalogue::IsSecret(const Conditions& conditions)
+{
+	return conditions.needsToBeEarned && conditions.secret && !conditions.alreadyBuilt && !conditions.everythingUnlocked;
 }
 
 std::span<const CategoryInfo> Catalogue::Categories() { return kCategories; }
@@ -168,7 +174,8 @@ namespace
 
 	bool IsVisible(const Item& item, uint32_t menu)
 	{
-		return item.availability != Availability::Hidden || (item.shownInSubmenus && !IsOriginalMenu(menu));
+		if (item.availability == Availability::Forbidden) return false;
+		return !item.isSecret || (item.shownInSubmenus && !IsOriginalMenu(menu));
 	}
 
 	// The menus that have something to show, with those around them.
@@ -188,6 +195,11 @@ namespace
 				}
 			}
 		return used;
+	}
+
+	bool IsInAny(const Item& item)
+	{
+		return std::any_of(item.menus.begin(), item.menus.end(), [&](uint32_t menu) { return IsVisible(item, menu); });
 	}
 
 	// Whether the item is in one of `menus`, or inside of one when `deep`.
@@ -223,7 +235,7 @@ Catalogue::Found Catalogue::Find(const Content& content, Category category, uint
 	for (std::size_t n = 0; n < content.items.size(); ++n)
 	{
 		const Item& item = content.items[n];
-		if (all ? item.menus.empty() || item.availability == Availability::Hidden : !IsIn(item, menus, !words.empty(), content.submenus)) continue;
+		if (all ? !IsInAny(item) : !IsIn(item, menus, !words.empty(), content.submenus)) continue;
 		const auto has = [&](std::string_view word) { return item.searchName.find(word) != std::string::npos; };
 		if (std::all_of(words.begin(), words.end(), has)) ranked.emplace_back(Rank(item, first), n);
 	}
