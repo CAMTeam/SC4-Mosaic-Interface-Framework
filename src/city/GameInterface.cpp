@@ -188,6 +188,11 @@ void City::GameInterface::ClosePanels()
 	HideEverything();
 }
 
+void City::GameInterface::CloseOpenPanel()
+{
+	if (window_ && IsPanelOpen()) ClosePanels();
+}
+
 void City::GameInterface::Run(const Action& action)
 {
 	if (!window_) return;

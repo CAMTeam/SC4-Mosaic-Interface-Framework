@@ -1,7 +1,7 @@
 #include "budget/BudgetPanel.h"
 #include "core/Theme.h"
 
-#include <cmath>
+#include <algorithm>
 
 namespace
 {
@@ -57,6 +57,21 @@ namespace
 		return value != before;
 	}
 
+	void Hint(const std::string& text, float scale)
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f * scale, 12.0f * scale));
+		ImGui::PushStyleColor(ImGuiCol_PopupBg, Theme::kHeader);
+		if (ImGui::BeginTooltip())
+		{
+			ImGui::PushTextWrapPos(380.0f * scale);
+			ImGui::TextUnformatted(text.c_str());
+			ImGui::PopTextWrapPos();
+			ImGui::EndTooltip();
+		}
+		ImGui::PopStyleColor();
+		ImGui::PopStyleVar();
+	}
+
 	// A flat button with a text in the middle.
 	bool Button(ImDrawList* draw, const char* id, ImVec2 from, ImVec2 to, const std::string& text, bool enabled = true)
 	{
@@ -68,7 +83,14 @@ namespace
 	}
 }
 
-Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float bottom, float scale)
+void Budget::Panel::Close()
+{
+	open_ = false;
+	confirmsLoan_ = false;
+	ordinances_.clear();
+}
+
+Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
 {
 	if (!open_) return {};
 	ImGui::PushFont(nullptr, Size::kText * scale);
@@ -82,7 +104,7 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 	ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0, 0, 0, 0));
 
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const ImVec2 size(std::min(Size::kWidth * scale, screen.x), std::min(Size::kHeight * scale, bottom));
+	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
 	const ImVec2 at((screen.x - size.x) * 0.5f, bottom - size.y);
 	Frame frame{ data, texts, style, scale, nullptr, {} };
 	ImGui::SetNextWindowPos(at);
@@ -171,7 +193,7 @@ void Budget::Panel::DrawTabs(Frame& frame, ImVec2 at, float width)
 		if (isOpen) frame.draw->AddRectFilled(from, to, Theme::kOpen);
 		const std::string& label = Get(frame.texts, labels[n]);
 		ImGui::PushID(static_cast<int>(n));
-		if (Theme::HotArea(frame.draw, "tab", from, to)) page_ = static_cast<Page>(n);
+		if (Theme::HotArea(frame.draw, "tab", from, to)) { page_ = static_cast<Page>(n); confirmsLoan_ = false; }
 		ImGui::PopID();
 		Theme::TextAt(frame.draw, (from.x + to.x - WidthOf(label)) * 0.5f, (from.y + to.y) * 0.5f, isOpen ? Theme::kStrong : Theme::kText, label);
 	}
@@ -189,12 +211,8 @@ void Budget::Panel::DrawTaxes(Frame& frame, ImVec2 at, float width)
 		Theme::TextAt(frame.draw, at.x, middle, Theme::kText, TaxName(n));
 		float value = tax.rate / kHighestTax;
 		ImGui::PushID(static_cast<int>(n));
-		// Steps of a tenth of a percent, as in the original window.
 		if (Slider(frame.draw, "rate", ImVec2(slider, top), ImVec2(sliderEnd, top + row), value, frame.scale))
-		{
-			const float rate = std::round(value * kHighestTax * 10.0f) / 10.0f;
-			if (std::fabs(rate - tax.rate) >= 0.05f) frame.change = { Change::Kind::Tax, static_cast<uint32_t>(n), rate, 0 };
-		}
+			if (const auto rate = TaxAt(value, tax.rate)) frame.change = { Change::Kind::Tax, static_cast<uint32_t>(n), *rate, 0, {} };
 		ImGui::PopID();
 		TextRight(frame.draw, sliderEnd + 80.0f * frame.scale, middle, Theme::kStrong, Percent(tax.rate, 1, frame.style));
 		TextRight(frame.draw, at.x + width, middle, ColourOf(tax.income), Money(tax.income, true, frame.style));
@@ -216,16 +234,12 @@ void Budget::Panel::DrawDepartments(Frame& frame, ImVec2 at, float width)
 		frame.draw->PushClipRect(ImVec2(at.x, top), ImVec2(slider - 12.0f * frame.scale, top + row), true);
 		Theme::TextAt(frame.draw, at.x, middle, Theme::kText, department.name);
 		frame.draw->PopClipRect();
-		if (!department.isFixed)
+		if (department.canChange)
 		{
-			const float highest = std::max(department.highestFunding, 0.01f);
-			float value = department.funding / highest;
+			float value = department.funding / department.highestFunding;
 			ImGui::PushID(static_cast<int>(department.id));
 			if (Slider(frame.draw, "funding", ImVec2(slider, top), ImVec2(sliderEnd, top + row), value, frame.scale))
-			{
-				const float percent = std::round(value * highest * 100.0f);
-				if (std::fabs(percent - department.funding * 100.0f) >= 0.5f) frame.change = { Change::Kind::Funding, department.id, percent, 0 };
-			}
+				if (const auto funding = FundingAt(value, department)) frame.change = { Change::Kind::Funding, department.id, *funding, 0, {} };
 			ImGui::PopID();
 			TextRight(frame.draw, sliderEnd + 70.0f * frame.scale, middle, department.funding < 0.995f ? kBad : Theme::kStrong,
 				Percent(department.funding * 100.0f, 0, frame.style));
@@ -243,28 +257,50 @@ void Budget::Panel::DrawOrdinances(Frame& frame, ImVec2 at, float width)
 	const float row = Size::kRow * frame.scale;
 	const float box = 16.0f * frame.scale;
 	const float right = at.x + width;
+	const float once = right - 110.0f * frame.scale;
 	float top = at.y;
 	for (const Ordinance& ordinance : frame.data.ordinances)
 	{
 		const float middle = top + row * 0.5f;
+		const auto waiting = ordinances_.find(ordinance.id);
+		const bool isOn = waiting == ordinances_.end() ? ordinance.isOn : waiting->second;
 		ImGui::PushID(static_cast<int>(ordinance.id));
 		if (Theme::HotArea(frame.draw, "ordinance", ImVec2(at.x, top), ImVec2(right, top + row)))
-			frame.change = { Change::Kind::Ordinance, ordinance.id, ordinance.isOn ? 0.0f : 1.0f, 0 };
-		ImGui::PopID();
-		if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && !ordinance.description.empty() && ImGui::BeginTooltip())
 		{
-			ImGui::PushTextWrapPos(380.0f * frame.scale);
-			ImGui::TextUnformatted(ordinance.description.c_str());
-			ImGui::PopTextWrapPos();
-			ImGui::EndTooltip();
+			if (!isOn == ordinance.isOn) ordinances_.erase(ordinance.id);
+			else ordinances_[ordinance.id] = !isOn;
 		}
+		ImGui::PopID();
+		if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && !ordinance.description.empty()) Hint(ordinance.description, frame.scale);
+
 		const ImVec2 corner(at.x + 4.0f * frame.scale, middle - box * 0.5f);
 		const ImVec2 end(corner.x + box, corner.y + box);
-		if (ordinance.isOn) frame.draw->AddRectFilled(corner, end, Theme::kAccent);
+		if (isOn) frame.draw->AddRectFilled(corner, end, Theme::kAccent);
 		frame.draw->AddRect(corner, end, Theme::kQuiet);
-		Theme::TextAt(frame.draw, end.x + 12.0f * frame.scale, middle, ordinance.isOn ? Theme::kStrong : Theme::kText, ordinance.name);
-		TextRight(frame.draw, right, middle, ordinance.isOn ? ColourOf(ordinance.income) : Theme::kQuiet, Money(ordinance.income, true, frame.style));
+		std::string cost;
+		if (isOn != ordinance.isOn && ordinance.incomeOfSwitching != 0)
+			cost = Get(frame.texts, Text::OneTimeCost) + " " + Money(ordinance.incomeOfSwitching, true, frame.style);
+		const float nameEnd = (cost.empty() ? once : once - WidthOf(cost)) - 12.0f * frame.scale;
+		frame.draw->PushClipRect(ImVec2(end.x, top), ImVec2(nameEnd, top + row), true);
+		Theme::TextAt(frame.draw, end.x + 12.0f * frame.scale, middle, isOn ? Theme::kStrong : Theme::kText, ordinance.name);
+		frame.draw->PopClipRect();
+		TextRight(frame.draw, once, middle, ColourOf(ordinance.incomeOfSwitching), cost);
+		TextRight(frame.draw, right, middle, isOn ? ColourOf(ordinance.income) : Theme::kQuiet, Money(ordinance.income, true, frame.style));
 		top += row;
+	}
+	if (!frame.data.ordinances.empty())
+	{
+		// As in the original window nothing happens before this: some ordinances cost money every time they are switched.
+		const std::string& apply = Get(frame.texts, Text::Apply);
+		top += 6.0f * frame.scale;
+		const float buttonEnd = top + Size::kButton * frame.scale;
+		const float buttonLeft = right - WidthOf(apply) - Size::kPadding * 2.0f * frame.scale;
+		if (Button(frame.draw, "apply", ImVec2(buttonLeft, top), ImVec2(right, buttonEnd), apply, !ordinances_.empty()))
+		{
+			frame.change = { Change::Kind::Ordinances, 0, 0.0f, 0, ordinances_ };
+			ordinances_.clear();
+		}
+		top = buttonEnd;
 	}
 	ImGui::SetCursorScreenPos(at);
 	ImGui::Dummy(ImVec2(width, top - at.y + Size::kPadding * frame.scale));
@@ -272,52 +308,80 @@ void Budget::Panel::DrawOrdinances(Frame& frame, ImVec2 at, float width)
 
 void Budget::Panel::DrawLoans(Frame& frame, ImVec2 at, float width)
 {
-	const Data& data = frame.data;
 	const float row = Size::kRow * frame.scale;
-	const float right = at.x + width;
 	float top = at.y;
 	const auto line = [&](Text label, int64_t amount)
 	{
 		Theme::TextAt(frame.draw, at.x, top + row * 0.5f, Theme::kText, Get(frame.texts, label));
-		TextRight(frame.draw, right, top + row * 0.5f, Theme::kStrong, Money(amount, false, frame.style));
+		TextRight(frame.draw, at.x + width, top + row * 0.5f, Theme::kStrong, Money(amount, false, frame.style));
 		top += row;
 	};
-	line(Text::Borrowed, data.borrowed);
-	line(Text::BorrowingLimit, data.borrowingLimit);
+	line(Text::Borrowed, frame.data.borrowed);
+	line(Text::BorrowingLimit, frame.data.borrowingLimit);
+	top = DrawNewLoan(frame, ImVec2(at.x, top), width);
+	frame.draw->AddLine(ImVec2(at.x, top), ImVec2(at.x + width, top), Theme::kLine);
+	top = DrawLoanList(frame, ImVec2(at.x, top + 6.0f * frame.scale), width);
+	ImGui::SetCursorScreenPos(at);
+	ImGui::Dummy(ImVec2(width, top - at.y + Size::kPadding * frame.scale));
+}
 
-	// A new loan.
+float Budget::Panel::DrawNewLoan(Frame& frame, ImVec2 at, float width)
+{
+	const Data& data = frame.data;
 	loan_ = LoanAfterStep(data, loan_, 0);
 	const float button = Size::kButton * frame.scale, gap = 6.0f * frame.scale;
-	const float buttonTop = top + gap, buttonEnd = buttonTop + button;
+	const float top = at.y + gap, end = top + button;
 	const float amountLeft = at.x + button + gap, amountRight = amountLeft + 130.0f * frame.scale;
 	const bool possible = loan_ > 0;
+	if (!possible) confirmsLoan_ = false;
 	// With Shift ten steps at once.
 	const int step = ImGui::GetIO().KeyShift ? 10 : 1;
-	if (Button(frame.draw, "less", ImVec2(at.x, buttonTop), ImVec2(at.x + button, buttonEnd), "-", possible)) loan_ = LoanAfterStep(data, loan_, -step);
-	TextRight(frame.draw, amountRight - gap, (buttonTop + buttonEnd) * 0.5f, possible ? Theme::kStrong : Theme::kQuiet, Money(loan_, false, frame.style));
-	if (Button(frame.draw, "more", ImVec2(amountRight, buttonTop), ImVec2(amountRight + button, buttonEnd), "+", possible)) loan_ = LoanAfterStep(data, loan_, step);
-	const std::string& borrow = Get(frame.texts, Text::Borrow);
-	const float borrowLeft = amountRight + button + gap * 3.0f;
-	if (Button(frame.draw, "borrow", ImVec2(borrowLeft, buttonTop), ImVec2(borrowLeft + WidthOf(borrow) + Size::kPadding * 2.0f * frame.scale, buttonEnd), borrow, possible))
-		frame.change = { Change::Kind::Loan, 0, 0.0f, loan_ };
-	top = buttonEnd + gap * 2.0f;
-	frame.draw->AddLine(ImVec2(at.x, top), ImVec2(right, top), Theme::kLine);
-	top += gap;
+	const int64_t before = loan_;
+	if (Button(frame.draw, "less", ImVec2(at.x, top), ImVec2(at.x + button, end), "-", possible)) loan_ = LoanAfterStep(data, loan_, -step);
+	TextRight(frame.draw, amountRight - gap, (top + end) * 0.5f, possible ? Theme::kStrong : Theme::kQuiet, Money(loan_, false, frame.style));
+	if (Button(frame.draw, "more", ImVec2(amountRight, top), ImVec2(amountRight + button, end), "+", possible)) loan_ = LoanAfterStep(data, loan_, step);
+	if (loan_ != before) confirmsLoan_ = false;
 
-	const float remaining = at.x + width * 0.45f, months = at.x + width * 0.7f;
-	const auto loanRow = [&](const std::string& amount, const std::string& owed, const std::string& time, const std::string& payment, ImU32 colour)
+	// A loan cannot be given back, so a second button must confirm it. It is at another place: a double click does nothing.
+	const auto buttonWidth = [&](const std::string& text) { return WidthOf(text) + Size::kPadding * 2.0f * frame.scale; };
+	const std::string& first = Get(frame.texts, confirmsLoan_ ? Text::Cancel : Text::Borrow);
+	const float left = amountRight + button + gap * 3.0f;
+	if (Button(frame.draw, "borrow", ImVec2(left, top), ImVec2(left + buttonWidth(first), end), first, possible)) confirmsLoan_ = !confirmsLoan_;
+	if (confirmsLoan_)
+	{
+		const std::string& confirm = Get(frame.texts, Text::Confirm);
+		const ImVec2 from(at.x + width - buttonWidth(confirm), top);
+		if (Button(frame.draw, "confirm", from, ImVec2(at.x + width, end), confirm))
+		{
+			frame.change = { Change::Kind::Loan, 0, 0.0f, loan_, {} };
+			confirmsLoan_ = false;
+		}
+	}
+
+	const float row = Size::kRow * frame.scale;
+	if (possible && data.offer.amount == loan_)
+		Theme::TextAt(frame.draw, at.x, end + row * 0.5f, Theme::kQuiet, Get(frame.texts, Text::LoanPayment) + " " + Money(-data.offer.payment, true, frame.style) +
+			"    " + Get(frame.texts, Text::LoanTotal) + " " + Money(-data.offer.total, true, frame.style));
+	return end + row;
+}
+
+float Budget::Panel::DrawLoanList(Frame& frame, ImVec2 at, float width)
+{
+	const std::vector<Budget::Loan>& loans = frame.data.loans;
+	if (loans.empty()) return at.y;
+	const float row = Size::kRow * frame.scale;
+	float top = at.y;
+	const auto line = [&](ImU32 colour, const std::string& amount, const std::string& owed, const std::string& months, const std::string& payment)
 	{
 		const float middle = top + row * 0.5f;
 		TextRight(frame.draw, at.x + width * 0.2f, middle, colour, amount);
-		TextRight(frame.draw, remaining, middle, colour, owed);
-		TextRight(frame.draw, months, middle, colour, time);
-		TextRight(frame.draw, right, middle, colour, payment);
+		TextRight(frame.draw, at.x + width * 0.45f, middle, colour, owed);
+		TextRight(frame.draw, at.x + width * 0.7f, middle, colour, months);
+		TextRight(frame.draw, at.x + width, middle, colour, payment);
 		top += row;
 	};
-	if (!data.loans.empty())
-		loanRow(Get(frame.texts, Text::LoanAmount), Get(frame.texts, Text::LoanRemaining), Get(frame.texts, Text::LoanMonths), Get(frame.texts, Text::LoanPayment), Theme::kQuiet);
-	for (const Loan& loan : data.loans)
-		loanRow(Money(loan.amount, false, frame.style), Money(loan.remaining, false, frame.style), std::to_string(loan.months), Money(-loan.payment, true, frame.style), Theme::kStrong);
-	ImGui::SetCursorScreenPos(at);
-	ImGui::Dummy(ImVec2(width, top - at.y + Size::kPadding * frame.scale));
+	line(Theme::kQuiet, Get(frame.texts, Text::LoanAmount), Get(frame.texts, Text::LoanRemaining), Get(frame.texts, Text::LoanMonths), Get(frame.texts, Text::LoanPayment));
+	for (const Budget::Loan& loan : loans)
+		line(Theme::kStrong, Money(loan.amount, false, frame.style), Money(StillToPay(loan), false, frame.style), std::to_string(loan.months), Money(-loan.payment, true, frame.style));
+	return top;
 }

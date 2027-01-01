@@ -26,10 +26,11 @@ void Catalogue::Feature::Toggle(Category category)
 	else panel_.Open(category);
 }
 
-std::optional<Catalogue::Panel::Choice> Catalogue::Feature::Render(const City::Texts& texts, const IconSet& icons, Population::NumberStyle style, float bottom, float scale)
+std::optional<Catalogue::Panel::Choice> Catalogue::Feature::Render(const City::Texts& texts, const IconSet& icons, Population::NumberStyle style,
+	float reserved, float bottom, float scale)
 {
 	return panel_.Draw(reader_.Content(), reader_.IsComplete(), texts, icons, [this](uint32_t icon) { return textures_.Get(icon); },
-		style, bottom, scale);
+		style, reserved, bottom, scale);
 }
 
 void Catalogue::Feature::Work(cISC4City& city, bool everythingUnlocked)

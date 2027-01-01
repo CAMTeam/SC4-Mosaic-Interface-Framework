@@ -33,4 +33,19 @@ int64_t Budget::LoanAfterStep(const Data& data, int64_t amount, int steps)
 	return std::clamp<int64_t>(amount / data.loanStep + steps, 1, most) * data.loanStep;
 }
 
-bool Budget::IsShown(const Department& department) { return department.expenses != 0 || department.income != 0 || (!department.isFixed && department.funding < 1.0f); }
+int64_t Budget::StillToPay(const Loan& loan) { return loan.payment * loan.months; }
+
+std::optional<float> Budget::TaxAt(float position, float rate)
+{
+	const float wanted = std::round(std::clamp(position, 0.0f, 1.0f) * kHighestTax * 10.0f) / 10.0f;
+	return std::fabs(wanted - rate) < 0.05f ? std::nullopt : std::optional<float>(wanted);
+}
+
+std::optional<float> Budget::FundingAt(float position, const Department& department)
+{
+	const float wanted = std::round(std::clamp(position, 0.0f, 1.0f) * department.highestFunding * 100.0f);
+	return std::fabs(wanted - department.funding * 100.0f) < 0.5f ? std::nullopt : std::optional<float>(wanted);
+}
+
+// One without funding has no expenses, but the player must be able to open it again.
+bool Budget::IsShown(const Department& department) { return department.expenses != 0 || department.income != 0 || department.canChange; }

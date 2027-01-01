@@ -48,14 +48,37 @@ namespace
 		Check(LoanAfterStep(data, 5000, 0) == 0, "too many loans");
 	}
 
+	void TestOwed()
+	{
+		Check(StillToPay({ 50000, 550, 75 }) == 41250, "with interest");
+	}
+
+	void TestSliders()
+	{
+		Check(TaxAt(0.45f, 7.0f) == 9.0f && TaxAt(0.4524f, 7.0f) == 9.0f && TaxAt(0.4526f, 7.0f) == 9.1f, "tenths of a percent");
+		Check(TaxAt(2.0f, 7.0f) == 20.0f && TaxAt(-1.0f, 7.0f) == 0.0f, "never outside");
+		Check(!TaxAt(0.45f, 9.0f), "no change");
+		Department department;
+		department.highestFunding = 1.5f;
+		Check(FundingAt(1.0f, department) == 150.0f, "a plugin can allow more than 120 percent");
+		Check(FundingAt(0.0f, department) == 0.0f && !FundingAt(1.0f / 1.5f, department), "nothing, and no change");
+	}
+
+	void TestTaxNames()
+	{
+		const char* const names[] = { "R", "R", "R", "CS", "CS", "CS", "CO", "CO", "I-R", "I-D", "I-M", "I-HT" };
+		for (std::size_t n = 0; n < kTaxes; ++n) Check(std::string(TaxName(n)).starts_with(names[n]), names[n]);
+		for (std::size_t n = 1; n < kTaxes; ++n) Check(std::string(TaxName(n)) != TaxName(n - 1), "different names");
+	}
+
 	void TestDepartments()
 	{
 		Department department;
 		Check(!IsShown(department), "a department without buildings");
+		department.canChange = true;
 		department.funding = 0.0f;
 		Check(IsShown(department), "one that the player closed must stay, to open it again");
-		department.isFixed = true;
-		Check(!IsShown(department), "fixed and without money");
+		department.canChange = false;
 		department.expenses = 10;
 		Check(IsShown(department), "with expenses");
 	}
@@ -65,6 +88,9 @@ int main()
 {
 	TestTexts();
 	TestLoan();
+	TestOwed();
+	TestSliders();
+	TestTaxNames();
 	TestDepartments();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
 	return failures ? 1 : 0;

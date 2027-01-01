@@ -17,11 +17,11 @@ void Budget::Feature::SetCity(cISC4City*)
 	nextRead_ = 0;
 }
 
-void Budget::Feature::Render(const City::Texts& texts, Population::NumberStyle style, float bottom, float scale)
+void Budget::Feature::Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
 {
 	if (!isRead_) return;
-	const Change change = panel_.Draw(data_, texts, style, bottom, scale);
-	if (change.kind != Change::Kind::None) change_ = change;
+	Change change = panel_.Draw(data_, texts, style, reserved, bottom, scale);
+	if (change.kind != Change::Kind::None) change_ = std::move(change);
 }
 
 bool Budget::Feature::Work(cISC4City& city)
@@ -32,8 +32,8 @@ bool Budget::Feature::Work(cISC4City& city)
 	const uint64_t now = GetTickCount64();
 	// After a change at once: the window shows what the game made of it.
 	if (change.kind != Change::Kind::None) Apply(city, change);
-	else if (now < nextRead_) return false;
+	else if (now < nextRead_ && data_.offer.amount == panel_.Loan()) return false;
 	nextRead_ = now + kReadMilliseconds;
-	isRead_ = Read(city, data_);
+	isRead_ = Read(city, panel_.Loan(), data_);
 	return false;
 }

@@ -29,20 +29,22 @@ namespace Catalogue
 
 	std::span<const CategoryInfo> Categories();
 
-	enum class Availability { Available, NotYet, AlreadyBuilt, Hidden };
+	enum class Availability { Available, NotYet, AlreadyBuilt, LimitReached, Forbidden };
 
 	// What the game says about a building with conditions.
 	struct Conditions
 	{
 		bool forbidden = false;             // by an ordinance
 		bool alreadyBuilt = false;          // and allowed only once
+		bool limitReached = false;          // no more of this kind in the city
 		bool needsToBeEarned = false;
 		bool earned = false;
-		bool secret = false;                // not shown, even when it is earned
+		bool secret = false;                // not in the original menus, even when it is earned
 		bool everythingUnlocked = false;    // the cheat of the game
 	};
 	// The rules of the original menus.
 	Availability AvailabilityOf(const Conditions& conditions);
+	bool IsSecret(const Conditions& conditions);
 
 	// What the game does with the ID of an item.
 	enum class Use { Building, Network, Plant };
@@ -54,10 +56,11 @@ namespace Catalogue
 		uint32_t id = 0;       // what the tool needs; of a building: its lot
 		uint32_t icon = 0;
 		uint32_t cost = 0;     // only of a building
-		uint32_t order = 0;    // its place in the original menu
+		int32_t order = 0;     // its place in the original menu; the game compares it with its sign (0x0040F091)
 		std::vector<uint32_t> menus;
 		Availability availability = Availability::Available;
-		bool shownInSubmenus = false;   // there even when it is hidden
+		bool isSecret = false;
+		bool shownInSubmenus = false;   // there even when it is secret
 		std::string name;
 		std::string description;
 		std::string searchName;   // made by Prepare

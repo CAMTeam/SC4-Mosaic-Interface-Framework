@@ -2,6 +2,7 @@
 
 #include "catalogue/CatalogueModel.h"
 
+#include <algorithm>
 #include <cstdio>
 
 using namespace Catalogue;
@@ -17,7 +18,7 @@ namespace
 		++failures;
 	}
 
-	Item Make(const char* name, std::vector<uint32_t> menus, uint32_t order)
+	Item Make(const char* name, std::vector<uint32_t> menus, int32_t order)
 	{
 		Item item;
 		item.name = name;
@@ -108,18 +109,95 @@ namespace
 		Check(MenusOf(shop, Tree()) == Menus{ kShops }, "with jobs");
 	}
 
-	void TestStationHeight()
+	// Every submenu that fills itself: a building for it, and one that is almost the same but not for it.
+	struct RuleCase
 	{
-		SubmenuTree tree;
-		tree.Add({ 0x244F77E1, MenuId::kMiscTransit, 0, 1, "Elevated rail", "" });
-		tree.Add({ 0x26B51B28, MenuId::kMiscTransit, 0, 2, "Ground light rail", "" });
-		Traits station;
-		station.groups = { 0x130A, 0x1303 };
-		Check(MenusOf(station, tree) == Menus{ 0x244F77E1 }, "without a height");
-		station.height = 15.0f;
-		Check(MenusOf(station, tree) == Menus{ 0x26B51B28 }, "low");
-		station.height = 20.0f;
-		Check(MenusOf(station, tree) == Menus{ 0x244F77E1 }, "high");
+		uint32_t submenu;
+		uint32_t parent;
+		Traits fits;
+		Traits doesNot;
+	};
+
+	Traits With(std::vector<uint32_t> groups, void (*change)(Traits&) = nullptr)
+	{
+		Traits traits;
+		traits.groups = std::move(groups);
+		if (change) change(traits);
+		return traits;
+	}
+
+	void TestRules()
+	{
+		const auto jobs = [](Traits& t) { t.hasJobs = true; };
+		const auto low = [](Traits& t) { t.height = 15.0f; };
+		const auto high = [](Traits& t) { t.height = 20.0f; };
+		const auto many = [](Traits& t) { t.patients = 20001; };
+		using namespace MenuId;
+		std::vector<RuleCase> cases = {
+			{ 0x3557F0A1, kRail, With({ 0x1300, 0x1306 }), With({ 0x1300, 0x1306, 0x1509 }) },
+			{ 0x35380C75, kRail, With({ 0x1300, 0x1305 }), With({ 0x1300, 0x1305, 0x1307 }) },
+			{ 0x3A1D9854, kRail, With({ 0x1300, 0x1307 }), With({ 0x1300, 0x1307, 0xB5C00DFA }) },
+			{ 0x2B294CC2, kRail, With({ 0x1300, 0x1307, 0x1305 }), With({ 0x1300, 0x1307 }) },
+			{ 0x39BA25C7, kRail, With({ 0x1300 }), With({ 0x1300, 0x1301 }) },
+			{ 0x1FDDE184, kMiscTransit, With({ 0x130A, 0x1301 }), With({ 0x130A, 0x1301, 0x1302 }) },
+			{ 0x231A97D3, kMiscTransit, With({ 0x130A, 0x1302 }), With({ 0x130A, 0x1302 }, jobs) },
+			{ 0x244F77E1, kMiscTransit, With({ 0x130A, 0x1303 }, high), With({ 0x130A, 0x1303 }, low) },
+			{ 0x26B51B28, kMiscTransit, With({ 0x130A, 0x1303 }, low), With({ 0x130A, 0x1303 }) },
+			{ 0x322C7959, kMiscTransit, With({ 0x130A, 0x1303, 0x1305 }), With({ 0x130A, 0x1303, 0x1305, 0x1508 }) },
+			{ 0x07047B22, kWaterTransit, With({ 0x1519, 0x1309 }), With({ 0x1519 }) },
+			{ 0x03C6629C, kWaterTransit, With({ 0x1519, 0xB5C00DD8 }), With({ 0xB5C00DD8 }) },
+			{ 0x84D42CD6, kWaterTransit, With({ 0x1519, 0xB5C00DD6 }), With({ 0x1519, 0xB5C00DD6, 0x1509 }) },
+			{ 0x4B465151, kPower, With({ 0x1400 }, [](Traits& t) { t.powerPlantTypes = { 1 }; }), With({ 0x1400 }, [](Traits& t) { t.powerPlantTypes = { 5 }; }) },
+			{ 0xCDE0316B, kPower, With({ 0x1400 }, [](Traits& t) { t.powerPlantTypes = { 9 }; }), With({ 0x1400 }) },
+			{ 0xD013F32D, kPower, With({ 0x1400 }), With({ 0x1400 }, [](Traits& t) { t.powerPlantTypes = { 0 }; }) },
+			{ 0x65D88585, kPolice, With({ 0x1500, 0x1516 }), With({ 0x1500, 0x1516, 0x150D }) },
+			{ 0x7D6DC8BC, kPolice, With({ 0x1500, 0x150D }), With({ 0x1500, 0x150D, 0x1515 }) },
+			{ 0x8157CA0E, kPolice, With({ 0x1500, 0x1515 }), With({ 0x1515 }) },
+			{ 0x9FE5C428, kEducation, With({ 0x1503, 0x150F }), With({ 0x1503 }) },
+			{ 0xA08063D0, kEducation, With({ 0x1503, 0x1514 }), With({ 0x1514 }) },
+			{ 0xAC706063, kEducation, With({ 0x1504 }), With({ 0x1503 }) },
+			{ 0xAEDD9FAA, kEducation, With({ 0x1506 }), With({ 0x1504 }) },
+			{ 0xB1F7AC5B, kHealth, With({ 0x1507, 0x1513 }), With({ 0x1507, 0x1513, 0x1904 }) },
+			{ 0xB7B594D6, kHealth, With({ 0x1507, 0x1513, 0x151A }), With({ 0x1507, 0x1513, 0x151A }, many) },
+			{ 0xBC251B69, kHealth, With({ 0x1507 }, many), With({ 0x1507, 0x151C }) },
+			{ 0xBC251B69, kHealth, With({ 0x1507, 0x151C }, [](Traits& t) { t.departments = { 0xAA538CB3 }; }), With({ 0x1507 }) },
+			{ 0x9FAF7A3B, kLandmark, With({ 0x1511 }), With({ 0x1511, 0x150A }) },
+			{ 0x9FAF7A3B, kLandmark, With({ 0x1006 }, [](Traits& t) { t.departments = { 0xEA59717A }; }), With({ 0x1006 }) },
+			{ 0x26EB3057, kLandmark, With({ 0x1907 }), With({ 0x1906 }) },
+			{ 0xBE9FDA0C, kLandmark, With({ 0x1906 }), With({ 0x1907 }) },
+			{ 0xBE9FDA0C, kLandmark, With({}, [](Traits& t) { t.queries = { 0x0A8B9C43 }; }), With({}) },
+		};
+		const std::pair<uint32_t, uint32_t> zones[] = { { 0x93DADFE9, 0x11010 }, { 0x984E5034, 0x11020 }, { 0x9F83F133, 0x11030 },
+			{ 0x11BF1CA9, 0x13110 }, { 0x24C43253, 0x13120 }, { 0x9BDEFE2B, 0x13130 }, { 0xA7FF7CF0, 0x13320 }, { 0xE27B7EF6, 0x13330 },
+			{ 0xC220B7D8, 0x14100 }, { 0x62D82695, 0x14200 }, { 0x68B3E5FD, 0x14300 }, { 0x954E20FE, 0x14400 } };
+		for (const auto& [submenu, group] : zones) cases.push_back({ submenu, kResidential, With({ 0x150A, group }, jobs), With({ group }, jobs) });
+
+		for (const RuleCase& rule : cases)
+		{
+			SubmenuTree tree;
+			tree.Add({ rule.submenu, rule.parent, 0, 0, "", "" });
+			char name[32];
+			std::snprintf(name, sizeof(name), "submenu %08X", rule.submenu);
+			const auto has = [&](const Traits& traits) { const Menus menus = MenusOf(traits, tree); return std::count(menus.begin(), menus.end(), rule.submenu) == 1; };
+			Check(has(rule.fits), name);
+			Check(!has(rule.doesNot), name);
+		}
+	}
+
+	void TestWaste()
+	{
+		Check(Of({ 0x1401, 0x1402 }) == Menus{ MenuId::kWater }, "a treatment plant is not with the waste");
+		Check(Of({ 0x1400, 0x1402 }) == Menus{ MenuId::kPower, MenuId::kGarbage }, "a plant that burns waste is in both");
+	}
+
+	void TestMenuItems()
+	{
+		const SubmenuTree tree = Tree();
+		const auto kept = [&](Menus menus) { KeepMenusThatExist(menus, tree); return menus; };
+		Check(kept({ kOwn, MenuId::kRoad }) == Menus{ kOwn }, "in its submenu only");
+		Check(kept({ 0x99, MenuId::kRoad }) == Menus{ MenuId::kRoad }, "its submenu is missing");
+		Check(kept({ MenuId::kRoad, MenuId::kHighway }) == Menus{ MenuId::kRoad, MenuId::kHighway }, "without a submenu");
+		Check(kept({}).empty() && kept({ 0x99 }).empty(), "in no menu");
 	}
 
 	void TestTexts()
@@ -139,19 +217,22 @@ namespace
 		reward.needsToBeEarned = true;
 		Check(AvailabilityOf(reward) == Availability::NotYet, "not earned");
 		reward.secret = true;
-		Check(AvailabilityOf(reward) == Availability::Hidden, "not earned and secret");
+		Check(AvailabilityOf(reward) == Availability::NotYet && IsSecret(reward), "not earned and secret");
 		reward.everythingUnlocked = true;
-		Check(AvailabilityOf(reward) == Availability::Available, "the cheat");
+		Check(AvailabilityOf(reward) == Availability::Available && !IsSecret(reward), "the cheat");
 		reward.alreadyBuilt = true;
 		Check(AvailabilityOf(reward) == Availability::AlreadyBuilt, "only one, also with the cheat");
 		Conditions earned;
 		earned.needsToBeEarned = earned.earned = true;
 		Check(AvailabilityOf(earned) == Availability::Available, "earned");
 		earned.secret = true;
-		Check(AvailabilityOf(earned) == Availability::Hidden, "secret comes before earned");
+		Check(AvailabilityOf(earned) == Availability::Available && IsSecret(earned), "a secret one can be earned, for the submenus");
 		Conditions nuclear;
 		nuclear.forbidden = nuclear.everythingUnlocked = true;
-		Check(AvailabilityOf(nuclear) == Availability::Hidden, "the nuclear free zone");
+		Check(AvailabilityOf(nuclear) == Availability::Forbidden, "the nuclear free zone");
+		Conditions ferry;
+		ferry.limitReached = true;
+		Check(AvailabilityOf(ferry) == Availability::LimitReached, "too many ferry terminals");
 	}
 
 	void TestFind()
@@ -178,12 +259,16 @@ namespace
 		content.items.push_back(Make("Slide", { kInside }, 1));
 		Check(submenus(Category::Parks, 0, "").size() == 1 && submenus(Category::Parks, kOwn, "").size() == 1, "a full submenu in another one");
 
-		content.items[1].availability = Availability::Hidden;
+		content.items[1].isSecret = true;
 		content.items[0].availability = Availability::NotYet;
 		Check(find(Category::Police, 0, "station") == Indexes{ 0 }, "what the game hides is not shown, what is not available yet is");
 		Check(submenus(Category::Police, 0, "").empty(), "only hidden things: as good as empty");
+		content.items[3].availability = Availability::Forbidden;
+		Check(find(Category::All, 0, "ecole").empty(), "what an ordinance forbids is not shown");
 		content.items[1].shownInSubmenus = true;
 		Check(find(Category::Police, kSmallPolice, "") == Indexes{ 1 }, "a plugin can show it in submenus");
+		content.items[2].order = -5;
+		Check(find(Category::All, 0, "").front() == 2, "an order below zero comes first");
 	}
 }
 
@@ -192,7 +277,9 @@ int main()
 	TestCategories();
 	TestTree();
 	TestMenusOf();
-	TestStationHeight();
+	TestRules();
+	TestWaste();
+	TestMenuItems();
 	TestTexts();
 	TestAvailability();
 	TestFind();

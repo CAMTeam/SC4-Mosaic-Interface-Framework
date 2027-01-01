@@ -132,7 +132,7 @@ namespace
 				item.id = 1;
 				item.name = example.name;
 				item.cost = example.cost;
-				item.order = copy + 10;
+				item.order = static_cast<int32_t>(copy) + 10;
 				item.menus = { example.menu };
 				item.availability = example.availability;
 				content.items.push_back(item);
@@ -177,17 +177,18 @@ namespace
 		data.income = 21387;
 		data.expenses = 29000;
 		for (std::size_t n = 0; n < Budget::kTaxes; ++n) data.taxes[n] = { 7.0f + 0.5f * float(n % 5), int64_t(n * 412) };
-		data.departments = { { 1, "Police", 3400, 0, 1.0f, 1.2f, false }, { 2, "Education Staff", 9200, 0, 0.85f, 1.2f, false },
-			{ 3, "Health Coverage", 4100, 0, 1.1f, 1.2f, false }, { 4, "Roads", 5300, 0, 1.0f, 1.2f, false },
-			{ 5, "Landmarks", 1200, 300, 1.0f, 1.2f, true }, { 6, "A department of a plugin with a very long name", 90, 0, 0.0f, 1.2f, false } };
-		data.ordinances = { { 1, "Free Clinics", "More health for everybody.", -250, true }, { 2, "Legalize Gambling", "", 300, false },
-			{ 3, "Smoke Detectors", "", -60, true } };
-		data.loans = { { 50000, 31250, 550, 75 }, { 10000, 9800, 110, 118 } };
+		data.departments = { { 1, "Police", 3400, 0, 1.0f, 1.2f, true }, { 2, "Education Staff", 9200, 0, 0.85f, 1.2f, true },
+			{ 3, "Health Coverage", 4100, 0, 1.1f, 1.2f, true }, { 4, "Roads", 5300, 0, 1.0f, 1.2f, true },
+			{ 5, "Landmarks", 1200, 300, 1.0f, 1.2f, false }, { 6, "A department of a plugin with a very long name", 90, 0, 0.0f, 1.2f, true } };
+		data.ordinances = { { 1, "Free Clinics", "More health for everybody.", -250, -500, true }, { 2, "Legalize Gambling", "", 300, 0, false },
+			{ 3, "Smoke Detectors", "", -60, 0, true } };
+		data.loans = { { 50000, 550, 75 }, { 10000, 110, 118 } };
 		data.borrowed = 41050;
 		data.borrowingLimit = 300000;
 		data.loanStep = 5000;
 		data.highestLoan = 100000;
 		data.mostLoans = 20;
+		data.offer = { 5000, 55, 6600 };
 		return data;
 	}
 
@@ -210,7 +211,7 @@ namespace
 					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 150.0f * scale, 90.0f * scale);
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
-				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 480.0f * scale, scale); };
+				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 0.0f, 480.0f * scale, scale); };
 		const std::vector<std::string> pages = { "taxes", "departments", "ordinances", "loans" };
 		const auto page = std::find(pages.begin(), pages.end(), name);
 		if (page != pages.end())
@@ -218,7 +219,7 @@ namespace
 			const auto panel = std::make_shared<Budget::Panel>();
 			panel->Toggle();
 			panel->Show(static_cast<Budget::Page>(page - pages.begin()));
-			return [panel, data = ExampleBudget()](float scale) { panel->Draw(data, City::EnglishTexts(), {}, 590.0f * scale, scale); };
+			return [panel, data = ExampleBudget()](float scale) { panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
 		}
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);

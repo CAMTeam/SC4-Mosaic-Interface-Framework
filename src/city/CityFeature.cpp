@@ -75,8 +75,8 @@ void City::Feature::Render()
 	// In the corner, or over the toolbar when that reaches the corner.
 	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
-	if (const auto choice = catalogue_.Render(texts_, icons_, style_, barTop - gap, scale)) clicked_ = ActionFor(*choice);
-	budget_.Render(texts_, style_, barTop - gap, scale);
+	budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
+	if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
 }
@@ -94,7 +94,11 @@ void City::Feature::Work()
 	// A dialog opened by a click runs the game's loop inside it, and this is called again from there.
 	if (working_ || !city_) return;
 	const Action action = std::exchange(clicked_, {});
-	if (game_.IsDialogOpen()) return;   // the original buttons do not work behind a dialog either
+	if (game_.IsDialogOpen())   // the original buttons do not work behind a dialog either
+	{
+		budget_.Forget();
+		return;
+	}
 	working_ = true;
 	Do(action);       // may close the city
 	if (city_ && !original_)
@@ -105,6 +109,7 @@ void City::Feature::Work()
 		if (budget_.Work(*city_)) game_.Run(kOriginalBudget);
 	}
 	clicked_ = {};   // what was clicked behind a dialog that this action opened
+	budget_.Forget();
 	working_ = false;
 }
 
@@ -122,6 +127,7 @@ void City::Feature::Do(const Action& action)
 		break;
 	case ActionKind::Budget:
 		catalogue_.Close();
+		game_.CloseOpenPanel();   // the original window of the budget could be open
 		budget_.Toggle();
 		break;
 	case ActionKind::Map:

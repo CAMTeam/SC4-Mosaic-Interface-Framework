@@ -3,7 +3,7 @@
 //  * The original window sets a tax with SetTaxRate (0x0068FD70), the funding of a department with SetFundingPercentage(value, 0)
 //    (0x006AC1B0), an ordinance with SetOrdinanceOn (slot 0x34) and a loan with IssueBond (0x006916F0, which checks the limits).
 //  * The groups of departments are those of the buttons of the original window, 0x00768D0E to 0x00768E04.
-//  * The list of departments of a group (0x00691DA5) has a reference for each one, which we must release.
+//  * The list of departments of a group (0x00691DA5) has a reference for each one. SC4Vector releases them: do not do it here.
 // Confidence: probable. Not yet tested in game.
 
 #include "budget/BudgetReader.h"
@@ -34,14 +34,16 @@ namespace
 		Department department;
 		department.id = budget.GetDepartmentID();
 		cRZBaseString name;
-		if (budget.GetDepartmentName(name)) department.name = TextOf(name);
+		// Its result means nothing: the function ends in an assignment of the string (0x0060FB60).
+		budget.GetDepartmentName(name);
+		department.name = TextOf(name);
 		department.expenses = budget.GetTotalExpenses();
 		department.income = budget.GetTotalIncome();
 		const SC4Percentage* const funding = budget.GetFundingPercentage();
 		const SC4Percentage* const highest = budget.GetMaxAllowedFundingPercentage();
 		if (funding) department.funding = funding->percentage;
-		if (highest) department.highestFunding = std::min(highest->percentage, static_cast<float>(kHighestFunding) / 100.0f);
-		department.isFixed = budget.GetIsFixedFunding() || !funding;
+		if (highest) department.highestFunding = highest->percentage;
+		department.canChange = funding && highest && highest->percentage > 0.0f && !budget.GetIsFixedFunding() && budget.GetIdealMonthlyFunding() != 0;
 		return department;
 	}
 
@@ -52,27 +54,24 @@ namespace
 		{
 			SC4Vector<cISC4DepartmentBudget*> budgets;
 			simulator.GetDepartmentBudgetsInGroup(group, budgets);
-			for (cISC4DepartmentBudget* const budget : budgets)
-			{
-				if (!budget) continue;
-				departments.push_back(ReadDepartment(*budget));
-				budget->Release();
-			}
+			for (cISC4DepartmentBudget* const budget : budgets) if (budget) departments.push_back(ReadDepartment(*budget));
 		}
 	}
 
-	void ReadLoans(cISC4BudgetSimulator& simulator, Data& data)
+	void ReadLoans(cISC4BudgetSimulator& simulator, int64_t loanOfPlayer, Data& data)
 	{
 		data.loans.clear();
 		SC4Vector<cISC4BudgetSimulator::LoanInfo> loans;
 		simulator.GetAllLoans(loans);
 		for (const cISC4BudgetSimulator::LoanInfo& loan : loans)
-			data.loans.push_back({ loan.totalLoanAmount, loan.remainingPayment, loan.monthlyPayment, loan.yearsRemaining * 12 + loan.monthsRemaining });
+			data.loans.push_back({ loan.totalLoanAmount, loan.monthlyPayment, loan.yearsRemaining * 12 + loan.monthsRemaining });
 		data.borrowed = simulator.GetTotalBorrowed();
 		data.borrowingLimit = simulator.GetCurrentBorrowingLimit();
 		data.loanStep = simulator.GetBondIncrement();
 		data.highestLoan = simulator.GetCurrentBondLimit();
 		data.mostLoans = static_cast<std::size_t>(std::max<int64_t>(simulator.GetCurrentMaxOutstandingBondsLimit(), 0));
+		data.offer = { loanOfPlayer, 0, 0 };
+		if (loanOfPlayer > 0) data.offer = { loanOfPlayer, simulator.GetMonthlyPaymentForLoan(loanOfPlayer), simulator.GetFullCostOfLoan(loanOfPlayer) };
 	}
 
 	void ReadOrdinances(cISC4OrdinanceSimulator& simulator, std::vector<Ordinance>& ordinances)
@@ -89,13 +88,14 @@ namespace
 			const cIGZString* const name = ordinance->GetName();
 			const cIGZString* const description = ordinance->GetDescription();
 			ordinances.push_back({ id, name ? TextOf(*name) : std::string(), description ? TextOf(*description) : std::string(),
-				ordinance->GetCurrentMonthlyIncome(), ordinance->IsOn() });
+				ordinance->GetCurrentMonthlyIncome(), ordinance->IsOn() ? ordinance->GetRetracmentIncome() : ordinance->GetEnactmentIncome(),
+				ordinance->IsOn() });
 		}
 		std::sort(ordinances.begin(), ordinances.end(), [](const Ordinance& a, const Ordinance& b) { return a.name < b.name; });
 	}
 }
 
-bool Budget::Read(cISC4City& city, Data& data)
+bool Budget::Read(cISC4City& city, int64_t loan, Data& data)
 {
 	cISC4BudgetSimulator* const simulator = city.GetBudgetSimulator();
 	cISC4OrdinanceSimulator* const ordinances = city.GetOrdinanceSimulator();
@@ -107,7 +107,7 @@ bool Budget::Read(cISC4City& city, Data& data)
 		data.taxes[n] = { simulator->GetTaxRate(static_cast<uint32_t>(n)), simulator->GetTaxIncome(static_cast<int32_t>(n)) };
 	ReadDepartments(*simulator, data.departments);
 	ReadOrdinances(*ordinances, data.ordinances);
-	ReadLoans(*simulator, data);
+	ReadLoans(*simulator, loan, data);
 	return true;
 }
 
@@ -125,8 +125,8 @@ void Budget::Apply(cISC4City& city, const Change& change)
 		if (cISC4DepartmentBudget* const budget = simulator->GetDepartmentBudget(change.id))
 			budget->SetFundingPercentage(SC4Percentage{ change.value / 100.0f }, 0);
 		break;
-	case Change::Kind::Ordinance:
-		ordinances->SetOrdinanceOn(change.id, change.value != 0.0f);
+	case Change::Kind::Ordinances:
+		for (const auto& [id, isOn] : change.ordinances) ordinances->SetOrdinanceOn(id, isOn);
 		break;
 	case Change::Kind::Loan:
 		simulator->IssueBond(static_cast<uint32_t>(change.amount));

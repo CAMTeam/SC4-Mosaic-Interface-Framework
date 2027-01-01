@@ -14,7 +14,9 @@ namespace Budget
 		void Toggle() { panel_.Toggle(); }
 		void Close() { panel_.Close(); }
 		bool IsOpen() const { return panel_.IsOpen(); }
-		void Render(const City::Texts& texts, Population::NumberStyle style, float bottom, float scale);
+		void Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);
+		// Drops what the player changed but was not applied yet.
+		void Forget() { change_ = {}; }
 		// Applies what the player changed and reads the budget. Call outside of drawing.
 		// True when the player asked for the original window.
 		bool Work(cISC4City& city);
