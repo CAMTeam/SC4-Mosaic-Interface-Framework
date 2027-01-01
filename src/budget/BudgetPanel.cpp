@@ -180,11 +180,6 @@ void Budget::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
 	const ImVec2 cross(end.x - height, at.y);
 	if (Theme::HotArea(frame.draw, "close", cross, end)) Close();
 	Theme::Cross(frame.draw, ImVec2(cross.x + height * 0.5f, middle), height * 0.15f, frame.scale);
-
-	const std::string& details = Get(frame.texts, Text::BudgetDetails);
-	const float needed = WidthOf(details) + Size::kPadding * 2.0f * frame.scale;
-	const float half = Size::kButton * 0.5f * frame.scale;
-	if (Button(frame.draw, "details", ImVec2(cross.x - needed, middle - half), ImVec2(cross.x, middle + half), details)) frame.change.kind = Change::Kind::Details;
 }
 
 void Budget::Panel::DrawSummary(Frame& frame, ImVec2 at, float width)

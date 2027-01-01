@@ -14,9 +14,6 @@ namespace
 	constexpr float kBothWindows = 1612.0f;          // width for the widest window in the middle and the data views beside it
 	constexpr float kGap = 6.0f;                     // between the toolbar and the windows over it, at scale 1
 
-	// The button of the original window of the budget, which also has the single lines and the deals with neighbours.
-	constexpr City::Action kOriginalBudget{ City::ActionKind::Panel, 0x00000041 };
-
 	City::Action ActionFor(const Catalogue::Panel::Choice& choice)
 	{
 		using City::ActionKind;
@@ -135,7 +132,7 @@ void City::Feature::Work()
 		game_.KeepHidden(bottomSpace_);
 		catalogue_.Work(*city_, game_.IsEverythingUnlocked());
 		map_.Work(*city_, *game_.View());
-		if (budget_.Work(*city_)) game_.Run(kOriginalBudget);
+		budget_.Work(*city_);
 		statistics_.Work(*city_);
 		dataViews_.Work(game_);
 	}

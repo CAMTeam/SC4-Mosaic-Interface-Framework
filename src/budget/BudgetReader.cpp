@@ -105,7 +105,6 @@ void Budget::Apply(cISC4City& city, const Change& change)
 		break;
 	case Change::Kind::None:
 	case Change::Kind::Deal:      // see DealReader.cpp
-	case Change::Kind::Details:
 		break;
 	}
 }
