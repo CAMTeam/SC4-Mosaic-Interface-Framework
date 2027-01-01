@@ -53,13 +53,16 @@ void City::Feature::Render()
 		if (bar_.DrawReturnButton(scale)) original_ = false;
 		return;
 	}
-	const Click click = bar_.Draw(status_, texts_, scale);
+	const Click click = bar_.Draw(status_, texts_, scale, map_.Reserved(scale));
 	if (click.population) togglePopulation_();
 	if (click.action.kind != ActionKind::None) clicked_ = click.action;
-	const float barTop = ImGui::GetIO().DisplaySize.y - Bar::Height(scale);
+	const ImVec2 screen = ImGui::GetIO().DisplaySize;
+	const float barTop = screen.y - Bar::Height(scale);
 	const float gap = kGap * scale;
 	if (bar_.IsOpen()) catalogue_.Close();   // they are in the same place
-	map_.Render(barTop - gap, scale);
+	// In the corner, or over the toolbar when that reaches the corner.
+	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
+	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
 	if (const uint32_t lot = catalogue_.Render(texts_, icons_, style_, barTop - gap, scale)) clicked_ = { ActionKind::Place, lot };
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();

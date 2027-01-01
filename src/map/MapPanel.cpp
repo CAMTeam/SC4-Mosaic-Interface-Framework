@@ -5,7 +5,7 @@ namespace
 {
 	constexpr float kSize = 220.0f;      // at scale 1, for a game window 1080 pixels high
 	constexpr float kBorder = 4.0f;
-	constexpr float kMargin = 12.0f;
+	constexpr float kMargin = 6.0f;
 
 	constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoFocusOnAppearing |
@@ -13,6 +13,8 @@ namespace
 
 	ImVec2 At(ImVec2 from, float size, Map::Point point) { return ImVec2(from.x + point.x * size, from.y + point.y * size); }
 }
+
+float Map::Panel::Reserved(float scale) const { return open_ ? (kSize + kBorder * 2.0f + kMargin * 2.0f) * scale : 0.0f; }
 
 std::optional<Map::Point> Map::Panel::Draw(const View& view, float bottom, float scale)
 {

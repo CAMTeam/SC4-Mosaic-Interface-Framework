@@ -161,15 +161,6 @@ namespace
 		if (name == "population" || name == "button")
 			return [panel = Population::Panel(name == "population"), view = Population::BuildView(ExampleCity(), {})](float scale) mutable {
 				panel.Draw(view, Population::EnglishTexts(), scale); };
-		if (name == "map")
-			return [panel = Map::Panel()](float scale) mutable {
-				static const Texture texture{ reinterpret_cast<const unsigned char*>(ExampleMap().Pixels().data()), 128, 128 };
-				Map::View view;
-				view.picture = IdOf(texture);
-				view.turn = 1;
-				view.hasCorners = true;
-				view.corners = { Map::Point{ 0.45f, 0.3f }, Map::Point{ 0.8f, 0.45f }, Map::Point{ 0.7f, 0.7f }, Map::Point{ 0.4f, 0.55f } };
-				panel.Draw(view, 480.0f * scale, scale); };
 		const auto icons = std::make_shared<IconSet>();
 		if (name == "buildings" || name == "nothing")
 			return [icons, buildings = ExampleBuildings(), panel = std::make_shared<Catalogue::Panel>(), frame = 0,
@@ -178,8 +169,18 @@ namespace
 				panel->Draw(buildings, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {},
 					480.0f * scale, scale); };
 		const auto bar = std::make_shared<City::Bar>(*icons);
-		if (name == "items") bar->Open(&City::Toolbar(true)[3]);
-		return [icons, bar, status = City::BuildStatus(ExampleStatus(name != "newcity"), {})](float scale) { bar->Draw(status, City::EnglishTexts(), scale); };
+		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
+		if (name == "map")
+			return [icons, bar, panel = Map::Panel(), status = City::BuildStatus(ExampleStatus(true), {})](float scale) mutable {
+				static const Texture texture{ reinterpret_cast<const unsigned char*>(ExampleMap().Pixels().data()), 128, 128 };
+				Map::View view;
+				view.picture = IdOf(texture);
+				view.turn = 1;
+				view.hasCorners = true;
+				view.corners = { Map::Point{ 0.45f, 0.3f }, Map::Point{ 0.8f, 0.45f }, Map::Point{ 0.7f, 0.7f }, Map::Point{ 0.4f, 0.55f } };
+				bar->Draw(status, City::EnglishTexts(), scale, panel.Reserved(scale));
+				panel.Draw(view, ImGui::GetIO().DisplaySize.y - City::Bar::StatusHeight(scale) - 6.0f * scale, scale); };
+		return [icons, bar, status = City::BuildStatus(ExampleStatus(name != "newcity"), {})](float scale) { bar->Draw(status, City::EnglishTexts(), scale, 0.0f); };
 	}
 }
 
