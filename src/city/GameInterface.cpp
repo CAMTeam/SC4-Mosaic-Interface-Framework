@@ -96,9 +96,11 @@ void City::GameInterface::Close()
 
 bool City::GameInterface::IsDialogOpen() const
 {
-	cIGZWinMgr* const manager = window_ ? window_->GetWindowManager() : nullptr;
+	cIGZWinMgr* const manager = Windows();
 	return manager && manager->IsModal();
 }
+
+cIGZWinMgr* City::GameInterface::Windows() const { return window_ ? window_->GetWindowManager() : nullptr; }
 
 void City::GameInterface::ShowOriginal()
 {

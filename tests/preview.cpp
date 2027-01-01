@@ -1,10 +1,11 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map|taxes|departments|ordinances|loans|neighbours>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map|taxes|departments|ordinances|loans|neighbours|query|question>
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
 #include "catalogue/CataloguePanel.h"
 #include "city/CityBar.h"
+#include "dialogs/DialogPanel.h"
 #include "map/MapPanel.h"
 #include "population/PopulationPanel.h"
 
@@ -215,6 +216,64 @@ namespace
 		return data;
 	}
 
+	// A made-up window with every kind of control.
+	Dialogs::Dialog ExampleQuery()
+	{
+		using namespace Dialogs;
+		Dialog dialog;
+		dialog.id = 1;
+		dialog.place = { 814, 100, 1106, 384 };
+		uint64_t id = 10;
+		const auto add = [&](Kind kind, Area area, const char* text, Align align = Align::Left, uint32_t colour = 0x3F4967) -> Control& {
+			Control control;
+			control.kind = kind;
+			control.id = id++;
+			control.area = area;
+			control.text = text;
+			control.align = align;
+			control.colour = colour;
+			dialog.controls.push_back(control);
+			return dialog.controls.back(); };
+		const auto row = [&](int32_t top, const char* name, const char* value, uint32_t colour = 0x001054) {
+			add(Kind::Text, { 12, top, 187, top + 18 }, name);
+			add(Kind::Text, { 196, top, 278, top + 18 }, value, Align::Right, colour); };
+		add(Kind::Edit, { 13, 10, 279, 34 }, "Old Town Station").longest = 128;
+		add(Kind::Text, { 12, 46, 145, 66 }, "Effectiveness");
+		add(Kind::Picture, { 147, 46, 267, 68 }, "");
+		row(69, "Arrests", "38");
+		row(87, "A name that is much longer than its place", "1,204");
+		row(105, "Local funding", "95%");
+		row(149, "Cars", "4");
+		row(167, "Monthly cost", "\xC2\xA7""1,250", 0x770000);
+		Control& slider = add(Kind::Slider, { 90, 128, 210, 146 }, "");
+		slider.highest = 120;
+		slider.value = 95;
+		add(Kind::Check, { 12, 190, 187, 208 }, "Show the area").isOn = true;
+		add(Kind::Button, { 131, 244, 281, 274 }, "Close");
+		return dialog;
+	}
+
+	Dialogs::Dialog ExampleQuestion()
+	{
+		using namespace Dialogs;
+		Dialog dialog = ExampleQuery();
+		dialog.place = { 760, 150, 1160, 330 };
+		std::vector<Control> controls;
+		for (const Control& control : dialog.controls) if (control.kind == Kind::Button || control.kind == Kind::Edit) controls.push_back(control);
+		controls[0].kind = Kind::Text;
+		controls[0].isWrapped = true;
+		controls[0].area = { 20, 24, 380, 110 };
+		controls[0].text = "The edges of your city are not as high as the ones of its neighbours. Do you want to change them now? This can move the ground below buildings near the edge.";
+		controls[1].area = { 20, 130, 190, 160 };
+		controls[1].text = "Yes";
+		controls.push_back(controls[1]);
+		controls[2].id = 99;
+		controls[2].area = { 210, 130, 380, 160 };
+		controls[2].text = "No";
+		dialog.controls = controls;
+		return dialog;
+	}
+
 	// What to draw in every frame.
 	std::function<void(float)> Scene(const std::string& name)
 	{
@@ -259,6 +318,9 @@ namespace
 				}
 				panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
 		}
+		if (name == "query" || name == "question")
+			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
+				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale); };
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		if (name == "map")
@@ -280,9 +342,9 @@ int main(int count, char** arguments)
 	if (count < 5) return 2;
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isBudget = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours";
+	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question";
 	const bool wide = name != "population" && name != "button";
-	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "map" ? 500 : isBudget ? 600 : wide ? 260 : 620) * scale), {} };
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)

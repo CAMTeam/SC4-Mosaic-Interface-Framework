@@ -1,6 +1,7 @@
 // The icons of the buildings: images of the game, read when they are first needed.
 #pragma once
 #include "catalogue/CataloguePanel.h"
+#include "core/BufferPixels.h"
 
 #include <cstdint>
 #include <map>
@@ -28,9 +29,7 @@ namespace Catalogue
 	private:
 		struct Entry
 		{
-			std::vector<uint32_t> pixels;            // only until the texture is made
-			uint32_t width = 0;
-			uint32_t height = 0;
+			Pixels pixels;                           // only until the texture is made
 			bool loaded = false;
 			bool used = false;                       // since the last LoadWanted
 			std::unique_ptr<ImGuiTexture> texture;
