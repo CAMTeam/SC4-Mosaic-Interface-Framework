@@ -1,3 +1,3 @@
 #pragma once
 // Keep equal to the VERSION file: the release workflow checks it.
-#define MOSAIC_VERSION_STR "0.13.0"
+#define MOSAIC_VERSION_STR "0.14.0"

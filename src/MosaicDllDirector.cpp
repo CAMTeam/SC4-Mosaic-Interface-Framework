@@ -7,7 +7,7 @@
 //  * Budget (src/budget) and city ordinances.
 //  * Graphs and opinion polls (src/statistics).
 //  * Data views (src/dataviews).
-//  * Query windows and simple dialogs (src/dialogs).
+//  * Every other window of the game (src/dialogs), also in the region view (src/region).
 //
 // All are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
 
@@ -16,6 +16,7 @@
 #include "core/Settings.h"
 #include "core/Ui.h"
 #include "population/PopulationFeature.h"
+#include "region/RegionFeature.h"
 #include "version.h"
 
 #include "cIGZFrameWork.h"
@@ -35,6 +36,7 @@ namespace
 {
 	constexpr uint32_t kDirectorID = 0x03F6912F;
 	constexpr uint32_t kPopulationPanelID = 0xB8BC5ED3;
+	constexpr uint32_t kRegionPanelID = 0x3D70813B;
 	constexpr uint32_t kCityPanelID = 0x5E3F5DA4;
 	constexpr int32_t kCityOrder = 190;         // under the population panel
 	constexpr int32_t kPopulationOrder = 200;
@@ -126,6 +128,7 @@ public:
 			break;
 		case kMessageWork:
 			if (city_) city_->Work();
+			if (region_ && !isCityOpen_) region_->Work();
 			break;
 		}
 		return true;
@@ -134,6 +137,11 @@ public:
 private:
 	static void OnInit(void* self) { static_cast<MosaicDllDirector*>(self)->ui_->RegisterFont(); }
 	static void OnRenderCity(void* self) { static_cast<MosaicDllDirector*>(self)->city_->Render(); }
+	static void OnRenderRegion(void* self)
+	{
+		MosaicDllDirector& director = *static_cast<MosaicDllDirector*>(self);
+		if (!director.isCityOpen_) director.region_->Render();
+	}
 	static void OnRenderPopulation(void* self) { static_cast<MosaicDllDirector*>(self)->RenderPopulation(); }
 
 	void RenderPopulation()
@@ -144,6 +152,8 @@ private:
 
 	void SetCity(cISC4City* city)
 	{
+		isCityOpen_ = city != nullptr;
+		if (region_) region_->Close();
 		if (city_) city_->SetCity(city);
 		if (population_) population_->SetCity(city);
 	}
@@ -155,12 +165,14 @@ private:
 			population_ = std::make_unique<Population::Feature>(*ui_, settings.populationPanelStartsOpen);
 		if (settings.cityInterfaceEnabled)
 			city_ = std::make_unique<City::Feature>(*ui_, *imgui_, &PostWorkMessage, [this] { if (population_) population_->Toggle(); });
+		if (settings.regionInterfaceEnabled) region_ = std::make_unique<Region::Feature>(*ui_, *imgui_, &PostWorkMessage);
 		if (!FollowCities())
 		{
 			Log::Write(Log::Level::Error, "The game's messages could not be followed: nothing is installed.");
 			return false;
 		}
-		const bool installed = (!city_ || Register("City interface", kCityPanelID, kCityOrder, &OnRenderCity)) &&
+		const bool installed = (!region_ || Register("Region view", kRegionPanelID, kCityOrder, &OnRenderRegion)) &&
+			(!city_ || Register("City interface", kCityPanelID, kCityOrder, &OnRenderCity)) &&
 			(!population_ || Register("Population panel", kPopulationPanelID, kPopulationOrder, &OnRenderPopulation));
 		return installed;
 	}
@@ -195,7 +207,10 @@ private:
 		if (messages) for (const uint32_t message : kMessages) messages->RemoveNotification(this, message);
 		imgui_->UnregisterPanel(kCityPanelID);
 		imgui_->UnregisterPanel(kPopulationPanelID);
+		imgui_->UnregisterPanel(kRegionPanelID);
 		if (city_) city_->ReleaseTextures();
+		if (region_) region_->Close();
+		region_.reset();
 		city_.reset();
 		population_.reset();
 		if (ui_) ui_->ReleaseFont();
@@ -208,6 +223,8 @@ private:
 	std::unique_ptr<Ui> ui_;
 	std::unique_ptr<Population::Feature> population_;
 	std::unique_ptr<City::Feature> city_;
+	std::unique_ptr<Region::Feature> region_;
+	bool isCityOpen_ = false;
 };
 
 cRZCOMDllDirector* RZGetCOMDllDirector()

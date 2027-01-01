@@ -31,11 +31,12 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   shown in dark colours.
 - **Advisors, news, building styles, My Sims and vehicles**: the windows of the city view are drawn in the same style over the
   original, which does the work. Only the original window of the budget stays as it is. The headlines are at the top of the screen.
+- **Region view**: its toolbars, menus and the window of a city, in the same way.
 - **Population panel**: residents by wealth, jobs, education, health, life expectancy and the age distribution. A click on
   the population opens it.
 
 All are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
-of the toolbar brings them back. The region view still is the original one. Tutorials point at the original
+of the toolbar brings them back. Tutorials point at the original
 buttons: play them with the original interface.
 
 ## Installing
@@ -46,7 +47,7 @@ buttons: play them with the original interface.
 3. Copy the `SC4Mosaic_Locale_*.dat` files anywhere in Plugins. Languages: English and Italian (machine translation);
    the others show English.
 
-`SC4Mosaic.ini` sets the size and turns the city interface or the population panel off. `SC4Mosaic.log`, next to the DLL, says what was installed.
+`SC4Mosaic.ini` sets the size and turns the city interface, the region view or the population panel off. `SC4Mosaic.log`, next to the DLL, says what was installed.
 
 ## Building
 
