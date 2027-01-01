@@ -26,6 +26,8 @@ namespace Dialogs
 		Align align = Align::Left;
 		uint32_t colour = 0;        // of the text in the original: 0xRRGGBB
 		bool isWrapped = false;
+		bool isInMiddle = false;    // a wrapped text: of the height
+		uint32_t longest = 0;       // of a field: how many bytes it keeps, 0 without a limit
 		bool isEnabled = true;
 		bool isOn = false;          // a check box that is ticked, a button that is down
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
@@ -52,6 +54,9 @@ namespace Dialogs
 	// What a colour of the original says. Its texts are dark blue on light grey; only strong colours have a meaning.
 	enum class Tone { Plain, Good, Bad, Other };
 	Tone ToneOf(uint32_t colour);
+
+	// The tips of the game have a title and a text, with a bar between them.
+	std::string HintOf(const std::string& tip);
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);

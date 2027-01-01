@@ -291,6 +291,7 @@ namespace
 int main()
 {
 	TestCategories();
+	Check(TitleOf(Shelf::City) == City::Text::Civic && TitleOf(Shelf::Terrain) == City::Text::Terraform && TitleOf(Shelf::Disasters) == City::Text::Disasters, "title");
 	TestTree();
 	TestMenusOf();
 	TestRules();

@@ -203,7 +203,7 @@ void Catalogue::Panel::DrawHeader(const City::Texts& texts, ImVec2 at, float wid
 	ImDrawList* const draw = ImGui::GetWindowDrawList();
 	const float header = Size::kHeader * scale;
 	const float middle = at.y + header * 0.5f;
-	Theme::TextAt(draw, at.x + Size::kPadding * scale, middle, Theme::kAccent, Get(texts, Text::Civic));
+	Theme::TextAt(draw, at.x + Size::kPadding * scale, middle, Theme::kAccent, Get(texts, TitleOf(InfoOf(category_).shelf)));
 
 	const ImVec2 cross(at.x + width - header, at.y);
 	if (Theme::HotArea(draw, "close", cross, ImVec2(at.x + width, at.y + header))) Close();

@@ -88,6 +88,9 @@ namespace
 		ImGui::PopStyleVar();
 	}
 
+	// The game does not stretch its pictures either.
+	ImVec2 EndOf(const Picture& picture, ImVec2 from, float scale) { return ImVec2(from.x + picture.width * scale, from.y + picture.height * scale); }
+
 	void Act(Action& action, const Control& control, Action::Kind kind, int32_t value = 0)
 	{
 		action.kind = kind;
@@ -170,9 +173,11 @@ void Dialogs::Panel::DrawText(Frame& frame, const Control& control, ImVec2 from,
 	}
 	// Segoe UI needs other room than the font of the original: smaller until it fits.
 	const float room = to.x - from.x - gutter * 2.0f;
+	const auto heightAt = [&](float textSize) { return ImGui::GetFont()->CalcTextSizeA(textSize, FLT_MAX, room, control.text.c_str()).y; };
 	float fitting = size;
-	while (fitting > Size::kSmallestText * scale && ImGui::GetFont()->CalcTextSizeA(fitting, FLT_MAX, room, control.text.c_str()).y > to.y - from.y) fitting -= 0.5f * scale;
-	frame.draw->AddText(nullptr, fitting, ImVec2(from.x + gutter, from.y), colour, control.text.c_str(), nullptr, room);
+	while (fitting > Size::kSmallestText * scale && heightAt(fitting) > to.y - from.y) fitting -= 0.5f * scale;
+	const float top = control.isInMiddle ? from.y + std::max((to.y - from.y - heightAt(fitting)) * 0.5f, 0.0f) : from.y;
+	frame.draw->AddText(nullptr, fitting, ImVec2(from.x + gutter, top), colour, control.text.c_str(), nullptr, room);
 }
 
 void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
@@ -187,7 +192,7 @@ void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from,
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f * scale, free * 0.5f));
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, IsTitle(control) ? IM_COL32(0, 0, 0, 0) : Theme::kCard);
 	ImGui::PushStyleColor(ImGuiCol_Text, ColourOf(control));
-	ImGui::InputText("##field", text_.data(), text_.size());
+	ImGui::InputText("##field", text_.data(), std::min<std::size_t>(text_.size(), control.longest ? control.longest + std::size_t(1) : text_.size()));
 	ImGui::PopStyleColor(2);
 	ImGui::PopStyleVar();
 	ImGui::PopFont();
@@ -204,8 +209,8 @@ void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from,
 
 void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
 {
-	const ImTextureID picture = control.text.empty() ? frame.pictureOf(control.id) : ImTextureID();
-	if (picture) frame.draw->AddImage(picture, from, to);
+	const Picture picture = control.text.empty() ? frame.pictureOf(control.id) : Picture();
+	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	else
 	{
 		frame.draw->AddRectFilled(from, to, control.isOn ? Theme::kOpen : Theme::kCard);
@@ -255,5 +260,9 @@ void Dialogs::Panel::DrawSlider(Frame& frame, const Control& control, ImVec2 fro
 
 void Dialogs::Panel::DrawPicture(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
 {
-	if (const ImTextureID picture = frame.pictureOf(control.id)) frame.draw->AddImage(picture, from, to);
+	const Picture picture = frame.pictureOf(control.id);
+	if (!picture.texture) return;
+	frame.draw->PushClipRect(from, to, true);
+	frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
+	frame.draw->PopClipRect();
 }

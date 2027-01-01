@@ -1,6 +1,7 @@
 #include "dialogs/DialogPictures.h"
 #include "dialogs/DialogReader.h"
 
+#include "cIGZBuffer.h"
 #include "cIGZImGuiService.h"
 #include "ImGuiTexture.h"
 
@@ -16,7 +17,7 @@ void Dialogs::Pictures::Read(cIGZWinMgr& manager, const Dialog& dialog)
 		const bool hasPicture = control.kind == Kind::Picture || (control.kind == Kind::Button && control.text.empty());
 		if (!hasPicture) continue;
 		Area part;
-		cIGZBuffer* const image = ImageOf(manager, dialog.id, control, part);
+		const auto image = ImageOf(manager, dialog.id, control, part);
 		Pixels pixels;
 		if (!image || !ReadPixels(*image, part.left, part.top, part.Width(), part.Height(), pixels)) continue;
 		Entry entry;
@@ -30,7 +31,7 @@ void Dialogs::Pictures::Read(cIGZWinMgr& manager, const Dialog& dialog)
 	}
 }
 
-ImTextureID Dialogs::Pictures::Get(uint64_t control)
+Dialogs::Picture Dialogs::Pictures::Get(uint64_t control)
 {
 	const auto found = entries_.find(control);
 	if (found == entries_.end()) return {};
@@ -43,7 +44,7 @@ ImTextureID Dialogs::Pictures::Get(uint64_t control)
 		entry.generation = service_.GetDeviceGeneration();
 		entry.hasChanged = false;
 	}
-	return (ImTextureID)(intptr_t)entry.texture->GetID();
+	return { (ImTextureID)(intptr_t)entry.texture->GetID(), static_cast<float>(entry.pixels.width), static_cast<float>(entry.pixels.height) };
 }
 
 void Dialogs::Pictures::Clear() { entries_.clear(); }

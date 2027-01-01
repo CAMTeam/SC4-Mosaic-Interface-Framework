@@ -224,7 +224,6 @@ namespace
 		return data;
 	}
 
-	// What to draw in every frame.
 	// A made-up window with every kind of control.
 	Dialogs::Dialog ExampleQuery()
 	{
@@ -246,7 +245,7 @@ namespace
 		const auto row = [&](int32_t top, const char* name, const char* value, uint32_t colour = 0x001054) {
 			add(Kind::Text, { 12, top, 187, top + 18 }, name);
 			add(Kind::Text, { 196, top, 278, top + 18 }, value, Align::Right, colour); };
-		add(Kind::Edit, { 13, 10, 279, 34 }, "Old Town Station");
+		add(Kind::Edit, { 13, 10, 279, 34 }, "Old Town Station").longest = 128;
 		add(Kind::Text, { 12, 46, 145, 66 }, "Effectiveness");
 		add(Kind::Picture, { 147, 46, 267, 68 }, "");
 		row(69, "Arrests", "38");
@@ -283,6 +282,7 @@ namespace
 		return dialog;
 	}
 
+	// What to draw in every frame.
 	std::function<void(float)> Scene(const std::string& name)
 	{
 		if (name == "population" || name == "button")
@@ -328,7 +328,7 @@ namespace
 		}
 		if (name == "query" || name == "question")
 			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
-				panel->Draw(dialog, [](uint64_t) { return ImTextureID(); }, 1.5f * scale); };
+				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale); };
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		if (name == "map")
@@ -350,9 +350,9 @@ int main(int count, char** arguments)
 	if (count < 5) return 2;
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isBudget = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question";
+	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question";
 	const bool wide = name != "population" && name != "button";
-	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isBudget ? 600 : wide ? 260 : 620) * scale), {} };
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)

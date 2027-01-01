@@ -34,6 +34,8 @@ namespace Catalogue
 
 	std::span<const CategoryInfo> Categories();
 	const CategoryInfo& InfoOf(Category category);
+	// The title of the window.
+	City::Text TitleOf(Shelf shelf);
 
 	enum class Availability { Available, NotYet, AlreadyBuilt, LimitReached, Forbidden };
 

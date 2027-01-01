@@ -33,6 +33,12 @@ namespace
 		Check(!IsBackground({ 147, 46, 267, 68 }, dialog), "stars");
 	}
 
+	void TestHint()
+	{
+		Check(HintOf("Query| Shows more") == "Query\nShows more", "title and text");
+		Check(HintOf("Query") == "Query" && HintOf("Query|") == "Query" && HintOf("|Text") == "Text" && HintOf("").empty(), "only one of them");
+	}
+
 	void TestScale()
 	{
 		const Area dialog{ 100, 100, 392, 384 };
@@ -55,6 +61,7 @@ int main()
 {
 	TestTones();
 	TestBackground();
+	TestHint();
 	TestScale();
 	TestPosition();
 	if (failures == 0) std::puts("all checks passed");

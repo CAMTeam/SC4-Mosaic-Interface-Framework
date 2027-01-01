@@ -16,6 +16,7 @@ namespace Dialogs
 		void Render(float scale);
 		// Passes on what the player did and reads the dialog again. Call outside of drawing, also while a dialog is open.
 		void Work(cIGZWinMgr& manager);
+		bool IsShown() const { return dialog_.has_value(); }
 		// The dialog is not shown any more. Its textures stay until Clear or the next dialog.
 		void Forget();
 		// Releases the textures. Call while ImGui still exists.

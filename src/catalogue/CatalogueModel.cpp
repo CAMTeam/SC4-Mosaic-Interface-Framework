@@ -227,6 +227,16 @@ namespace
 
 const Catalogue::CategoryInfo& Catalogue::InfoOf(Category category) { return kCategories[static_cast<std::size_t>(category)]; }
 
+City::Text Catalogue::TitleOf(Shelf shelf)
+{
+	switch (shelf)
+	{
+	case Shelf::Terrain: return City::Text::Terraform;
+	case Shelf::Disasters: return City::Text::Disasters;
+	default: return City::Text::Civic;
+	}
+}
+
 Catalogue::Found Catalogue::Find(const Content& content, Category category, uint32_t submenu, std::string_view query)
 {
 	const std::string folded = Fold(query);

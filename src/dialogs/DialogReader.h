@@ -5,6 +5,8 @@
 #pragma once
 #include "dialogs/DialogModel.h"
 
+#include "cRZAutoRefCount.h"
+
 #include <optional>
 
 class cIGZBuffer;
@@ -20,6 +22,6 @@ namespace Dialogs
 	// The dialog and the control may be gone: then nothing happens.
 	void Do(cIGZWinMgr& manager, const Action& action);
 
-	// The image of a picture or a button, and the part of it to show. Null when it has none. The image belongs to the game.
-	cIGZBuffer* ImageOf(cIGZWinMgr& manager, uint64_t dialog, const Control& control, Area& part);
+	// The image of a picture or a button, and the part of it to show. Null when it has none.
+	cRZAutoRefCount<cIGZBuffer> ImageOf(cIGZWinMgr& manager, uint64_t dialog, const Control& control, Area& part);
 }
