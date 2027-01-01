@@ -51,6 +51,11 @@ bool Budget::IsSale(uint32_t type) { return (type & 1) != 0; }
 
 uint32_t Budget::OppositeOf(uint32_t type) { return type ^ 1; }
 
+// A new proposal has another flag, 0x80, until it enters the simulator; one that ended has 0x4. Both can begin.
+bool Budget::CanBegin(int32_t dealFlags) { return (dealFlags & (kActive | kFailed | kUnderWatch)) == 0; }
+
+bool Budget::CanChangeAmount(int32_t dealFlags) { return (dealFlags & kUnderWatch) == 0; }
+
 int64_t Budget::DealStep(int64_t highest, int64_t smallest)
 {
 	if (smallest < 1 || highest < smallest) return 0;
@@ -62,11 +67,14 @@ int64_t Budget::AmountAfterStep(const Deal& deal, int64_t amount, int steps)
 {
 	const int64_t most = static_cast<int64_t>(deal.incomes.size());
 	if (deal.step < 1 || most < 1 || deal.isFixed) return deal.amount;
-	// The amount of an old deal can be between two steps.
+	// The amount of an old deal can be between two steps. The buttons stop there too, so the player can go back to it.
 	if (steps == 0 && amount == deal.amount && deal.isActive) return amount;
 	const bool isBetween = amount % deal.step != 0;
 	const int64_t wanted = amount / deal.step + steps + (isBetween && steps < 0 ? 1 : 0);
-	return std::clamp<int64_t>(wanted, 1, most) * deal.step;
+	const int64_t next = std::clamp<int64_t>(wanted, 1, most) * deal.step;
+	const bool passesDeal = steps > 0 ? amount < deal.amount && (deal.amount < next || next <= amount)
+		: steps < 0 && amount > deal.amount && (deal.amount > next || next >= amount);
+	return deal.isActive && passesDeal ? deal.amount : next;
 }
 
 int64_t Budget::IncomeOf(const Deal& deal, int64_t amount)

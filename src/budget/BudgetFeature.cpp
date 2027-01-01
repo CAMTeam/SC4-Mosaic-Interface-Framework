@@ -8,7 +8,7 @@
 namespace
 {
 	constexpr uint64_t kReadMilliseconds = 500;
-	// The game calculates the power grid again each time it looks for possible deals.
+	// To look for possible deals the game also brings the data of the region up to date (0x006D2A20).
 	constexpr uint64_t kProposalsMilliseconds = 10000;
 }
 

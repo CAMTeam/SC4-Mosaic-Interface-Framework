@@ -129,6 +129,16 @@ namespace Budget
 	bool IsSale(uint32_t type);
 	// The type that goes the other way with the same neighbour. The game does not allow both.
 	uint32_t OppositeOf(uint32_t type);
+	// What the game's state of a deal allows, see DealFlag.
+	enum DealFlag : int32_t
+	{
+		kProposed = 0x1,
+		kActive = 0x2,
+		kFailed = 0x38,      // no connection, no money or no room for the garbage: the game ends it soon
+		kUnderWatch = 0x300  // after a failure; the game refuses another amount for some time
+	};
+	bool CanBegin(int32_t dealFlags);
+	bool CanChangeAmount(int32_t dealFlags);
 	// The step between the amounts of a deal: about ten of them, all multiples of `smallest`. 0: no deal is possible.
 	int64_t DealStep(int64_t highest, int64_t smallest);
 	// The next amount up or down that the player can choose.

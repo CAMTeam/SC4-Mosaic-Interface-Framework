@@ -480,13 +480,12 @@ void Budget::Panel::DrawDeal(Frame& frame, ImVec2 at, float width, const Deal& d
 
 	frame.draw->PushClipRect(at, ImVec2(lessLeft - 8.0f * scale, at.y + Size::kDealRow * scale), true);
 	Theme::TextAt(frame.draw, at.x + 4.0f * scale, middle - 9.0f * scale, deal.isActive ? Theme::kStrong : Theme::kText, Get(frame.texts, LabelOf(deal.type)));
-	// A deal with a failure ends soon if the player does nothing.
-	const std::string& below = deal.isFixed ? Get(frame.texts, Text::DealAtRisk) : deal.neighbour;
-	frame.draw->AddText(nullptr, Size::kSmallText * scale, ImVec2(at.x + 4.0f * scale, middle + 3.0f * scale), deal.isFixed ? kBad : Theme::kQuiet, below.c_str());
+	// Red: a deal with a failure ends soon if the player does nothing.
+	frame.draw->AddText(nullptr, Size::kSmallText * scale, ImVec2(at.x + 4.0f * scale, middle + 3.0f * scale), deal.isFixed ? kBad : Theme::kQuiet, deal.neighbour.c_str());
 	frame.draw->PopClipRect();
 	ImGui::SetCursorScreenPos(at);
 	ImGui::Dummy(ImVec2(lessLeft - 8.0f * scale - at.x, Size::kDealRow * scale));
-	if (deal.isFixed && ImGui::IsItemHovered()) Hint(deal.neighbour, scale);
+	if (deal.isFixed && ImGui::IsItemHovered()) Hint(Get(frame.texts, Text::DealAtRisk), scale);
 
 	const auto button = [&](const char* id, float left, float end, const std::string& text, bool enabled = true) {
 		return Button(frame.draw, id, ImVec2(left, middle - half), ImVec2(end, middle + half), text, enabled); };

@@ -75,6 +75,17 @@ namespace
 		deal.income = 21;
 		Check(AmountAfterStep(deal, 2300, 0) == 2300 && IncomeOf(deal, 2300) == 21, "a deal between two steps stays");
 		Check(AmountAfterStep(deal, 2300, 1) == 3000 && AmountAfterStep(deal, 2300, -1) == 2000, "and goes to the next one");
+		Check(AmountAfterStep(deal, 3000, -1) == 2300 && AmountAfterStep(deal, 2000, 1) == 2300, "back to the deal as it is");
+		deal.amount = 9500;
+		Check(AmountAfterStep(deal, 3000, 1) == 9500 && AmountAfterStep(deal, 9500, -1) == 3000, "a deal above the limit of today");
+		deal.amount = 400;
+		Check(AmountAfterStep(deal, 1000, -1) == 400 && AmountAfterStep(deal, 400, 1) == 1000, "a deal below the first step");
+
+		Check(CanBegin(0x81) && CanBegin(0x1) && CanBegin(0x4), "a new proposal, an old one, a deal that ended");
+		Check(!CanBegin(0x2) && !CanBegin(0x1 | 0x8) && !CanBegin(0x104), "active, without connection, after a failure");
+		Check(CanChangeAmount(0x2) && !CanChangeAmount(0x102) && !CanChangeAmount(0x202), "the game refuses a new amount");
+
+		deal.amount = 2300;
 		deal.isFixed = true;
 		Check(AmountAfterStep(deal, 2300, 1) == 2300, "not now");
 

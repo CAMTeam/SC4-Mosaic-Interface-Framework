@@ -35,16 +35,6 @@ namespace
 	using namespace Budget;
 	using DealList = SC4List<cRZAutoRefCount<cISC4NeighborDeal>>;
 
-	// The state of a deal, from the functions above.
-	enum DealFlag : int32_t
-	{
-		kProposed = 0x1,
-		kActive = 0x2,
-		kFailed = 0x38,      // no connection, no money or no room for the garbage: the game ends it soon
-		kCopy = 0x80,        // not of the simulator
-		kUnderWatch = 0x300  // after a failure; the game refuses another amount for some time
-	};
-
 	// The place in the region tells the cities apart: two can have the same name.
 	uint32_t PlaceOf(const cISC4RegionalCity& city)
 	{
@@ -82,7 +72,7 @@ namespace
 		neighbour->GetCityName(name);
 		deal.neighbour = Catalogue::ToUtf8({ name.ToChar(), name.Strlen() });
 		deal.isActive = source.CheckFlagsOr(kActive);
-		deal.isFixed = source.CheckFlagsOr(deal.isActive ? kUnderWatch : kUnderWatch | kFailed);
+		deal.isFixed = deal.isActive ? !CanChangeAmount(source.GetFlags()) : !CanBegin(source.GetFlags());
 		if (deal.isActive)
 		{
 			deal.amount = source.GetAmount();
@@ -104,7 +94,7 @@ namespace
 	{
 		for (const cRZAutoRefCount<cISC4NeighborDeal>& deal : deals)
 		{
-			if (!deal || deal->CheckFlagsOr(kCopy) || static_cast<uint32_t>(deal->GetType()) != type) continue;
+			if (!deal || static_cast<uint32_t>(deal->GetType()) != type) continue;
 			const cISC4RegionalCity* const neighbour = deal->GetCityOnOtherSideOfConnection();
 			if (neighbour && PlaceOf(*neighbour) == city) return deal;
 		}
@@ -118,10 +108,7 @@ namespace
 		DealList list;
 		simulator.FindDealsAll(list);
 		for (const cRZAutoRefCount<cISC4NeighborDeal>& source : list)
-		{
-			if (!source || source->CheckFlagsOr(kCopy)) continue;
-			if (std::optional<Deal> deal = Describe(simulator, *source)) known.push_back(std::move(*deal));
-		}
+			if (std::optional<Deal> deal = source ? Describe(simulator, *source) : std::nullopt) known.push_back(std::move(*deal));
 		return known;
 	}
 
@@ -181,7 +168,7 @@ void Budget::ApplyDeal(cISC4City& city, const Change& change)
 		simulator->ProposeDeals(proposals, false);
 		deal = Find(proposals, change.id, change.city);
 	}
-	if (!deal || deal->CheckFlagsOr(kUnderWatch)) return;
+	if (!deal || !CanChangeAmount(deal->GetFlags())) return;
 	const int64_t highest = HighestAmount(*simulator, change.id, *deal->GetCityOnOtherSideOfConnection());
 	const int64_t amount = std::min(change.amount, highest);
 	if (amount < SmallestAmount(*simulator, change.id)) return;   // it became impossible since the window was drawn
@@ -189,8 +176,8 @@ void Budget::ApplyDeal(cISC4City& city, const Change& change)
 	if (!deal->CheckFlagsOr(kActive))
 	{
 		const cISC4NeighborDeal* const opposite = Find(known, OppositeOf(change.id), change.city);
-		if ((opposite && opposite->CheckFlagsOr(kActive)) || deal->CheckFlagsOr(kFailed)) return;
-		if (isNew) simulator->AddDeal(deal);
+		if ((opposite && opposite->CheckFlagsOr(kActive)) || !CanBegin(deal->GetFlags())) return;
+		if (isNew) simulator->AddDeal(deal);   // the flag 0x80 of a proposal goes away here, 0x006D287B
 		deal->SetFlags(kProposed, true);   // one that ended does not have it any more, and Activate needs it
 		if (!deal->Activate()) return;
 	}
