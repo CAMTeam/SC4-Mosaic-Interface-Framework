@@ -587,7 +587,8 @@ void Budget::Panel::DrawDeal(Frame& frame, ImVec2 at, float width, const Deal& d
 	frame.draw->PopClipRect();
 	ImGui::SetCursorScreenPos(at);
 	ImGui::Dummy(ImVec2(lessLeft - 8.0f * scale - at.x, Size::kDealRow * scale));
-	if (deal.isFixed && ImGui::IsItemHovered()) Hint(Get(frame.texts, Text::DealAtRisk), scale);
+	if (ImGui::IsItemHovered(deal.isFixed ? ImGuiHoveredFlags_None : ImGuiHoveredFlags_DelayNormal))
+		Hint(deal.isFixed ? deal.neighbour + "\n" + Get(frame.texts, Text::DealAtRisk) : deal.neighbour, scale);
 
 	const auto button = [&](const char* id, float left, float end, const std::string& text, bool enabled = true) {
 		return Button(frame.draw, id, ImVec2(left, middle - half), ImVec2(end, middle + half), text, enabled); };

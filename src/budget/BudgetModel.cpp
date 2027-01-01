@@ -74,7 +74,9 @@ int64_t Budget::AmountAfterStep(const Deal& deal, int64_t amount, int steps)
 	const int64_t next = std::clamp<int64_t>(wanted, 1, most) * deal.step;
 	const bool passesDeal = steps > 0 ? amount < deal.amount && (deal.amount < next || next <= amount)
 		: steps < 0 && amount > deal.amount && (deal.amount > next || next >= amount);
-	return deal.isActive && passesDeal ? deal.amount : next;
+	if (deal.isActive && passesDeal) return deal.amount;
+	// Above the limit of today, or below the first step: there is nothing further in that direction.
+	return (steps > 0 && next < amount) || (steps < 0 && next > amount) ? amount : next;
 }
 
 int64_t Budget::IncomeOf(const Deal& deal, int64_t amount)
