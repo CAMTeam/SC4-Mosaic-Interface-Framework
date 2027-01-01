@@ -100,4 +100,8 @@ set_property(TARGET SC4Mosaic PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CO
 # ImGui comes from SC4RenderServices.dll, which the player installs. It is built here only for its import library.
 set(SC4RS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(vendor/sc4-render-services EXCLUDE_FROM_ALL)
+# Its warnings, and those of the libraries in it, are for their authors: here they would hide the ones of MOSAIC.
+foreach(LIBRARY SC4RenderServices sc4rs_terrain_paint gzcom_dll spdlog)
+  target_compile_options(${LIBRARY} PRIVATE /W0)
+endforeach()
 sc4rs_use_imgui(SC4Mosaic)
