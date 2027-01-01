@@ -6,6 +6,7 @@
 
 #include <Windows.h>
 #include <algorithm>
+#include <ranges>
 #include <utility>
 
 namespace
@@ -13,87 +14,128 @@ namespace
 	constexpr uint64_t kReadMilliseconds = 250;
 	constexpr uint64_t kAnswerMilliseconds = 50;   // the game handles a click only after this
 	constexpr uint64_t kPaintMilliseconds = 66;    // for what moves
-}
 
-bool Dialogs::Feature::IsDialogShown() const
-{
-	return std::any_of(mirrors_.begin(), mirrors_.end(), [](const auto& mirror) { return mirror.second.dialog.isModal; });
+	std::vector<uint64_t> IdsOf(const std::vector<cRZAutoRefCount<cIGZWin>>& originals)
+	{
+		std::vector<uint64_t> ids;
+		for (const auto& original : originals) ids.push_back(Dialogs::IdOf(*original));
+		return ids;
+	}
 }
 
 void Dialogs::Feature::RenderWindows(float scale, float bottom)
 {
-	const bool isBehind = IsDialogShown();
-	for (const uint64_t id : order_)
-		if (Mirror& mirror = mirrors_.at(id); !mirror.dialog.isModal) RenderMirror(mirror, scale, bottom, isBehind);
+	// ImGui puts each new one behind all others: the front one goes first. See Stack.
+	for (const uint64_t id : std::views::reverse(windows_)) RenderMirror(id, scale, bottom, !dialogs_.empty());
 }
 
-void Dialogs::Feature::RenderDialog(float scale)
+void Dialogs::Feature::RenderDialogs(float scale)
 {
-	for (auto& [id, mirror] : mirrors_) if (mirror.dialog.isModal) RenderMirror(mirror, scale, ImGui::GetIO().DisplaySize.y, false);
+	for (const uint64_t id : dialogs_) RenderMirror(id, scale, ImGui::GetIO().DisplaySize.y, id != dialogs_.back());
 }
 
-void Dialogs::Feature::RenderMirror(Mirror& mirror, float scale, float bottom, bool isBehind)
+void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float bottom, bool isBehind)
 {
+	const auto found = mirrors_.find(id);
+	if (found == mirrors_.end()) return;
+	Mirror& mirror = found->second;
 	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, bottom, isBehind);
 	if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));
 }
 
 void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent)
 {
-	std::vector<cRZAutoRefCount<cIGZWin>> windows = OpenWindows(parent);
-	if (auto dialog = OpenDialog(manager)) windows.push_back(std::move(dialog));
-	std::vector<uint64_t> order;
-	for (const auto& window : windows) order.push_back(IdOf(*window));
+	Originals originals = OpenWindows(parent);
+	const std::vector<uint64_t> windows = IdsOf(originals);
+	const Originals waiting = OpenDialogs(manager);
+	const std::vector<uint64_t> dialogs = IdsOf(waiting);
+	originals.insert(originals.end(), waiting.begin(), waiting.end());
 
-	const std::vector<Action> actions = std::exchange(actions_, {});
-	for (const Action& action : actions)
+	const uint64_t now = GetTickCount64();
+	if (!actions_.empty()) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
+	PassOn(manager, originals);
+	Follow(originals);
+
+	// At once when a window opens or closes, so that the original is hardly seen.
+	const bool isSame = windows == windows_ && dialogs == dialogs_;
+	if (!isSame || now >= nextRead_)
 	{
-		const auto window = std::find(order.begin(), order.end(), action.dialog);
-		if (window != order.end()) Do(manager, *windows[static_cast<std::size_t>(window - order.begin())], action);
+		windows_ = windows;
+		dialogs_ = dialogs;
+		nextRead_ = now + kReadMilliseconds;
+		nextPaint_ = now + kPaintMilliseconds;
+		ReadAll(originals);
+		Stack();
 	}
-
-	// The window of a city moves with the region.
-	for (std::size_t n = 0; n < windows.size(); ++n)
+	else if (now >= nextPaint_)
 	{
-		const auto found = mirrors_.find(order[n]);
+		nextPaint_ = now + kPaintMilliseconds;
+		for (const auto& original : originals)
+			if (const auto found = mirrors_.find(IdOf(*original)); found != mirrors_.end()) found->second.pictures.Read(*original, found->second.dialog, true);
+	}
+}
+
+// Only the front dialog can be used while there is one.
+void Dialogs::Feature::PassOn(cIGZWinMgr& manager, const Originals& originals)
+{
+	const std::vector<Action> actions = std::exchange(actions_, {});
+	const bool hasDialog = !originals.empty() && originals.back()->GetFlag(cIGZWin::WinFlag_Modal);
+	for (const Action& action : actions)
+		for (const auto& original : originals)
+			if (IdOf(*original) == action.dialog && (!hasDialog || original == originals.back())) Do(manager, *original, action);
+}
+
+// A window can move, such as the one of a city with its region.
+void Dialogs::Feature::Follow(const Originals& originals)
+{
+	for (const auto& original : originals)
+	{
+		const auto found = mirrors_.find(IdOf(*original));
 		if (found == mirrors_.end()) continue;
 		Mirror& mirror = found->second;
 		int32_t left = 0, top = 0;
-		Corner(*windows[n], left, top);
+		Corner(*original, left, top);
+		const int32_t x = left - mirror.left, y = top - mirror.top;
 		Area& place = mirror.dialog.place;
-		place = { place.left + left - mirror.left, place.top + top - mirror.top, place.right + left - mirror.left, place.bottom + top - mirror.top };
+		place = { place.left + x, place.top + y, place.right + x, place.bottom + y };
 		mirror.left = left;
 		mirror.top = top;
 	}
+}
 
-	// At once when a window opens or closes, so that the original is hardly seen.
-	const uint64_t now = GetTickCount64();
-	const bool isSame = order == order_;
-	const bool readsAll = !isSame || !actions.empty() || now >= nextRead_;
-	if (!readsAll && now < nextPaint_) return;
-	nextPaint_ = now + kPaintMilliseconds;
-	if (readsAll) nextRead_ = now + (actions.empty() ? kReadMilliseconds : kAnswerMilliseconds);
-	std::erase_if(mirrors_, [&](const auto& mirror) { return std::find(order.begin(), order.end(), mirror.first) == order.end(); });
-	order_.clear();
-	for (std::size_t n = 0; n < windows.size(); ++n)
+void Dialogs::Feature::ReadAll(const Originals& originals)
+{
+	const std::vector<uint64_t> ids = IdsOf(originals);
+	std::erase_if(mirrors_, [&](const auto& mirror) { return std::find(ids.begin(), ids.end(), mirror.first) == ids.end(); });
+	for (const auto& original : originals)
 	{
-		Mirror& mirror = mirrors_.try_emplace(order[n], service_).first->second;
-		if (readsAll)
-		{
-			std::optional<Dialog> dialog = Read(*windows[n]);
-			if (!dialog) { mirrors_.erase(order[n]); continue; }
-			mirror.dialog = std::move(*dialog);
-			Corner(*windows[n], mirror.left, mirror.top);
-		}
-		mirror.pictures.Read(*windows[n], mirror.dialog, !readsAll);
-		order_.push_back(order[n]);
+		const uint64_t id = IdOf(*original);
+		std::optional<Dialog> dialog = Read(*original);
+		if (!dialog) { mirrors_.erase(id); continue; }
+		Mirror& mirror = mirrors_.try_emplace(id, service_).first->second;
+		dialog->stack = mirror.dialog.stack;
+		mirror.dialog = std::move(*dialog);
+		Corner(*original, mirror.left, mirror.top);
+		mirror.pictures.Read(*original, mirror.dialog);
 	}
+}
+
+// The windows must lie on each other as in the game. ImGui has no way to order them: when its order is wrong, all of them
+// become new ones.
+void Dialogs::Feature::Stack()
+{
+	std::vector<Placed> placed;
+	for (const uint64_t id : windows_) if (const auto found = mirrors_.find(id); found != mirrors_.end()) placed.push_back({ id, found->second.dialog.place });
+	if (!UpdateStack(stack_, placed)) ++stacks_;
+	for (const Placed& window : placed) mirrors_.at(window.id).dialog.stack = stacks_;
 }
 
 void Dialogs::Feature::Forget()
 {
 	mirrors_.clear();
-	order_.clear();
+	windows_.clear();
+	dialogs_.clear();
+	stack_.clear();
 	actions_.clear();
 	nextRead_ = 0;
 }

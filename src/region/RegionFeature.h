@@ -24,5 +24,6 @@ namespace Region
 		std::function<void()> askForWork_;
 		Dialogs::Feature windows_;
 		bool asked_ = false;
+		uint64_t askedAt_ = 0;
 	};
 }

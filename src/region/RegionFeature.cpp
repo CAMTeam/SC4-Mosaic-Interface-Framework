@@ -9,10 +9,12 @@
 #include "GZServPtrs.h"
 #include "imgui.h"
 
+#include <Windows.h>
 #include <utility>
 
 namespace
 {
+	constexpr uint64_t kAnswerMilliseconds = 250;
 	constexpr uint32_t kGameWindow = 0x6104489A, kRegionWindow = 0xEA659793;
 
 	// Null while the game shows something else, such as the picture of a city that loads.
@@ -33,10 +35,14 @@ Region::Feature::Feature(Ui& ui, cIGZImGuiService& service, std::function<void()
 
 void Region::Feature::Render()
 {
+	// While a city loads the game draws, but does not handle messages: without an answer the windows are not there any more.
+	const uint64_t now = GetTickCount64();
+	if (!asked_) askedAt_ = now;
+	if (now - askedAt_ > kAnswerMilliseconds) return;
 	const FontScope font(ui_);
 	const float scale = ui_.Scale();
 	windows_.RenderWindows(scale, ImGui::GetIO().DisplaySize.y);
-	windows_.RenderDialog(scale);
+	windows_.RenderDialogs(scale);
 	if (asked_) return;
 	asked_ = true;
 	askForWork_();

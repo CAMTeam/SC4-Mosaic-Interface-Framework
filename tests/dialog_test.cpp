@@ -37,6 +37,7 @@ namespace
 	{
 		Check(HintOf("Query| Shows more") == "Query\nShows more", "title and text");
 		Check(HintOf("Query") == "Query" && HintOf("Query|") == "Query" && HintOf("|Text") == "Text" && HintOf("").empty(), "only one of them");
+		Check(IsBlank("  ") && IsBlank("") && !IsBlank(" Quit "), "a caption of spaces");
 	}
 
 	void TestCanvas()
@@ -81,6 +82,18 @@ namespace
 		Check(HasOneColour({ 1, 1, 1 }) && !HasOneColour({ 1, 2 }) && HasOneColour({}), "one colour");
 	}
 
+	void TestStack()
+	{
+		const Placed bar{ 1, { 139, 613, 1020, 752 } }, sims{ 2, { 149, 613, 1010, 747 } }, news{ 3, { 130, 10, 570, 60 } };
+		std::vector<uint64_t> stack;
+		Check(UpdateStack(stack, { bar, sims }) && stack == std::vector<uint64_t>{ 1, 2 }, "two new windows");
+		Check(UpdateStack(stack, { bar, sims, news }) && stack.front() == 3, "a new one that is far from the others may be behind them");
+		Check(UpdateStack(stack, { sims, news }) && stack == std::vector<uint64_t>{ 3, 2 }, "one closed");
+		Check(UpdateStack(stack, { bar, sims, news }) && stack.front() == 1, "a new one behind the others");
+		stack = { 1 };
+		Check(!UpdateStack(stack, { bar, sims }) && stack == std::vector<uint64_t>{ 1, 2 }, "a new one in front: all must be made new");
+	}
+
 	void TestScale()
 	{
 		const Area dialog{ 100, 100, 392, 384 };
@@ -106,6 +119,7 @@ int main()
 	TestHint();
 	TestCanvas();
 	TestWindow();
+	TestStack();
 	TestScale();
 	TestPosition();
 	if (failures == 0) std::puts("all checks passed");
