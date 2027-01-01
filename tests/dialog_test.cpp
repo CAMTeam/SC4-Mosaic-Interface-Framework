@@ -1,6 +1,7 @@
 // Tests of the dialogs without the game. Build: see .github/workflows/tests.yml.
 #include "dialogs/DialogModel.h"
 
+#include <algorithm>
 #include <cstdio>
 
 using namespace Dialogs;
@@ -56,6 +57,31 @@ namespace
 		Check((page[3] & 0xFF) > 220, "light letters");
 		Check((page[7] >> 16 & 0xFF) > (page[7] & 0xFF) + 60, "a blue link stays blue");
 		Check(page[9] == nothing, "what is transparent stays so");
+	}
+
+	void TestArt()
+	{
+		// 10 by 40 pixels on the colour of the original windows: 96 of them are the edge.
+		const uint32_t paper = 0xFFE3E8DE, nearly = 0xFFE7EBDE, rounded = 0xFFE0E8D8, ink = 0xFF000000, white = 0xFFFFFFFF, red = 0xFF1010C0;
+		constexpr uint32_t kWidth = 10;
+		constexpr std::size_t kSize = 400;
+		const auto filled = [&](uint32_t colour, std::size_t begin, std::size_t count) {
+			std::vector<uint32_t> art(kSize, paper);
+			std::fill_n(art.begin() + static_cast<std::ptrdiff_t>(begin), count, colour);
+			return art; };
+		std::vector<uint32_t> skyline = filled(ink, 200, 30);
+		skyline[0] = nearly;
+		skyline[5] = rounded;
+		Check(IsArtOnPaper(skyline, kWidth), "a drawing that should disappear into the window around it");
+		Check(IsArtOnPaper(filled(ink, 200, 120), kWidth) && !IsArtOnPaper(filled(ink, 200, 121), kWidth), "up to a quarter of the edge is ink");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, white), kWidth), "a photo on white");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, ink), kWidth), "a dark banner");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, paper & 0x00FFFFFF), kWidth), "transparent at the edge");
+		Check(IsArtOnPaper(filled(red, 200, 40), kWidth) && !IsArtOnPaper(filled(red, 200, 41), kWidth), "one with colours stays as it is");
+		// The rating strips of the query windows, such as the apples of a school, are 120 by 22.
+		Check(!IsArtOnPaper(std::vector<uint32_t>(120 * 22, paper), 120), "a rating of the game never changes");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(390, paper), kWidth) && IsArtOnPaper(std::vector<uint32_t>(400, paper), kWidth), "40 pixels high");
+		Check(!IsArtOnPaper({}, 0) && !IsArtOnPaper({ paper }, 0), "nothing");
 	}
 
 	void TestWindow()
@@ -118,6 +144,7 @@ int main()
 	TestBackground();
 	TestHint();
 	TestCanvas();
+	TestArt();
 	TestWindow();
 	TestStack();
 	TestScale();

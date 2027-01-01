@@ -251,6 +251,9 @@ namespace
 		add(Kind::Text, { 12, 46, 145, 66 }, "Effectiveness");
 		add(Kind::Picture, { 147, 46, 267, 68 }, "");
 		row(69, "Arrests", "38");
+		// Two texts that are buttons, as in the windows of some plugins.
+		add(Kind::Button, { 12, 212, 150, 230 }, "Max. fire stage").isLabel = true;
+		add(Kind::Button, { 150, 212, 278, 230 }, "4 / 40", Align::Right).isLabel = true;
 		row(87, "A name that is much longer than its place", "1,204");
 		row(105, "Local funding", "95%");
 		row(149, "Cars", "4");
@@ -269,7 +272,7 @@ namespace
 		Dialog dialog = ExampleQuery();
 		dialog.place = { 760, 150, 1160, 330 };
 		std::vector<Control> controls;
-		for (const Control& control : dialog.controls) if (control.kind == Kind::Button || control.kind == Kind::Edit) controls.push_back(control);
+		for (const Control& control : dialog.controls) if ((control.kind == Kind::Button && !control.isLabel) || control.kind == Kind::Edit) controls.push_back(control);
 		controls[0].kind = Kind::Text;
 		controls[0].isWrapped = true;
 		controls[0].area = { 20, 24, 380, 110 };
