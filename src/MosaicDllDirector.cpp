@@ -14,6 +14,7 @@
 #include "city/CityFeature.h"
 #include "core/Log.h"
 #include "core/Settings.h"
+#include "core/ThemeReader.h"
 #include "core/Ui.h"
 #include "population/PopulationFeature.h"
 #include "region/RegionFeature.h"
@@ -160,7 +161,7 @@ private:
 
 	bool Install(const Settings& settings)
 	{
-		ui_ = std::make_unique<Ui>(*imgui_, settings.scale);
+		ui_ = std::make_unique<Ui>(*imgui_, settings.scale, Theme::Use());
 		if (settings.populationPanelEnabled)
 			population_ = std::make_unique<Population::Feature>(*ui_, settings.populationPanelStartsOpen);
 		if (settings.cityInterfaceEnabled)

@@ -77,8 +77,8 @@ namespace Dialogs
 
 	// Dark text on light paper, as in the lists and the texts of the original. The colours are 0xAABBGGRR.
 	bool IsPaper(const std::vector<uint32_t>& pixels);
-	// Makes it light text on the dark background of MOSAIC. Red stays red and blue stays blue.
-	void Darken(std::vector<uint32_t>& pixels);
+	// Makes it text in the colour `ink` on `ground`, those of the window around it. Red stays red and blue stays blue.
+	void Recolour(std::vector<uint32_t>& pixels, uint32_t ground, uint32_t ink);
 
 	// A drawing on the light colour of the original windows, which should look like a part of them: plugins put them behind
 	// their texts. A photo is none, and neither are the small symbols of the game.

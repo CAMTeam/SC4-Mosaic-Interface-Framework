@@ -1,4 +1,5 @@
 #include "icons/IconSet.h"
+#include "core/Theme.h"
 #include "icons/IconFiles.h"
 
 #include "nanosvg.h"
@@ -11,6 +12,7 @@ namespace
 {
 	ImU32 WithOpacity(unsigned int colour, float opacity)
 	{
+		colour = Theme::IconColour(Theme::palette, colour);
 		// NanoSVG and ImGui both keep red in the lowest byte and alpha in the highest.
 		const unsigned int alpha = static_cast<unsigned int>(static_cast<float>(colour >> 24) * opacity + 0.5f);
 		return (colour & 0x00FFFFFFu) | (alpha << 24);

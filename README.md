@@ -48,8 +48,15 @@ buttons: play them with the original interface.
 2. Copy `SC4Mosaic.dll` and `SC4Mosaic.ini` to the top level of the Plugins folder, not into a subfolder.
 3. Copy the `SC4Mosaic_Locale_*.dat` files anywhere in Plugins. Languages: English and Italian (machine translation);
    the others show English.
+4. `SC4Mosaic_Theme_Light.dat` is not needed: it makes all windows light, see *Themes*.
 
 `SC4Mosaic.ini` sets the size and turns the city interface, the region view or the population panel off. `SC4Mosaic.log`, next to the DLL, says what was installed.
+
+### Themes
+
+A theme is a `.dat` that changes the colours, the transparency and the font of MOSAIC. Copy one into the Plugins folder and restart
+the game; without it MOSAIC looks as usual. With more than one, the game uses the one it loads last. `SC4Mosaic_Theme_Light.dat`
+is an example. [How to make a theme](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/themes.md).
 
 ## Building
 
@@ -67,7 +74,7 @@ cmake --build build/dll --config Release --target SC4Mosaic
 `tests/preview.cpp` draws the windows into pictures without the game.
 
 The colours of the windows are in the palette of `src/core/Theme.h`, and `tests/test_palette.py` checks that no window has its own.
-Only the icons and what follows the game, such as zones and graphs, have other ones.
+Only the coloured parts of the icons and what follows the game, such as zones and graphs, have other ones.
 
 The icons are the SVG files of `icons/`; `src/icons/IconSet.h` says what they may use. The build puts them into the DLL.
 

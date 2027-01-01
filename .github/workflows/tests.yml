@@ -93,6 +93,12 @@ jobs:
       - name: Test that all colours are in the palette
         run: python3 tests/test_palette.py
 
+      - name: Test the themes
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -Isrc -isystem vendor/sc4-render-services/vendor/imgui tests/theme_test.cpp \
+            src/core/ThemeFile.cpp -o theme_test
+          ./theme_test themes/SC4Mosaic_Theme_Light/LTEXT/*.txt
+
       - name: Test the texts
         run: python3 tests/test_locale_texts.py
 
@@ -104,7 +110,7 @@ jobs:
       - name: Test the city interface and draw the windows
         run: |
           imgui=vendor/sc4-render-services/vendor/imgui
-          sources="IconFiles.cpp src/icons/IconSet.cpp src/icons/NanoSvg.cpp src/city/CityBar.cpp src/city/StatusModel.cpp
+          sources="IconFiles.cpp src/core/ThemeFile.cpp src/icons/IconSet.cpp src/icons/NanoSvg.cpp src/city/CityBar.cpp src/city/StatusModel.cpp
             src/city/Tools.cpp src/catalogue/CatalogueModel.cpp src/catalogue/CataloguePanel.cpp
             src/catalogue/Submenus.cpp src/budget/BudgetModel.cpp src/budget/BudgetPanel.cpp
             src/dialogs/DialogModel.cpp src/dialogs/DialogPanel.cpp src/map/MapModel.cpp src/map/MapPanel.cpp src/population/PopulationModel.cpp src/population/PopulationPanel.cpp
@@ -118,6 +124,7 @@ jobs:
           font=$(fc-match -f '%{file}' 'DejaVu Sans')
           mkdir pictures
           for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours query question list polls graph bars dataviews; do ./preview "$font" 1 pictures/$window.ppm $window; done
+          for window in population items buildings departments query list polls graph; do ./preview "$font" 1 pictures/light-$window.ppm $window themes/SC4Mosaic_Theme_Light/LTEXT/*.txt; done
 
       - name: Upload the pictures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

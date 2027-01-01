@@ -40,8 +40,8 @@ namespace
 
 	ImU32 ColourOf(uint32_t colour)
 	{
-		const uint32_t light = OnDark(colour);
-		return IM_COL32(light >> 16 & 0xFF, light >> 8 & 0xFF, light & 0xFF, 255);
+		const uint32_t seen = EasyToSee(colour, Theme::IsLight(Theme::palette.panel));
+		return IM_COL32(seen >> 16 & 0xFF, seen >> 8 & 0xFF, seen & 0xFF, 255);
 	}
 
 	ImU32 ColourOfScore(float score)

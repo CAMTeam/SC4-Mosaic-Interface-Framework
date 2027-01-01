@@ -47,21 +47,28 @@ bool Dialogs::IsPaper(const std::vector<uint32_t>& pixels)
 	return seen > 0 && paper * 2 > seen;
 }
 
-void Dialogs::Darken(std::vector<uint32_t>& pixels)
+void Dialogs::Recolour(std::vector<uint32_t>& pixels, uint32_t ground, uint32_t ink)
 {
-	constexpr float kPaper = 222.0f, kPanel = 20.0f, kInk = 235.0f;   // brightness of the paper, of MOSAIC and of its text
+	constexpr float kPaper = 222.0f;   // brightness of the paper of the original
 	constexpr float kTint = 60.0f;
+	const auto partOf = [](uint32_t colour, int shift) { return static_cast<float>(colour >> shift & 0xFF); };
+	const bool isLighter = partOf(ink, 8) > partOf(ground, 8);
 	for (uint32_t& pixel : pixels)
 	{
 		if (pixel >> 24 == 0) continue;
-		const float red = static_cast<float>(pixel & 0xFF), green = static_cast<float>(pixel >> 8 & 0xFF), blue = static_cast<float>(pixel >> 16 & 0xFF);
-		const float highest = std::max({ red, green, blue }), lowest = std::min({ red, green, blue }), middle = (highest + lowest) * 0.5f;
-		// The tint of the paper goes. Colours with a meaning, such as links, stay and become a little lighter.
+		const float highest = std::max({ partOf(pixel, 0), partOf(pixel, 8), partOf(pixel, 16) }), lowest = std::min({ partOf(pixel, 0), partOf(pixel, 8), partOf(pixel, 16) });
+		const float middle = (highest + lowest) * 0.5f, paper = std::min(middle / kPaper, 1.0f);
+		// The tint of the paper goes. Colours with a meaning, such as links, stay and become a little lighter on a dark ground.
 		const bool isColour = highest - lowest > kTint;
-		const float wanted = std::max(kInk + (kPanel - kInk) * std::min(middle / kPaper, 1.0f), kPanel) + (isColour ? 40.0f : 0.0f);
+		const float lift = isColour && isLighter ? 40.0f : 0.0f;
 		const float distance = isColour ? 1.0f : 0.25f;   // from grey
-		const auto moved = [&](float part) { return static_cast<uint32_t>(std::lround(std::clamp(wanted + (part - middle) * distance, 0.0f, 255.0f))); };
-		pixel = (pixel & 0xFF000000u) | moved(blue) << 16 | moved(green) << 8 | moved(red);
+		uint32_t moved = pixel & 0xFF000000u;
+		for (const int shift : { 0, 8, 16 })
+		{
+			const float wanted = partOf(ink, shift) + (partOf(ground, shift) - partOf(ink, shift)) * paper + lift;
+			moved |= static_cast<uint32_t>(std::lround(std::clamp(wanted + (partOf(pixel, shift) - middle) * distance, 0.0f, 255.0f))) << shift;
+		}
+		pixel = moved;
 	}
 }
 
@@ -69,7 +76,7 @@ bool Dialogs::IsArtOnPaper(const std::vector<uint32_t>& pixels, uint32_t width)
 {
 	constexpr int kPaper[] = { 222, 232, 227 };   // red, green and blue of the fill of the query windows in SimCity_1.dat
 	constexpr int kNear = 12;                     // plugins are not exact, and images of 16 bits round the colours
-	constexpr int kStrong = 60;                   // the difference between red, green and blue in a colour that Darken would spoil
+	constexpr int kStrong = 60;                   // the difference between red, green and blue in a colour that Recolour would spoil
 	constexpr std::size_t kLowest = 40;           // the symbols and rating strips of the game are up to 22 high
 	const std::size_t height = width ? pixels.size() / width : 0;
 	if (height < kLowest) return false;

@@ -1,10 +1,11 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question|list|polls|graph|bars|dataviews>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question|list|polls|graph|bars|dataviews> [theme.txt]
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
 #include "catalogue/CataloguePanel.h"
 #include "city/CityBar.h"
+#include "core/ThemeFile.h"
 #include "dataviews/DataViewPanel.h"
 #include "dialogs/DialogPanel.h"
 #include "map/MapPanel.h"
@@ -17,7 +18,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -375,7 +378,7 @@ namespace
 			for (std::size_t y = 0; y < 120; ++y)
 				for (std::size_t x = 6; x < 300; ++x)
 					if (y % 20 > 5 && y % 20 < 15 && x % 9 < 2 + y % 3) (*page)[y * 360 + x] = y / 20 == 2 ? 0xFFC02010u : 0xFF201810u;
-			Dialogs::Darken(*page);
+			Dialogs::Recolour(*page, Theme::palette.panel, Theme::palette.strong);
 			Dialogs::Dialog dialog = ExampleQuestion();
 			dialog.controls[0].kind = Dialogs::Kind::Canvas;
 			dialog.controls[0].area = { 20, 10, 380, 130 };
@@ -430,6 +433,13 @@ namespace
 int main(int count, char** arguments)
 {
 	if (count < 5) return 2;
+	if (count > 5)
+	{
+		std::ifstream file(arguments[5], std::ios::binary);
+		const Theme::File theme = Theme::Parse(std::string(std::istreambuf_iterator<char>(file), {}));
+		if (theme.name.empty()) return 4;
+		Theme::palette = theme.palette;
+	}
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
 	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question" || name == "list" ||

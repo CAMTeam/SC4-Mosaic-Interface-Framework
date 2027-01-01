@@ -38,6 +38,8 @@ set(MOSAIC_SOURCES
   src/core/Log.cpp
   src/core/ModulePath.cpp
   src/core/Settings.cpp
+  src/core/ThemeFile.cpp
+  src/core/ThemeReader.cpp
   src/core/Ui.cpp
   src/dataviews/DataViewFeature.cpp
   src/dataviews/DataViewModel.cpp
