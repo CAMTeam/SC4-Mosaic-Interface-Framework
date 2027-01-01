@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map|taxes|departments|ordinances|loans|neighbours|query|question>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question>
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -146,6 +146,14 @@ namespace
 			item.menus = { MenuId::kRail };
 			content.items.push_back(item);
 		}
+		for (const char* const name : { "Cliff", "Mountain", "Steep hills" })
+		{
+			Catalogue::Item item;
+			item.use = Catalogue::Use::Terrain;
+			item.name = name;
+			item.menus = { MenuId::kMountains };
+			content.items.push_back(item);
+		}
 		for (Catalogue::Item& item : content.items) Catalogue::Prepare(item);
 		return content;
 	}
@@ -281,11 +289,11 @@ namespace
 			return [panel = Population::Panel(name == "population"), view = Population::BuildView(ExampleCity(), {})](float scale) mutable {
 				panel.Draw(view, Population::EnglishTexts(), scale); };
 		const auto icons = std::make_shared<IconSet>();
-		if (name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu")
+		if (name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain")
 			return [icons, name, content = std::make_shared<Catalogue::Content>(ExampleContent()), panel = std::make_shared<Catalogue::Panel>(),
 				frame = 0](float scale) mutable {
 				using Catalogue::Category;
-				if (frame++ == 0) panel->Open(name == "nothing" ? Category::Landmarks : name == "buildings" ? Category::All : Category::Rail);
+				if (frame++ == 0) panel->Open(name == "nothing" ? Category::Landmarks : name == "buildings" ? Category::All : name == "terrain" ? Category::Mountains : Category::Rail);
 				// The first card: the submenu with the passenger stations.
 				if (name == "submenu" && frame > 2)
 				{
@@ -344,7 +352,7 @@ int main(int count, char** arguments)
 	const std::string name = arguments[4];
 	const bool isBudget = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question";
 	const bool wide = name != "population" && name != "button";
-	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "map" ? 500 : isBudget ? 600 : wide ? 260 : 620) * scale), {} };
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isBudget ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)

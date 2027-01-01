@@ -1,6 +1,7 @@
 // Command IDs: the table of names and IDs at 0x00B0DD98 of SimCity 4.exe 1.1.641 (ToggleGodPanel, ZoneLowResidentialTool...).
 // Button IDs: the UI scripts 0x2BC90671 (toolbar and dashboard) and 0xAA53E3EA, 0x69E3D347 (god tools) of SimCity_1.dat;
-// the game handles all of them in one function, 0x007F4690.
+// the game handles all of them in one function, 0x007F4690. Direct: the buttons of the
+// scripts 0x09923283, 0xE9923283, 0xAAA44448 and 0x899302FC that do their work without a menu (0x007ED720, 0x007E7130).
 
 #include "city/Tools.h"
 #include "catalogue/CatalogueModel.h"
@@ -11,7 +12,7 @@ namespace
 
 	constexpr Action Command(uint32_t id) { return { ActionKind::Command, id }; }
 	constexpr Action Button(uint32_t id) { return { ActionKind::Button, id }; }
-	constexpr Action Menu(uint32_t id) { return { ActionKind::Menu, id }; }
+	constexpr Action Direct(uint32_t id) { return { ActionKind::Direct, id }; }
 	constexpr Action Panel(uint32_t id) { return { ActionKind::Panel, id }; }
 	constexpr Action Buildings(Catalogue::Category category) { return { ActionKind::Catalogue, static_cast<uint32_t>(category) }; }
 
@@ -36,10 +37,35 @@ namespace
 	constexpr Item kLandscape[] = {
 		{ Text::Plants, Buildings(Catalogue::Category::Plants), "plants" },
 		{ Text::Parks, Buildings(Catalogue::Category::Parks), "landscape" },
-		{ Text::MoreBuildings, Button(0x8991EE08), "more" },
+		{ Text::RaiseTerrain, Direct(0xEA32DDBB), "raise" },
+		{ Text::LowerTerrain, Direct(0x4A32DDC7), "lower" },
+		{ Text::LevelTerrain, Direct(0xEA32DDE5), "level" },
+		{ Text::PlaceSign, Command(0x0B980581), "sign" },
+		{ Text::PlaceLabel, Command(0x0B980587), "labels" },
+		{ Text::RemoveSigns, Command(0xABCDEE11), "removesign" },
+	};
+	constexpr Item kEmergency[] = {
+		{ Text::PoliceCar, Command(0xCA935DBD), "policecar" },
+		{ Text::PoliceHelicopter, Command(0xEC0B0E6A), "helicopter" },
+		{ Text::FireEngine, Command(0x6A935D39), "fireengine" },
+		{ Text::FirePlane, Command(0x8C0B0E46), "fireplane" },
+		{ Text::GoToDisaster, Direct(0x0992FD36), "goto" },
+	};
+	constexpr Item kTerraform[] = {
+		{ Text::Mountains, Buildings(Catalogue::Category::Mountains), "raise" },
+		{ Text::Valleys, Buildings(Catalogue::Category::Valleys), "valley" },
+		{ Text::LevelTerrain, Buildings(Catalogue::Category::Level), "level" },
+		{ Text::SeedForest, Direct(0x899231E6), "plants" },
+		{ Text::Animals, Buildings(Catalogue::Category::Animals), "animals" },
+	};
+	constexpr Item kTerrainEffects[] = {
+		{ Text::Erode, Direct(0x0AA44502), "erode" },
+		{ Text::Smooth, Direct(0x0AA44503), "smooth" },
+		{ Text::RaiseAll, Direct(0x0AA44504), "raise" },
+		{ Text::LowerAll, Direct(0x0AA44505), "lower" },
 	};
 	constexpr Item kGod[] = {
-		{ Text::Disasters, Menu(0x69B9324A), "disasters" },
+		{ Text::Disasters, Buildings(Catalogue::Category::Disasters), "disasters" },
 		{ Text::DayAndNight, Command(0x6A935E27), "dayandnight" },
 		{ Text::DayOnly, Command(0x6A935E1E), "day" },
 		{ Text::NightOnly, Command(0x6A935E21), "night" },
@@ -48,7 +74,7 @@ namespace
 	};
 	// The game refuses to obliterate a city that is not founded (0x007F1EDB).
 	constexpr Item kNewCityGod[] = {
-		{ Text::Disasters, Menu(0x69B9324A), "disasters" },
+		{ Text::Disasters, Buildings(Catalogue::Category::Disasters), "disasters" },
 		{ Text::DayAndNight, Command(0x6A935E27), "dayandnight" },
 		{ Text::DayOnly, Command(0x6A935E1E), "day" },
 		{ Text::NightOnly, Command(0x6A935E21), "night" },
@@ -88,7 +114,7 @@ namespace
 		{ Text::Education, "education", Buildings(Catalogue::Category::Education), {} },
 		{ Text::Civic, "civic", Buildings(Catalogue::Category::All), {} },
 		{ Text::Landscape, "landscape", {}, kLandscape },
-		{ Text::Emergency, "emergency", Button(0x6991EE42), {} },
+		{ Text::Emergency, "emergency", {}, kEmergency },
 		{ Text::God, "god", {}, kGod },
 		{ Text::Advisors, "advisors", Panel(0x49EDF9B7), {}, true },
 		{ Text::Budget, "budget", { ActionKind::Budget, 0 }, {} },
@@ -103,8 +129,8 @@ namespace
 	};
 
 	constexpr Tool kNewCityToolbar[] = {
-		{ Text::Terraform, "terraform", Button(0x49E95D2B), {} },
-		{ Text::TerrainEffects, "terraineffects", Button(0x8A32DDDB), {} },
+		{ Text::Terraform, "terraform", {}, kTerraform },
+		{ Text::TerrainEffects, "terraineffects", {}, kTerrainEffects },
 		{ Text::God, "god", {}, kNewCityGod },
 		{ Text::FoundCity, "foundcity", Command(0x6A935CA4), {}, true },
 		{ Text::Map, "map", { ActionKind::Map, 0 }, {}, true },

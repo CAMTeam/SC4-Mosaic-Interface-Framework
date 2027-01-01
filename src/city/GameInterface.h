@@ -54,6 +54,7 @@ namespace City
 		bool IsPanelOpen() const;
 		void ClosePanels();
 		void Click(uint32_t button);
+		void ClickWithoutMenu(uint32_t button);
 		void PlaceLot(uint32_t lot);
 		void UseMenuItem(uint32_t kind, uint32_t id);
 		void ToggleNews();

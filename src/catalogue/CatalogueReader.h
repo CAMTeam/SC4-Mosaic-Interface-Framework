@@ -48,6 +48,7 @@ namespace Catalogue
 		void ReadMenuItem(const cGZPersistResourceKey& key);
 		void ReadSubmenu(const Exemplar& exemplar, const cGZPersistResourceKey& key);
 		void ReadNetworkOrPlant(const Exemplar& exemplar, const cGZPersistResourceKey& key);
+		void ReadGodTool(const Exemplar& exemplar, const cGZPersistResourceKey& key);
 		void ReadBuilding(cISC4City& city, uint32_t type);
 		Conditions ConditionsNow(cISC4City& city, const Condition& condition, bool everythingUnlocked) const;
 		// True when something changed.

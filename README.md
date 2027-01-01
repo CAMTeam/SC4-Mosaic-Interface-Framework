@@ -7,11 +7,14 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 
 - **City interface**: a toolbar and a status bar at the bottom of the screen instead of the original toolbars. The
   toolbar has the zones, roads, rails, services, god tools, views and the game menu. The status bar has the speed, date,
-  demand, mayor rating, funds and population. Before a city is founded, it has the terrain tools.
+  demand, mayor rating, funds and population. Before a city is founded, it has
+  the terrain tools.
 - **Buildings**: one window with the buildings, networks and plants of the original menus, those of plugins too, by
   category and with a search. It finds words of the name in any order, without capitals and accents.
 - **Submenus**: the window shows the submenus of the [Submenus DLL](https://github.com/memo33/submenus-dll), with their icons, and
   puts the buildings into them by the same rules. Install that mod to have them: its files contain the submenus.
+- **God and emergency tools**: mountains, valleys, animals and disasters in windows of their own; the ground, signs and labels,
+  police and fire engines from the toolbar.
 - **Small map**: terrain, water, zones and networks. A click moves the view. The button in the toolbar hides it.
 - **Budget**: taxes, departments, ordinances, loans and the deals with neighbour cities in one window. The ordinances
   that bring money and the ones that cost money are in two lists. The departments have all their lines, as in the
@@ -26,8 +29,7 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   the population opens it.
 
 All are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
-of the toolbar brings them back. These parts are still the original ones: the menus of landscape
-(*More...*), terrain, emergency and disasters, the windows of the news, advisors, data views, graphs, polls and
+of the toolbar brings them back. These parts are still the original ones: the windows of the news, advisors, data views, graphs, polls and
 building styles, the dialogs with lists and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
 buttons: play them with the original interface.
 

@@ -7,6 +7,8 @@
 //  * Networks and plants, 0x0078EF30: exemplars of the groups 0x2A3858E4 and 0xE83E0437. A property marks the menu:
 //    0x4000 to 0x4005 for networks (0x007F3ABE, 0x007F3B20, 0x007F3CB9 to 0x007F3D4B), 0x8A2602BB for plants (0x007EDB32).
 //    That property, or else the instance, is the ID for the tool (0x0078EDD9, 0x0078EE79).
+//  * Terrain and disasters, 0x007EC620 and 0x007F49F1: exemplars of the groups 0x6A01FC2A and 0x29B6C670 with the kind
+//    0x4A2B2462 or 0x4A2B2464 in 0x8A2602BA (0x0078F00E). A property marks the menu of a terrain tool.
 //  * Submenus: exemplars of the first group with the class 1 (0x8A2602CC). Networks with the class 2 and plants are in the
 //    submenu 0x8A2602CA.
 // Confidence: probable. The submenus, networks and plants are not yet tested in game.
@@ -37,6 +39,8 @@ namespace
 	using namespace Catalogue;
 
 	constexpr uint32_t kExemplarType = 0x6534284A, kMenuItemGroup = 0x2A3858E4, kPlantGroup = 0xE83E0437;
+	constexpr uint32_t kTerrainGroup = 0x6A01FC2A, kDisasterGroup = 0x29B6C670;
+	constexpr uint32_t kItemKind = 0x8A2602BA, kTerrainItem = 0x4A2B2462, kDisasterItem = 0x4A2B2464;
 
 	constexpr uint32_t kOccupantGroups = 0xAA1DD396, kLotResourceKey = 0xEA260589;
 	constexpr uint32_t kUserVisibleName = 0x8A416A99, kItemName = 0x899AFBAD;
@@ -77,7 +81,7 @@ namespace
 
 		bool IsKeyIncluded(cGZPersistResourceKey const& key) override
 		{
-			return key.type == kExemplarType && (key.group == kMenuItemGroup || key.group == kPlantGroup);
+			return key.type == kExemplarType && (key.group == kMenuItemGroup || key.group == kPlantGroup || key.group == kTerrainGroup || key.group == kDisasterGroup);
 		}
 	};
 
@@ -188,6 +192,7 @@ void Catalogue::CatalogueReader::ReadMenuItem(const cGZPersistResourceKey& key)
 	const Exemplar exemplar(key);
 	if (!exemplar.IsValid()) return;
 	if (key.group == kMenuItemGroup && exemplar.Number(kItemClass) == kClassSubmenu) ReadSubmenu(exemplar, key);
+	else if (key.group == kTerrainGroup || key.group == kDisasterGroup) ReadGodTool(exemplar, key);
 	else ReadNetworkOrPlant(exemplar, key);
 }
 
@@ -217,6 +222,22 @@ void Catalogue::CatalogueReader::ReadNetworkOrPlant(const Exemplar& exemplar, co
 	if (isPlant && exemplar.Has(kItemButton)) item.menus.push_back(MenuId::kFlora);
 	if (!isPlant)
 		for (const NetworkMenu& menu : kNetworkMenus) if (exemplar.Has(menu.marker)) item.menus.push_back(menu.menu);
+	if (!item.menus.empty() && ReadItem(exemplar, item)) content_.items.push_back(std::move(item));
+}
+
+void Catalogue::CatalogueReader::ReadGodTool(const Exemplar& exemplar, const cGZPersistResourceKey& key)
+{
+	const bool isDisaster = key.group == kDisasterGroup;
+	if (exemplar.Number(kItemKind) != (isDisaster ? kDisasterItem : kTerrainItem)) return;
+	Item item;
+	item.use = isDisaster ? Use::Disaster : Use::Terrain;
+	item.type = key.instance;
+	item.id = exemplar.Number(kItemButton, key.instance);
+	item.order = static_cast<int32_t>(exemplar.Number(kItemOrder, kDefaultMenuItemOrder));
+	if (isDisaster) item.menus.push_back(MenuId::kDisasters);
+	else
+		for (const uint32_t menu : { MenuId::kMountains, MenuId::kValleys, MenuId::kLevel, MenuId::kAnimals })
+			if (exemplar.Has(menu)) item.menus.push_back(menu);
 	if (!item.menus.empty() && ReadItem(exemplar, item)) content_.items.push_back(std::move(item));
 }
 

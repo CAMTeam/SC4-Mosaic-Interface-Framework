@@ -195,6 +195,8 @@ namespace
 
 bool Catalogue::IsOriginalMenu(uint32_t id)
 {
+	// The menus of the god tools have no buildings and no submenus.
+	if (id == MenuId::kMountains || id == MenuId::kValleys || id == MenuId::kLevel || id == MenuId::kAnimals || id == MenuId::kDisasters) return true;
 	return std::any_of(std::begin(kOriginalMenus), std::end(kOriginalMenus), [id](const OriginalMenu& menu) { return menu.id == id; });
 }
 

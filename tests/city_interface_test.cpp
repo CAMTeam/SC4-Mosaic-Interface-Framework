@@ -62,9 +62,14 @@ namespace
 		0xAA9211B3, 0xABC54125, 0x49EDF9B7, 0x00000041, 0x99887755, 0x15200002, 0x15200003,
 		0xAA5543A1, 0x4A551A6B, 0x69B9324A, 0xA9ED5617, 0x49E95D2B, 0x8A32DDDB };
 
+	// The buttons of the original menus 0x09923283, 0xE9923283, 0xAAA44448 and 0x899302FC that work without their menu.
+	const std::set<uint32_t> kMenuButtons = { 0xEA32DDBB, 0x4A32DDC7, 0xEA32DDE5, 0x899231E6, 0x0AA44502, 0x0AA44503, 0x0AA44504,
+		0x0AA44505, 0x0992FD36 };
+
 	bool IsKnown(const Action& action)
 	{
-		const bool clicks = action.kind == ActionKind::Button || action.kind == ActionKind::Menu || action.kind == ActionKind::Panel;
+		const bool clicks = action.kind == ActionKind::Button || action.kind == ActionKind::Panel;
+		if (action.kind == ActionKind::Direct) return kMenuButtons.contains(action.id);
 		return !clicks || kOriginalButtons.contains(action.id);
 	}
 
@@ -102,7 +107,7 @@ namespace
 		const auto has = [&](Catalogue::Category category) { return reachable.contains(static_cast<uint32_t>(category)); };
 		using enum Catalogue::Category;
 		Check(has(All) && has(Roads) && has(Rail) && has(Power) && has(Police) && has(Fire) && has(Education) && has(Health) && has(Parks) &&
-			has(Plants), "the tools open their categories");
+			has(Plants) && has(Disasters), "the tools open their categories");
 		Check(*reachable.rbegin() < Catalogue::Categories().size(), "and no other");
 	}
 
@@ -110,6 +115,11 @@ namespace
 	{
 		for (const Tool& tool : Toolbar(false))
 			for (const Item& item : tool.items) Check(item.label != Text::ObliterateCity, "a city that is not founded cannot be obliterated");
+		std::set<uint32_t> reachable;
+		for (const Tool& tool : Toolbar(false))
+			for (const Item& item : tool.items) if (item.action.kind == ActionKind::Catalogue) reachable.insert(item.action.id);
+		for (const Catalogue::CategoryInfo& info : Catalogue::Categories())
+			Check((info.shelf != Catalogue::Shelf::City) == reachable.contains(static_cast<uint32_t>(info.category)), "a new city has all god tools and no buildings");
 	}
 
 	void TestWayBack()
