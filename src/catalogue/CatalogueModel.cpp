@@ -114,7 +114,7 @@ Catalogue::Availability Catalogue::AvailabilityOf(const Conditions& conditions)
 	if (conditions.forbidden) return Availability::Forbidden;
 	if (conditions.alreadyBuilt) return Availability::AlreadyBuilt;
 	if (conditions.needsToBeEarned && !conditions.earned && !conditions.everythingUnlocked) return Availability::NotYet;
-	return conditions.limitReached ? Availability::LimitReached : Availability::Available;
+	return conditions.ferries.value_or(0) >= kMostFerries ? Availability::LimitReached : Availability::Available;
 }
 
 // 0x007F0493 to 0x007F04B1.

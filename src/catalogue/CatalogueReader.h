@@ -6,6 +6,7 @@
 #include "cGZPersistResourceKey.h"
 
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <utility>
 #include <vector>
@@ -41,7 +42,7 @@ namespace Catalogue
 			uint32_t onlyOnce;        // 0: no limit
 			bool needsToBeEarned;
 			bool isNuclear;
-			uint32_t ferry;           // kind of ferry terminal, 0 for another building
+			std::optional<uint32_t> ferry;   // the kind of a ferry terminal: 0 for passengers, 1 for cars too
 		};
 
 		void ReadMenuItem(const cGZPersistResourceKey& key);

@@ -54,7 +54,7 @@ namespace
 	constexpr uint32_t kNuclearFreeZone = 0xE0D0722E;
 	// The kind of a ferry terminal. The menu refuses a terminal when the city has 16 of its kind (0x007F04BE to 0x007F04FA); the
 	// placement tool only counts down from there, so it would let one more through.
-	constexpr uint32_t kFerryKind = 0x0BD86FD3, kMostFerries = 16;
+	constexpr uint32_t kFerryKind = 0x0BD86FD3;
 	constexpr uint32_t kDefaultIcon = 0x144161EC;
 	constexpr uint32_t kDefaultMenuItemOrder = 1000;    // 0x0078F083
 
@@ -242,10 +242,10 @@ void Catalogue::CatalogueReader::ReadBuilding(cISC4City& city, uint32_t type)
 
 	const uint32_t onlyOnce = exemplar.Number(kOnlyOnce);
 	const bool isNuclear = std::find(traits.groups.begin(), traits.groups.end(), kNuclearGroup) != traits.groups.end();
-	const std::vector<uint32_t> ferry = exemplar.Numbers(kFerryKind);
+	const std::optional<uint32_t> ferry = exemplar.Has(kFerryKind) ? std::optional<uint32_t>(exemplar.Number(kFerryKind)) : std::nullopt;
 	content_.items.push_back(std::move(building));
-	if (!traits.isConditional && onlyOnce == 0 && !isNuclear && ferry.empty()) return;
-	conditions_.push_back({ content_.items.size() - 1, onlyOnce, traits.isConditional, isNuclear, ferry.empty() ? 0 : ferry.front() });
+	if (!traits.isConditional && onlyOnce == 0 && !isNuclear && !ferry) return;
+	conditions_.push_back({ content_.items.size() - 1, onlyOnce, traits.isConditional, isNuclear, ferry });
 	Update(city, conditions_.back(), false);
 }
 
@@ -287,6 +287,6 @@ Catalogue::Conditions Catalogue::CatalogueReader::ConditionsNow(cISC4City& city,
 	conditions.earned = status && (status->status & Simulator::ConditionalBuildingStatusAvailable);
 	conditions.secret = status && (status->status & Simulator::ConditionalBuildingStatusHidden);
 	cISC4TrafficSimulator* const traffic = city.GetTrafficSimulator();
-	conditions.limitReached = condition.ferry != 0 && traffic && traffic->GetFerryTerminalCount(condition.ferry) >= kMostFerries;
+	if (condition.ferry && traffic) conditions.ferries = static_cast<uint32_t>(traffic->GetFerryTerminalCount(*condition.ferry));
 	return conditions;
 }

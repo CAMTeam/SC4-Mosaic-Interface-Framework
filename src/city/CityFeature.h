@@ -1,5 +1,6 @@
 // The city interface in the game: draws the bars instead of the original interface.
 #pragma once
+#include "budget/BudgetFeature.h"
 #include "catalogue/CatalogueFeature.h"
 #include "city/CityBar.h"
 #include "city/GameInterface.h"
@@ -40,6 +41,7 @@ namespace City
 		Bar bar_;
 		Catalogue::Feature catalogue_;
 		Map::Feature map_;
+		Budget::Feature budget_;
 		GameInterface game_;
 		Texts texts_ = EnglishTexts();
 		Status status_;

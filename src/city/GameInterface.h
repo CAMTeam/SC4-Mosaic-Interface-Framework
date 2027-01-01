@@ -28,6 +28,8 @@ namespace City
 		void KeepHidden(int32_t bottomSpace);
 
 		void Run(const Action& action);
+		// Closes the window of the dashboard that is open, if any.
+		void CloseOpenPanel();
 		// The cheat that makes every reward available.
 		bool IsEverythingUnlocked() const;
 		// Null when no city is open.

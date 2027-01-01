@@ -21,6 +21,7 @@ namespace City
 		Network,         // start the tool of a network; the id is that of its menu item
 		Plant,           // the same for a plant
 		Map,             // show or hide the small map
+		Budget,          // show or hide the budget
 		News,            // show or hide the news of the game
 	};
 

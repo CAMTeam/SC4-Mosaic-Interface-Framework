@@ -13,12 +13,14 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 - **Submenus**: the window shows the submenus of the [Submenus DLL](https://github.com/memo33/submenus-dll), with their icons, and
   puts the buildings into them by the same rules. Install that mod to have them: its files contain the submenus.
 - **Small map**: terrain, water, zones and networks. A click moves the view. The button in the toolbar hides it.
+- **Budget**: taxes, funding of the departments, ordinances and loans in one window. *Original window* opens the one of the game,
+  for the single lines and the deals with neighbours.
 - **Population panel**: residents by wealth, jobs, education, health, life expectancy and the age distribution. A click on
   the population opens it.
 
 All are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
 of the toolbar brings them back. These parts are still the original ones: the menus of landscape
-(*More...*), terrain, emergency and disasters, the windows of the news, advisors, budget, data views, graphs, polls and
+(*More...*), terrain, emergency and disasters, the windows of the news, advisors, data views, graphs, polls and
 building styles, the query windows and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
 buttons: play them with the original interface.
 
