@@ -14,6 +14,8 @@ Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 	return Tone::Other;
 }
 
+bool Dialogs::IsBlank(const std::string& text) { return text.find_first_not_of(" \t\r\n") == std::string::npos; }
+
 std::string Dialogs::HintOf(const std::string& tip)
 {
 	const std::size_t bar = tip.find('|');

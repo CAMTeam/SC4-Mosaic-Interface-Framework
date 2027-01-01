@@ -8,6 +8,7 @@
 #include "cRZAutoRefCount.h"
 
 #include <optional>
+#include <vector>
 
 class cIGZBuffer;
 class cIGZWin;
@@ -16,11 +17,11 @@ class cIGZWinMgr;
 // Never call these while the screen is drawn.
 namespace Dialogs
 {
-	// The dialog that waits for the player. Null when there is none.
-	cRZAutoRefCount<cIGZWin> OpenDialog(cIGZWinMgr& manager);
+	// The dialogs that wait for the player, from back to front. Only the last one can be used.
+	std::vector<cRZAutoRefCount<cIGZWin>> OpenDialogs(cIGZWinMgr& manager);
 	uint64_t IdOf(const cIGZWin& window);
 
-	// Nothing when the window has no size.
+	// Nothing when the window has no size, or a control that cannot be shown: the original is seen then.
 	std::optional<Dialog> Read(cIGZWin& window);
 	// The control may be gone: then nothing happens.
 	void Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action);

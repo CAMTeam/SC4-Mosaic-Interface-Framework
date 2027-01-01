@@ -31,6 +31,7 @@ namespace Dialogs
 		bool isInMiddle = false;    // a wrapped text: of the height
 		uint32_t longest = 0;       // of a field: how many bytes it keeps, 0 without a limit
 		bool isEnabled = true;
+		bool isDropDown = false;    // a button that opens a list
 		bool isOn = false;          // a check box that is ticked, a button that is down
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
 		// Of a canvas that reaches out of the window around it: where the visible part begins.
@@ -60,6 +61,9 @@ namespace Dialogs
 	// What a colour of the original says. Its texts are dark blue on light grey; only strong colours have a meaning.
 	enum class Tone { Plain, Good, Bad, Other };
 	Tone ToneOf(uint32_t colour);
+
+	// Some buttons of the original have a caption of spaces, which means a picture without a text.
+	bool IsBlank(const std::string& text);
 
 	// The tips of the game have a title and a text, with a bar between them.
 	std::string HintOf(const std::string& tip);

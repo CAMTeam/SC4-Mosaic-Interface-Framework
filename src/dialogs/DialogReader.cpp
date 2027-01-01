@@ -22,6 +22,7 @@
 #include "cIGZString.h"
 #include "cIGZWin.h"
 #include "cIGZWinBtn.h"
+#include "cIGZWinCombo.h"
 #include "cIGZWinGen.h"
 #include "cIGZWinMgr.h"
 #include "cIGZWinSlider.h"
@@ -56,19 +57,21 @@ namespace
 		return children;
 	}
 
-	cRZAutoRefCount<cIGZWin> FindDialog(cIGZWin& parent, int levels)
+	// From front to back. A dialog can wait for another one, and a drop-down list is a dialog of its own (0x009CF3C8).
+	void FindDialogs(cIGZWin& parent, int levels, std::vector<cRZAutoRefCount<cIGZWin>>& dialogs)
 	{
 		const auto children = ChildrenOf(parent);
 		for (const auto& child : children)
-			if (child->GetFlag(cIGZWin::WinFlag_Modal) && child->IsVisible()) return child;
-		if (levels > 1)
-			for (const auto& child : children)
-				if (child->IsVisible()) if (auto dialog = FindDialog(*child, levels - 1)) return dialog;
-		return {};
+			if (child->GetFlag(cIGZWin::WinFlag_Modal) && child->IsVisible()) dialogs.push_back(child);
+		if (levels <= 1) return;
+		for (const auto& child : children)
+			if (child->IsVisible() && !child->GetFlag(cIGZWin::WinFlag_Modal)) FindDialogs(*child, levels - 1, dialogs);
 	}
 
+	// Also the window itself: a drop-down list has no other control.
 	cRZAutoRefCount<cIGZWin> FindControl(cIGZWin& window, uint64_t id)
 	{
+		if (IdOf(window) == id) return { &window, cRZAutoRefCount<cIGZWin>::kAddRef };
 		for (const auto& child : ChildrenOf(window))
 		{
 			if (IdOf(*child) == id) return child;
@@ -137,6 +140,7 @@ namespace
 	{
 		control.kind = button.GetStyle() == cIGZWinBtn::Style::RadioCheck ? Kind::Check : Kind::Button;
 		if (button.GetBtnFlag(cIGZWinBtn::BtnFlagShowCaption)) control.text = TextOf(window.GetCaption());
+		if (IsBlank(control.text)) control.text.clear();
 		if (button.GetBtnFlag(cIGZWinBtn::BtnFlagTips))
 		{
 			cRZBaseString tip;
@@ -154,6 +158,15 @@ namespace
 		if (const auto text = As<cIGZWinText>(source, GZIID_cIGZWinText)) ReadText(source, *text, control);
 		else if (const auto edit = As<cIGZWinTextEdit>(source, GZIID_cIGZWinTextEdit)) { if (!ReadEdit(*edit, control)) return {}; }
 		else if (const auto button = As<cIGZWinBtn>(source, GZIID_cIGZWinBtn)) ReadButton(source, *button, control);
+		else if (const auto combo = As<cIGZWinCombo>(source, GZIID_cIGZWinCombo))
+		{
+			if (combo->GetEditable()) return {};
+			int32_t chosen = 0;
+			cRZBaseString text;
+			control.kind = Kind::Button;
+			control.isDropDown = true;
+			if (combo->GetSelection(chosen, text)) control.text = TextOf(&text);
+		}
 		else if (const auto slider = As<cIGZWinSlider>(source, GZIID_cIGZWinSlider))
 		{
 			if (area.Height() > area.Width()) return {};
@@ -204,8 +217,9 @@ namespace
 			}
 			control->id = IdOf(source);
 			control->isEnabled = source.IsEnabled();
+			const bool isWhole = control->isDropDown;   // its field and its arrow are in it
 			if (isShown) controls.push_back(std::move(*control));
-			ReadControls(source, dialog, seen, isCanvas, controls);
+			if (!isWhole) ReadControls(source, dialog, seen, isCanvas, controls);
 		}
 	}
 
@@ -216,16 +230,21 @@ namespace
 
 	void Click(cIGZWinMgr& manager, cIGZWin& window)
 	{
-		const uint32_t x = static_cast<uint32_t>(window.GetW() / 2), y = static_cast<uint32_t>(window.GetH() / 2);
+		const bool isCombo = static_cast<bool>(As<cIGZWinCombo>(window, GZIID_cIGZWinCombo));
+		const int32_t arrow = window.GetW() - window.GetH() / 2;
+		const uint32_t x = static_cast<uint32_t>(isCombo ? arrow : window.GetW() / 2), y = static_cast<uint32_t>(window.GetH() / 2);
 		manager.PostMessageToTarget(&window, Message::MouseDownL, x, y, 0);
 		manager.PostMessageToTarget(&window, Message::MouseUpL, x, y, 0);
 	}
 }
 
-cRZAutoRefCount<cIGZWin> Dialogs::OpenDialog(cIGZWinMgr& manager)
+std::vector<cRZAutoRefCount<cIGZWin>> Dialogs::OpenDialogs(cIGZWinMgr& manager)
 {
+	std::vector<cRZAutoRefCount<cIGZWin>> dialogs;
 	cIGZWin* const main = manager.IsModal() ? manager.GetMainWindow() : nullptr;
-	return main ? FindDialog(*main, kMostLevels) : cRZAutoRefCount<cIGZWin>();
+	if (main) FindDialogs(*main, kMostLevels, dialogs);
+	std::reverse(dialogs.begin(), dialogs.end());
+	return dialogs;
 }
 
 uint64_t Dialogs::IdOf(const cIGZWin& window) { return reinterpret_cast<uintptr_t>(&window); }
@@ -236,7 +255,21 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	dialog.id = IdOf(window);
 	dialog.place = AreaOf(window);
 	if (dialog.place.Width() <= 0 || dialog.place.Height() <= 0) return {};
-	ReadControls(window, dialog.place, dialog.place, false, dialog.controls);
+	if (!As<cIGZWinGen>(window, GZIID_cIGZWinGen))
+	{
+		Control whole;
+		whole.kind = Kind::Canvas;
+		whole.id = dialog.id;
+		whole.area = { 0, 0, dialog.place.Width(), dialog.place.Height() };
+		dialog.controls.push_back(whole);
+	}
+	ReadControls(window, dialog.place, dialog.place, !dialog.controls.empty(), dialog.controls);
+	// Something that the game paints only on the screen cannot be read: the original must be seen then.
+	for (const Control& control : dialog.controls)
+	{
+		Area part;
+		if (control.kind == Kind::Canvas && control.takesMouse && !ImageOf(window, control, part)) return {};
+	}
 	return dialog;
 }
 

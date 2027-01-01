@@ -19,7 +19,8 @@ namespace Dialogs
 		void Render(float scale);
 		// Passes on what the player did and reads the dialog again. Call outside of drawing, also while a dialog is open.
 		void Work(cIGZWinMgr& manager);
-		bool IsShown() const { return !mirrors_.empty(); }
+		// Also when it is shown as the original.
+		bool IsShown() const { return !order_.empty(); }
 		// The dialog is not shown any more. Call outside of drawing or while nothing of it was drawn in this frame.
 		void Forget();
 		// Releases the textures. Call while ImGui still exists.
@@ -37,8 +38,8 @@ namespace Dialogs
 
 		cIGZImGuiService& service_;
 		std::map<uint64_t, Mirror> mirrors_;
+		std::vector<uint64_t> order_;   // the dialogs that are open, from back to front
 		std::vector<Action> actions_;
 		uint64_t nextRead_ = 0;
-		int32_t open_ = 0;   // dialogs, at the last read
 	};
 }

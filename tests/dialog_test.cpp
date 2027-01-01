@@ -37,6 +37,7 @@ namespace
 	{
 		Check(HintOf("Query| Shows more") == "Query\nShows more", "title and text");
 		Check(HintOf("Query") == "Query" && HintOf("Query|") == "Query" && HintOf("|Text") == "Text" && HintOf("").empty(), "only one of them");
+		Check(IsBlank("  ") && IsBlank("") && !IsBlank(" Quit "), "a caption of spaces");
 	}
 
 	void TestCanvas()
