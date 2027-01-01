@@ -177,9 +177,26 @@ namespace
 		data.income = 21387;
 		data.expenses = 29000;
 		for (std::size_t n = 0; n < Budget::kTaxes; ++n) data.taxes[n] = { 7.0f + 0.5f * float(n % 5), int64_t(n * 412) };
-		data.departments = { { 1, "Police", 3400, 0, 1.0f, 1.2f, true }, { 2, "Education Staff", 9200, 0, 0.85f, 1.2f, true },
-			{ 3, "Health Coverage", 4100, 0, 1.1f, 1.2f, true }, { 4, "Roads", 5300, 0, 1.0f, 1.2f, true },
-			{ 5, "Landmarks", 1200, 300, 1.0f, 1.2f, false }, { 6, "A department of a plugin with a very long name", 90, 0, 0.0f, 1.2f, true } };
+		const auto department = [](uint32_t id, uint32_t group, const char* name, int64_t expenses, int64_t income, float funding, bool canChange, std::vector<Budget::Line> lines) {
+			Budget::Department result;
+			result.id = id;
+			result.group = group;
+			result.name = name;
+			result.expenses = expenses;
+			result.income = income;
+			result.funding = funding;
+			result.canChange = canChange;
+			result.lines = std::move(lines);
+			return result; };
+		data.groups = { { 1, "Health & Education" }, { 2, "Business Deals" }, { 3, "Nothing to show" } };
+		data.departments = {
+			department(1, 1, "Health", 2040, 0, 1.0f, true, { { 200, "Clinic", -1020, 1 }, { 201, "Large Medical Center", -1020, 1 } }),
+			department(2, 1, "Education", 3433, 0, 0.85f, true, { { 210, "Local Branch Library", -250, 1 }, { 211, "Elementary School", -153, 12 } }),
+			department(3, 1, "School Buses", 58, 0, 1.2f, true, {}),
+			department(4, 2, "A department of a plugin with a very long name", 100, 1250, 1.0f, false,
+				{ { 300, "Visitors of a theme park with a very long name that does not fit here", 1250, 2 }, { 301, "Maintenance", -100, {} } }) };
+		data.departments[0].hasBuildings = data.departments[1].hasBuildings = true;
+		data.departments[0].buildings = { { 1, 1, "Clinic", "340 / 500", 1020, 1.0f }, { 2, 1, "Large Medical Center of the old town", "1800 / 1500", 1020, 0.7f } };
 		data.ordinances = { { 1, "Free Clinics", "More health for everybody.", -250, -500, true }, { 2, "Legalize Gambling", "", 300, 0, false, true },
 			{ 3, "Smoke Detectors", "", -60, 0, true } };
 		data.loans = { { 50000, 550, 75 }, { 10000, 110, 118 } };
@@ -231,6 +248,13 @@ namespace
 				{
 					ImGuiIO& io = ImGui::GetIO();
 					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 60.0f * scale, 262.0f * scale);
+					io.AddMouseButtonEvent(0, frame == 4);
+				}
+				// One click on a department: its buildings.
+				if (name == "departments" && ++frame > 1)
+				{
+					ImGuiIO& io = ImGui::GetIO();
+					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 200.0f * scale, 231.0f * scale);
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
 				panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };

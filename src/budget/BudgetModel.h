@@ -14,15 +14,46 @@ namespace Budget
 	constexpr std::size_t kTaxes = 12;   // the tax groups of the game, 0 to 11
 	constexpr float kHighestTax = 20.0f;
 
+	// What a department pays or earns for one kind of building or network.
+	struct Line
+	{
+		uint32_t id = 0;           // in its department
+		std::string name;
+		int64_t income = 0;        // in a month, negative for a cost
+		std::optional<int64_t> count;   // of buildings, when the game shows it
+	};
+
+	// A building with a funding of its own.
+	struct Building
+	{
+		uint64_t id = 0;
+		uint32_t purpose = 0;      // what the money is for, see DepartmentReader.cpp
+		std::string name;
+		std::string usage;         // pupils or patients, and how many it can have
+		int64_t expenses = 0;      // in a month
+		float funding = 1.0f;
+	};
+
+	// The departments that one button of the original window shows together.
+	struct Group
+	{
+		uint32_t id = 0;
+		std::string name;
+	};
+
 	struct Department
 	{
 		uint32_t id = 0;
+		uint32_t group = 0;
 		std::string name;
 		int64_t expenses = 0;      // in a month
 		int64_t income = 0;
 		float funding = 1.0f;      // 1: all it needs
 		float highestFunding = 1.2f;
 		bool canChange = false;    // the player can set the funding
+		bool hasBuildings = false; // with a funding of their own
+		std::vector<Line> lines;
+		std::vector<Building> buildings;   // only for the department that the window asks for
 	};
 
 	struct Loan
@@ -83,6 +114,7 @@ namespace Budget
 		int64_t income = 0;        // in a month
 		int64_t expenses = 0;
 		std::array<Tax, kTaxes> taxes;
+		std::vector<Group> groups;
 		std::vector<Department> departments;
 		std::vector<Ordinance> ordinances;
 		std::vector<Loan> loans;
@@ -99,13 +131,15 @@ namespace Budget
 	// What the player did in the window.
 	struct Change
 	{
-		enum class Kind { None, Tax, Funding, Ordinances, Loan, Deal, Details };
+		enum class Kind { None, Tax, Funding, BuildingFunding, Ordinances, Loan, Deal, Details };
 		Kind kind = Kind::None;
 		uint32_t id = 0;       // tax group, department or type of a deal
 		float value = 0.0f;    // percent of a tax or of the funding
 		int64_t amount = 0;    // of a loan or a deal; a deal of 0 ends
 		std::map<uint32_t, bool> ordinances;   // to switch on or off
 		uint32_t city = 0;     // of a deal
+		uint64_t building = 0; // with its purpose: the funding of one building of the department `id`
+		uint32_t purpose = 0;
 	};
 
 	// The letters that SimCity players use; the same in all languages.
@@ -123,7 +157,7 @@ namespace Budget
 	// What a slider asks for when it is at `position`, from 0 to 1. Nothing when that is what the game has now.
 	// Taxes go in tenths of a percent, the funding in percents, as in the original windows.
 	std::optional<float> TaxAt(float position, float rate);
-	std::optional<float> FundingAt(float position, const Department& department);
+	std::optional<float> FundingAt(float position, float funding, float highestFunding);
 
 	// The city is paid for this type of deal.
 	bool IsSale(uint32_t type);
@@ -146,6 +180,13 @@ namespace Budget
 	// What a deal of this amount brings in a month.
 	int64_t IncomeOf(const Deal& deal, int64_t amount);
 	std::string AmountText(const Deal& deal, int64_t amount, Population::NumberStyle style);
+
+	// Lines of the game itself have small numbers and always stay. One of a building without money is not shown: the
+	// building is gone. As in the original window.
+	bool IsLineShown(uint32_t id, bool isVisible, int64_t money);
+
+	// What all departments of a group earn or cost together.
+	int64_t BalanceOf(const std::vector<Department>& departments, uint32_t group);
 
 	// Departments without any money are not shown.
 	bool IsShown(const Department& department);

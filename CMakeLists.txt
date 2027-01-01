@@ -19,6 +19,7 @@ set(MOSAIC_SOURCES
   src/budget/BudgetPanel.cpp
   src/budget/BudgetReader.cpp
   src/budget/DealReader.cpp
+  src/budget/DepartmentReader.cpp
   src/catalogue/CatalogueFeature.cpp
   src/catalogue/CatalogueModel.cpp
   src/catalogue/CataloguePanel.cpp

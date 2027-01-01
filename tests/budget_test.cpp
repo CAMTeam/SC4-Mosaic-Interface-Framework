@@ -101,8 +101,8 @@ namespace
 		Check(!TaxAt(0.45f, 9.0f), "no change");
 		Department department;
 		department.highestFunding = 1.5f;
-		Check(FundingAt(1.0f, department) == 150.0f, "a plugin can allow more than 120 percent");
-		Check(FundingAt(0.0f, department) == 0.0f && !FundingAt(1.0f / 1.5f, department), "nothing, and no change");
+		Check(FundingAt(1.0f, department.funding, department.highestFunding) == 150.0f, "a plugin can allow more than 120 percent");
+		Check(FundingAt(0.0f, department.funding, department.highestFunding) == 0.0f && !FundingAt(1.0f / 1.5f, department.funding, department.highestFunding), "nothing, and no change");
 	}
 
 	void TestTaxNames()
@@ -110,6 +110,21 @@ namespace
 		const char* const names[] = { "R", "R", "R", "CS", "CS", "CS", "CO", "CO", "I-R", "I-D", "I-M", "I-HT" };
 		for (std::size_t n = 0; n < kTaxes; ++n) Check(std::string(TaxName(n)).starts_with(names[n]), names[n]);
 		for (std::size_t n = 1; n < kTaxes; ++n) Check(std::string(TaxName(n)) != TaxName(n - 1), "different names");
+	}
+
+	void TestLines()
+	{
+		Check(IsLineShown(1, true, 0) && IsLineShown(100, true, 0), "a line of the game stays without money");
+		Check(!IsLineShown(0x6FB01C57, true, 0) && IsLineShown(0x6FB01C57, true, 5), "a building that is gone, one that is there");
+		Check(!IsLineShown(1, false, 5), "the game hides it");
+
+		std::vector<Department> departments(3);
+		departments[0].group = departments[1].group = 7;
+		departments[0].expenses = 300;
+		departments[1].income = 120;
+		departments[2].group = 8;
+		departments[2].income = 1000;
+		Check(BalanceOf(departments, 7) == -180 && BalanceOf(departments, 8) == 1000 && BalanceOf(departments, 9) == 0, "the sum of a group");
 	}
 
 	void TestDepartments()
@@ -133,6 +148,7 @@ int main()
 	TestDeals();
 	TestSliders();
 	TestTaxNames();
+	TestLines();
 	TestDepartments();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
 	return failures ? 1 : 0;

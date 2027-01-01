@@ -41,10 +41,10 @@ std::optional<float> Budget::TaxAt(float position, float rate)
 	return std::fabs(wanted - rate) < 0.05f ? std::nullopt : std::optional<float>(wanted);
 }
 
-std::optional<float> Budget::FundingAt(float position, const Department& department)
+std::optional<float> Budget::FundingAt(float position, float funding, float highestFunding)
 {
-	const float wanted = std::round(std::clamp(position, 0.0f, 1.0f) * department.highestFunding * 100.0f);
-	return std::fabs(wanted - department.funding * 100.0f) < 0.5f ? std::nullopt : std::optional<float>(wanted);
+	const float wanted = std::round(std::clamp(position, 0.0f, 1.0f) * highestFunding * 100.0f);
+	return std::fabs(wanted - funding * 100.0f) < 0.5f ? std::nullopt : std::optional<float>(wanted);
 }
 
 bool Budget::IsSale(uint32_t type) { return (type & 1) != 0; }
@@ -99,3 +99,16 @@ std::string Budget::AmountText(const Deal& deal, int64_t amount, Population::Num
 
 // One without funding has no expenses, but the player must be able to open it again.
 bool Budget::IsShown(const Department& department) { return department.expenses != 0 || department.income != 0 || department.canChange; }
+
+bool Budget::IsLineShown(uint32_t id, bool isVisible, int64_t money)
+{
+	constexpr uint32_t kLastFixedLine = 100;   // 0x007898A0
+	return isVisible && (id <= kLastFixedLine || money != 0);
+}
+
+int64_t Budget::BalanceOf(const std::vector<Department>& departments, uint32_t group)
+{
+	int64_t balance = 0;
+	for (const Department& department : departments) if (department.group == group) balance += department.income - department.expenses;
+	return balance;
+}

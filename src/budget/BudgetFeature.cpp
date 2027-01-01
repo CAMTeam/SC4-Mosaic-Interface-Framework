@@ -37,13 +37,14 @@ bool Budget::Feature::Work(cISC4City& city)
 	const uint64_t now = GetTickCount64();
 	const bool showsDeals = panel_.CurrentPage() == Page::Neighbours;
 	if (!showsDeals) { data_.hasDeals = false; nextProposals_ = 0; }
-	const bool isMissing = data_.offer.amount != panel_.Loan() || (showsDeals && !data_.hasDeals);
+	const bool isMissing = data_.offer.amount != panel_.Loan() || buildings_ != panel_.DepartmentWithBuildings() || (showsDeals && !data_.hasDeals);
 	// After a change at once: the window shows what the game made of it.
 	if (change.kind == Change::Kind::Deal) { ApplyDeal(city, change); nextProposals_ = 0; }
 	else if (change.kind != Change::Kind::None) Apply(city, change);
 	else if (now < nextRead_ && !isMissing) return false;
 	nextRead_ = now + kReadMilliseconds;
-	isRead_ = Read(city, panel_.Loan(), data_);
+	buildings_ = panel_.DepartmentWithBuildings();
+	isRead_ = Read(city, panel_.Loan(), panel_.DepartmentWithBuildings(), data_);
 	if (!showsDeals) return false;
 	const bool withProposals = now >= nextProposals_;
 	if (withProposals) nextProposals_ = now + kProposalsMilliseconds;
