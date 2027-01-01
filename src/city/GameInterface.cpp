@@ -6,7 +6,7 @@
 //    message filter of these windows (0x007F58E0); it passes the click to 0x007F4690. cGZWin::DoMessage (0x0099CCF0) asks
 //    the filters whether the window is visible or not.
 //  * Commands: the game's buttons call ExecuteCommand(id, nullptr, nullptr) too, for example at 0x007F4DA3.
-// Confidence: probable. Placing a lot and the news are not yet tested in game.
+// Confidence: probable. The tools of networks and plants are not yet tested in game.
 
 #include "city/GameInterface.h"
 #include "core/Log.h"
@@ -50,6 +50,10 @@ namespace
 	constexpr uint32_t kNewsStrip = 0xCA2AEDC0;
 	constexpr uint32_t kOpenNews = 0xCA2AEDCC;          // button of the strip
 	constexpr uint32_t kNewsWindow = 0xAA231508;
+	// The message of a click in a menu of items, and two kinds of them. Its handler, 0x007F3E9A, calls 0x007E9FA0, which
+	// starts the tool. The game's own scripts send it to the view too (tool_plop_network, 0x0040C720).
+	constexpr uint32_t kMenuItemClicked = 0x49D993D4;
+	constexpr uint32_t kNetworkItem = 0x4A2B2467, kPlantItem = 0xEA5AD08D;
 	constexpr uint32_t kPlaceLotTool = 0xEC3E82F8;      // command; its parameter is the lot (0x007F31F0)
 
 	// Set by the cheat (0x007F3567) and read by the building menus (0x007F04A0), in the object of the view.
@@ -210,6 +214,12 @@ void City::GameInterface::Run(const Action& action)
 	case ActionKind::Place:
 		PlaceLot(action.id);
 		break;
+	case ActionKind::Network:
+		UseMenuItem(kNetworkItem, action.id);
+		break;
+	case ActionKind::Plant:
+		UseMenuItem(kPlantItem, action.id);
+		break;
 	case ActionKind::News:
 		ToggleNews();
 		break;
@@ -259,4 +269,13 @@ void City::GameInterface::ToggleNews()
 	const bool before = IsOnScreen(kNewsWindow);
 	SendClick(*strip, kOpenNews);
 	if (IsOnScreen(kNewsWindow) == before) SendClick(*strip, kOpenNews);
+}
+
+void City::GameInterface::UseMenuItem(uint32_t kind, uint32_t id)
+{
+	cGZMessage message(cIGZWin::tWinProcMessageTypes::Command);
+	message.dwData1 = kMenuItemClicked;
+	message.dwData2 = kind;
+	message.dwData3 = id;
+	window_->DoMessage(message);
 }

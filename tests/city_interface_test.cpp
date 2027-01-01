@@ -81,6 +81,8 @@ namespace
 			{
 				Check(item.action.kind != ActionKind::None, "every item does something");
 				Check(IsKnown(item.action), "the button of an item is on an original toolbar");
+				Check(item.icon.empty() != (item.colour == 0), "an item has an icon or a colour");
+				Check(item.icon.empty() || icons.Has(item.icon), item.icon.data());
 				Check(ids.insert(item.action.id).second, "no action twice in one tool");
 			}
 		}
@@ -99,8 +101,8 @@ namespace
 		}
 		const auto has = [&](Catalogue::Category category) { return reachable.contains(static_cast<uint32_t>(category)); };
 		using enum Catalogue::Category;
-		Check(has(All) && has(Power) && has(Water) && has(Waste) && has(Police) && has(Fire) && has(Education) && has(Health) &&
-			has(Transit) && has(Airports) && has(Seaports), "the tools open their categories");
+		Check(has(All) && has(Roads) && has(Rail) && has(Power) && has(Police) && has(Fire) && has(Education) && has(Health) && has(Parks) &&
+			has(Plants), "the tools open their categories");
 		Check(*reachable.rbegin() < Catalogue::Categories().size(), "and no other");
 	}
 

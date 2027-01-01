@@ -38,6 +38,7 @@ namespace
 		constexpr float kItem = 34.0f;
 		constexpr float kItemPadding = 14.0f;
 		constexpr float kSwatch = 14.0f;
+		constexpr float kItemIcon = 20.0f;
 		constexpr float kText = 17.0f;
 		constexpr float kStatusIcon = 20.0f;
 		constexpr float kPadding = 16.0f;
@@ -147,7 +148,7 @@ namespace
 
 	float ItemWidth(const Item& item, const Texts& texts, float scale)
 	{
-		return TextWidth(Get(texts, item.label)) + (Size::kItemPadding * 2.0f + (item.colour ? Size::kSwatch * 1.5f : 0.0f)) * scale;
+		return TextWidth(Get(texts, item.label)) + (Size::kItemPadding * 2.0f + (item.colour ? Size::kSwatch * 1.5f : item.icon.empty() ? 0.0f : Size::kItemIcon * 1.35f)) * scale;
 	}
 
 	ImU32 Opaque(uint32_t rgb) { return IM_COL32((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255); }
@@ -340,6 +341,12 @@ void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, float r
 				const float top = y + (row - swatch) * 0.5f;
 				draw->AddRectFilled(ImVec2(text, top), ImVec2(text + swatch, top + swatch), Opaque(item.colour));
 				text += swatch * 1.5f;
+			}
+			else if (!item.icon.empty())
+			{
+				const float icon = Size::kItemIcon * scale;
+				icons_.Draw(draw, item.icon, ImVec2(text + icon * 0.5f, y + row * 0.5f), icon);
+				text += icon * 1.35f;
 			}
 			TextAt(draw, text, y + row * 0.5f, Colour::kText, Get(texts, item.label));
 			x += needed;
