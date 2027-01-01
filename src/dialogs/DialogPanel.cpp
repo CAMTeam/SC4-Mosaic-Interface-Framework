@@ -216,7 +216,7 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 {
 	const Picture picture = control.text.empty() ? frame.pictureOf(control.id) : Picture();
 	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
-	else if (!control.text.empty())   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
+	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
 	{
 		frame.draw->AddRectFilled(from, to, control.isOn ? Theme::kOpen : Theme::kCard);
 		frame.draw->AddRect(from, to, Theme::kEdge);

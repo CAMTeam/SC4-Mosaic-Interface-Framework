@@ -15,6 +15,13 @@ namespace
 	constexpr uint64_t kAnswerMilliseconds = 50;   // the game handles a click only after this
 	constexpr uint64_t kPaintMilliseconds = 66;    // for what moves
 
+	// ImGui never forgets a name and the place of its window, so no two stacks may have the same number.
+	uint32_t NewStackNumber()
+	{
+		static uint32_t last = 0;
+		return ++last;
+	}
+
 	std::vector<uint64_t> IdsOf(const std::vector<cRZAutoRefCount<cIGZWin>>& originals)
 	{
 		std::vector<uint64_t> ids;
@@ -23,16 +30,23 @@ namespace
 	}
 }
 
+Dialogs::Feature::Feature(cIGZImGuiService& service) : service_(service), stackNumber_(NewStackNumber()) {}
+
 void Dialogs::Feature::RenderWindows(float scale, float bottom)
 {
+	if (IsOriginalInFront()) return;
 	// ImGui puts each new one behind all others: the front one goes first. See Stack.
 	for (const uint64_t id : std::views::reverse(windows_)) RenderMirror(id, scale, bottom, !dialogs_.empty());
 }
 
 void Dialogs::Feature::RenderDialogs(float scale)
 {
+	if (IsOriginalInFront()) return;
 	for (const uint64_t id : dialogs_) RenderMirror(id, scale, ImGui::GetIO().DisplaySize.y, id != dialogs_.back());
 }
+
+// A dialog that MOSAIC cannot draw must not be covered by the windows behind it.
+bool Dialogs::Feature::IsOriginalInFront() const { return !dialogs_.empty() && !mirrors_.contains(dialogs_.back()); }
 
 void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float bottom, bool isBehind)
 {
@@ -40,6 +54,8 @@ void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float bottom, bool
 	if (found == mirrors_.end()) return;
 	Mirror& mirror = found->second;
 	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, bottom, isBehind);
+	if (action.kind == Action::Kind::Press || action.kind == Action::Kind::Drag) held_ = action;
+	if (action.kind == Action::Kind::Drop) held_.reset();
 	if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));
 }
 
@@ -126,8 +142,27 @@ void Dialogs::Feature::Stack()
 {
 	std::vector<Placed> placed;
 	for (const uint64_t id : windows_) if (const auto found = mirrors_.find(id); found != mirrors_.end()) placed.push_back({ id, found->second.dialog.place });
-	if (!UpdateStack(stack_, placed)) ++stacks_;
-	for (const Placed& window : placed) mirrors_.at(window.id).dialog.stack = stacks_;
+	// One that comes back would get its old place.
+	const std::vector<uint64_t> before = stack_;
+	const bool hasReturned = std::any_of(placed.begin(), placed.end(), [&](const Placed& window) {
+		return named_.contains(window.id) && std::find(before.begin(), before.end(), window.id) == before.end(); });
+	if (hasReturned) stack_.clear();
+	if (!UpdateStack(stack_, placed) || hasReturned)
+	{
+		stackNumber_ = NewStackNumber();
+		named_.clear();
+		if (held_)
+		{
+			// The new window of ImGui does not know that the mouse holds something: let it go.
+			held_->kind = Action::Kind::Drop;
+			actions_.push_back(*std::exchange(held_, std::nullopt));
+		}
+	}
+	for (const Placed& window : placed)
+	{
+		mirrors_.at(window.id).dialog.stack = stackNumber_;
+		named_.insert(window.id);
+	}
 }
 
 void Dialogs::Feature::Forget()
@@ -136,6 +171,9 @@ void Dialogs::Feature::Forget()
 	windows_.clear();
 	dialogs_.clear();
 	stack_.clear();
+	named_.clear();
+	stackNumber_ = NewStackNumber();
+	held_.reset();
 	actions_.clear();
 	nextRead_ = 0;
 }
