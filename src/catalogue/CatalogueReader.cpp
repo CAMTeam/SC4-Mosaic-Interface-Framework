@@ -7,8 +7,9 @@
 //  * Networks and plants, 0x0078EF30: exemplars of the groups 0x2A3858E4 and 0xE83E0437. A property marks the menu:
 //    0x4000 to 0x4005 for networks (0x007F3ABE, 0x007F3B20, 0x007F3CB9 to 0x007F3D4B), 0x8A2602BB for plants (0x007EDB32).
 //    That property, or else the instance, is the ID for the tool (0x0078EDD9, 0x0078EE79).
-//  * Terrain and disasters, 0x007EC620 and 0x007F49F1: exemplars of the groups 0x6A01FC2A and 0x29B6C670 with the kind
-//    0x4A2B2462 or 0x4A2B2464 in 0x8A2602BA (0x0078F00E). A property marks the menu of a terrain tool.
+//  * Terrain and disasters, 0x007EC620 and 0x007F4CF2: exemplars of the groups 0x6A01FC2A and 0x29B6C670 with the kind
+//    0x4A2B2462 or 0x4A2B2464 in 0x8A2602BA (0x0078F00E). A property marks the menu of a terrain tool;
+//    a disaster must have 0x8A416A99 (0x0078F030).
 //  * Submenus: exemplars of the first group with the class 1 (0x8A2602CC). Networks with the class 2 and plants are in the
 //    submenu 0x8A2602CA.
 // Confidence: probable. The submenus, networks and plants are not yet tested in game.
@@ -234,7 +235,10 @@ void Catalogue::CatalogueReader::ReadGodTool(const Exemplar& exemplar, const cGZ
 	item.type = key.instance;
 	item.id = exemplar.Number(kItemButton, key.instance);
 	item.order = static_cast<int32_t>(exemplar.Number(kItemOrder, kDefaultMenuItemOrder));
-	if (isDisaster) item.menus.push_back(MenuId::kDisasters);
+	if (isDisaster)
+	{
+		if (exemplar.Has(kUserVisibleName)) item.menus.push_back(MenuId::kDisasters);
+	}
 	else
 		for (const uint32_t menu : { MenuId::kMountains, MenuId::kValleys, MenuId::kLevel, MenuId::kAnimals })
 			if (exemplar.Has(menu)) item.menus.push_back(menu);

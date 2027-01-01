@@ -17,7 +17,7 @@ namespace Catalogue
 		constexpr uint32_t kAirport = 0xE99234B3, kWaterTransit = 0xA99234A6;
 		constexpr uint32_t kPower = 0x35, kWater = 0x39, kGarbage = 0x40, kPolice = 0x37, kFire = 0x38, kEducation = 0x42;
 		constexpr uint32_t kHealth = 0x89DD5405, kLandmark = 0x09930709, kReward = 0x34, kPark = 0x3;
-		// Of the god tools: the property that marks the items of the menu (0x007ED720), and the kind of a disaster (0x007F49F1).
+		// Of the god tools: the property that marks the items of the menu (0x007ED720), and the kind of a disaster (0x007F4CF2).
 		constexpr uint32_t kMountains = 0x6A33D682, kValleys = 0xEA33D694, kLevel = 0x8A3143B7, kAnimals = 0x8A3F131B, kDisasters = 0x4A2B2464;
 	}
 	bool IsOriginalMenu(uint32_t id);

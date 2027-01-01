@@ -174,6 +174,8 @@ void City::Feature::Refresh(cISC4City& city)
 	nextRefresh_ = now + kRefreshMilliseconds;
 	StatusData data;
 	if (!ReadStatus(city, data)) return;
+	// Founding a city changes its tools: the terrain tools of a new city are not for a founded one.
+	if (ready_ && data.founded != status_.founded) catalogue_.Close();
 	status_ = BuildStatus(data, style_);
 	if (!ready_) Log::Write(Log::Level::Info, "City interface: first data read, city %s, funds %lld, rating %d.",
 		data.founded ? "founded" : "not founded", static_cast<long long>(data.funds), data.mayorRating);

@@ -7,8 +7,7 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 
 - **City interface**: a toolbar and a status bar at the bottom of the screen instead of the original toolbars. The
   toolbar has the zones, roads, rails, services, god tools, views and the game menu. The status bar has the speed, date,
-  demand, mayor rating, funds and population. Before a city is founded, it has
-  the terrain tools.
+  demand, mayor rating, funds and population. Before a city is founded, it has the terrain tools.
 - **Buildings**: one window with the buildings, networks and plants of the original menus, those of plugins too, by
   category and with a search. It finds words of the name in any order, without capitals and accents.
 - **Submenus**: the window shows the submenus of the [Submenus DLL](https://github.com/memo33/submenus-dll), with their icons, and

@@ -1,4 +1,6 @@
 // Command IDs: the table of names and IDs at 0x00B0DD98 of SimCity 4.exe 1.1.641 (ToggleGodPanel, ZoneLowResidentialTool...).
+// Only the 132 commands of the list at 0x00ABC070 reach the view of the city: the tools for the helicopter and the fire plane
+// have a name (0x00B09038), but are not in that list, so the buttons are used for them.
 // Button IDs: the UI scripts 0x2BC90671 (toolbar and dashboard) and 0xAA53E3EA, 0x69E3D347 (god tools) of SimCity_1.dat;
 // the game handles all of them in one function, 0x007F4690. Direct: the buttons of the
 // scripts 0x09923283, 0xE9923283, 0xAAA44448 and 0x899302FC that do their work without a menu (0x007ED720, 0x007E7130).
@@ -46,9 +48,9 @@ namespace
 	};
 	constexpr Item kEmergency[] = {
 		{ Text::PoliceCar, Command(0xCA935DBD), "policecar" },
-		{ Text::PoliceHelicopter, Command(0xEC0B0E6A), "helicopter" },
+		{ Text::PoliceHelicopter, Direct(0x4BFC8C2F), "helicopter" },
 		{ Text::FireEngine, Command(0x6A935D39), "fireengine" },
-		{ Text::FirePlane, Command(0x8C0B0E46), "fireplane" },
+		{ Text::FirePlane, Direct(0x6BFC8C55), "fireplane" },
 		{ Text::GoToDisaster, Direct(0x0992FD36), "goto" },
 	};
 	constexpr Item kTerraform[] = {
