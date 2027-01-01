@@ -29,8 +29,8 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 - **Query windows and dialogs**: the query windows of the game and of plugins, its questions and its simple option windows,
   in the same style. The original stays below and does the work. Lists and long texts are drawn by the game and
   shown in dark colours.
-- **Advisors, news, building styles, My Sims and vehicles**: every window of the city view is drawn in the same style over the
-  original, which does the work. The headlines are at the top of the screen.
+- **Advisors, news, building styles, My Sims and vehicles**: the windows of the city view are drawn in the same style over the
+  original, which does the work. Only the original window of the budget stays as it is. The headlines are at the top of the screen.
 - **Population panel**: residents by wealth, jobs, education, health, life expectancy and the age distribution. A click on
   the population opens it.
 
