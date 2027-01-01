@@ -88,6 +88,8 @@ namespace
 		const uint32_t blue = EasyToSee(0x040180, false);
 		Check((blue & 0xFF) > (blue >> 16), "dark blue stays blue");
 		Check(EasyToSee(0x040180, true) == 0x040180 && EasyToSee(0x000000, true) == 0, "dark colours stay on a light window");
+		Check((EasyToSee(0x00FF00, true) >> 8 & 0xFF) < 180, "a strong green too");
+		Check((EasyToSee(0x10FF60, true) >> 8 & 0xFF) > (EasyToSee(0x00D048, true) >> 8 & 0xFF) + 8, "two greens stay different");
 		const uint32_t yellow = EasyToSee(0xFFEE00, true);
 		Check((yellow >> 16) < 200 && (yellow >> 16) > 100 && (yellow & 0xFF) == 0, "yellow becomes darker and stays yellow");
 	}

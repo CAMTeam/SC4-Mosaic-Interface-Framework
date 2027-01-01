@@ -49,8 +49,9 @@ namespace
 
 	std::string_view Trim(std::string_view text)
 	{
-		const std::size_t from = text.find_first_not_of(" \t\r");
-		return from == std::string_view::npos ? std::string_view() : text.substr(from, text.find_last_not_of(" \t\r") - from + 1);
+		constexpr std::string_view kSpace(" \t\0", 3);   // some editors end a text with a zero
+		const std::size_t from = text.find_first_not_of(kSpace);
+		return from == std::string_view::npos ? std::string_view() : text.substr(from, text.find_last_not_of(kSpace) - from + 1);
 	}
 
 	std::string Lower(std::string_view text)
@@ -92,11 +93,12 @@ Theme::File Theme::Parse(std::string_view text)
 	File file;
 	std::set<std::string_view> found;
 	if (text.starts_with("\xEF\xBB\xBF")) text.remove_prefix(3);   // some editors begin a file with this mark
+	Palette standard;
 	for (std::size_t number = 1; !text.empty(); ++number)
 	{
-		const std::size_t end = std::min(text.find('\n'), text.size());
+		const std::size_t end = std::min(text.find_first_of("\r\n"), text.size());
 		const std::string_view line = Trim(text.substr(0, end));
-		text.remove_prefix(std::min(end + 1, text.size()));
+		text.remove_prefix(std::min(end + (text.substr(end).starts_with("\r\n") ? 2 : 1), text.size()));
 		if (line.empty() || line[0] == ';') continue;
 		const auto report = [&](const char* what) {
 			if (file.problems.size() < kMostProblems) file.problems.push_back("line " + std::to_string(number) + ": " + what + ": " + std::string(line.substr(0, kLongestQuote))); };
@@ -114,7 +116,7 @@ Theme::File Theme::Parse(std::string_view text)
 		const Entry* const entry = std::find_if(std::begin(kEntries), std::end(kEntries), [&](const Entry& one) { return one.name == name; });
 		if (entry == std::end(kEntries)) { report("unknown name"); continue; }
 		ImU32& colour = entry->colour(file.palette);
-		const std::optional<ImU32> wanted = ColourOf(value, colour);
+		const std::optional<ImU32> wanted = ColourOf(value, entry->colour(standard));
 		if (!wanted) { report("not a colour such as #RRGGBB"); continue; }
 		colour = *wanted;
 		found.insert(entry->name);

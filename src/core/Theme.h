@@ -39,7 +39,7 @@ namespace Theme
 	constexpr ImU32 kWholePicture = IM_COL32(255, 255, 255, 255);
 	constexpr ImU32 kFadedPicture = IM_COL32(255, 255, 255, 90);
 
-	constexpr ImU32 kLightPartOfIcons = IM_COL32(0xE8, 0xEA, 0xF0, 0);   // #E8EAF0 in the files of icons/
+	constexpr ImU32 kOnMap = IM_COL32(255, 255, 255, 255);   // over the picture of the city, which no theme changes
 
 	// For a window over one of the original, which must not be seen.
 	constexpr ImU32 Opaque(ImU32 colour) { return colour | IM_COL32_A_MASK; }
@@ -54,6 +54,16 @@ namespace Theme
 	inline void TextAt(ImDrawList* draw, float x, float middle, ImU32 colour, const std::string& text)
 	{
 		draw->AddText(ImVec2(x, middle - ImGui::GetTextLineHeight() * 0.5f), colour, text.c_str());
+	}
+
+	// A colour of the files in icons/. The light parts have to be seen on the ground of the theme, and the dark details on them.
+	constexpr ImU32 IconColour(const Palette& colours, ImU32 colour)
+	{
+		constexpr ImU32 kLightPart = IM_COL32(0xE8, 0xEA, 0xF0, 0), kDetails[] = { IM_COL32(0x3A, 0x3E, 0x48, 0), IM_COL32(0x30, 0x33, 0x38, 0) };
+		const ImU32 solidity = colour & IM_COL32_A_MASK, plain = colour & ~IM_COL32_A_MASK;
+		if (plain == kLightPart) return solidity | (colours.icon & ~IM_COL32_A_MASK);
+		if ((plain == kDetails[0] || plain == kDetails[1]) && !IsLight(colours.icon)) return solidity | kLightPart;
+		return colour;
 	}
 
 	// What ImGui draws itself, such as text fields and scroll bars, for as long as the object lives. Its own colours belong to

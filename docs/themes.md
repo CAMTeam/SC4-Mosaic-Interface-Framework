@@ -20,7 +20,7 @@ accent = #FF8800
 ```
 
 A colour is `#RRGGBB`. Two more digits say how solid it is, from `00` (not seen) to `FF` (nothing shines through): `#121316E8`.
-Without them it stays as solid as in MOSAIC.
+Without them it stays as solid as in MOSAIC. A note needs a line of its own, and short forms such as `#F80` are not read.
 
 | Name | What it colours | MOSAIC |
 |---|---|---|
@@ -37,18 +37,18 @@ Without them it stays as solid as in MOSAIC.
 | `open` | a button that is down or has its menu open | the accent, `46` |
 | `folder` | a card that opens more cards | the accent, `22` |
 | `hover` | the thing below the mouse | `#FFFFFF28` |
-| `icon` | the light parts of the icons | `#E8EAF0` |
+| `icon` | the light parts of the icons, always solid | `#E8EAF0` |
 | `good`, `bad` | income and expenses, values that rise and fall | `#70D682`, `#FF8A7C` |
 | `score-low`, `score-middle`, `score-high` | the bars of the opinion polls | `#E85C4F`, `#EDC757`, `#70D17D` |
 | `demand-r`, `demand-c`, `demand-i` | the demand in the bar at the bottom | `#60C854`, `#5C94F0`, `#E8C840` |
 | `age-children`, `age-teens`, `age-adults`, `age-seniors` | the ages in the population panel | `#4092D0`, `#96C8E8`, `#60BA4A`, `#ACB84A` |
 
 `font` is the name of a font file of Windows, from `C:\Windows\Fonts`, such as `verdana.ttf`. When the player does not have it,
-MOSAIC uses Segoe UI. `name` is for the log.
+MOSAIC uses Segoe UI. Try it: a file that is there but is no usable font gives the plain font of ImGui. `name` is for the log.
 
 ## Good to know
 
-- Query windows and dialogs are never transparent: the original window is below them.
+- Windows that MOSAIC draws over an original one are never transparent: query windows, dialogs, advisors, news and others.
 - On a light `panel` the lists, texts and graphs of the game become dark by themselves. Choose dark colours for `strong`, `text`,
   `quiet` and `icon`.
 - The colours of the zones, of the data views and of the graphs belong to the game. The coloured parts of the icons cannot be changed yet.

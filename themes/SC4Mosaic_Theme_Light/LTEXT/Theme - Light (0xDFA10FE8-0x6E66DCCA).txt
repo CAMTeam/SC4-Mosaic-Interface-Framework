@@ -33,9 +33,9 @@ good = #147A32
 bad = #B41E1E
 
 ; The bars of the opinion polls
-score-low = #D0402F
-score-middle = #D9A21B
-score-high = #3A9A4C
+score-low = #B83224
+score-middle = #8C6408
+score-high = #1F7A34
 
 ; The demand for homes, shops and offices, and industry
 demand-r = #2F8A24

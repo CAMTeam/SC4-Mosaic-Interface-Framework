@@ -1,7 +1,8 @@
 // Draws the SVG icons as shapes, so they are sharp at every size and need no textures.
 //
 // What an icon may use: filled and stroked shapes in plain colours. Gradients, text and shapes with holes are not drawn
-// as in a browser: put a shape of another colour on top instead of a hole. #E8EAF0 is the light colour that a theme can change.
+// as in a browser: put a shape of another colour on top instead of a hole. A theme can change
+// #E8EAF0, the light colour; #3A3E48 and #303338 are for details on it.
 #pragma once
 #include "imgui.h"
 

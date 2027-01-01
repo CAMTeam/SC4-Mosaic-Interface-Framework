@@ -44,10 +44,23 @@ namespace
 		const File file = Parse("panel\nborder = #102030\ntext = red\ntext = #12345\ntext = #1234567G\nfont = ..\\evil.ttf\nfont = a.exe\naccent = #010203");
 		Check(file.problems.size() == 7 && file.problems[0].find("1") != std::string::npos && file.problems[1].find("border") != std::string::npos, "every mistake with its line");
 		Check(file.palette.text == standard.text && file.font.empty() && file.palette.accent == IM_COL32(1, 2, 3, 255), "the other lines still count");
+		const File old = Parse(std::string_view("; a note\rname = Old\rtext = #010203\0", 34));
+		Check(old.problems.empty() && old.name == "Old" && old.palette.text == IM_COL32(1, 2, 3, 255), "other line ends, and a zero at the end");
+		const File twice = Parse("card = #11223300\ncard = #445566");
+		Check(twice.palette.card == ((standard.card & IM_COL32_A_MASK) | IM_COL32(0x44, 0x55, 0x66, 0)), "the last one counts, as solid as in MOSAIC");
 		Check(Parse("").problems.empty() && Parse("").name.empty(), "an empty text");
 		std::string many;
 		for (int n = 0; n < 1000; ++n) many += "nonsense\n";
 		Check(Parse(many).problems.size() <= 20, "not a log without end");
+	}
+
+	void TestIcons()
+	{
+		Palette light;
+		light.icon = IM_COL32(0x3C, 0x42, 0x50, 255);
+		const ImU32 lightPart = IM_COL32(0xE8, 0xEA, 0xF0, 255), detail = IM_COL32(0x3A, 0x3E, 0x48, 255), red = IM_COL32(0xF0, 0x70, 0x5E, 255);
+		Check(IconColour(Palette(), lightPart) == lightPart && IconColour(Palette(), detail) == detail, "nothing changes without a theme");
+		Check(IconColour(light, lightPart) == light.icon && IconColour(light, detail) == lightPart && IconColour(light, red) == red, "a dark icon has light details");
 	}
 
 	void TestGround()
@@ -75,6 +88,7 @@ int main(int count, char** arguments)
 	TestValues();
 	TestAccent();
 	TestMistakes();
+	TestIcons();
 	TestGround();
 	TestExample(arguments[1]);
 	if (failures == 0) std::puts("all checks passed");

@@ -23,7 +23,7 @@ namespace
 		if (GetWindowsDirectoryA(windows, MAX_PATH) == 0) return false;
 		const std::filesystem::path font = std::filesystem::path(windows) / "Fonts" / file;
 		std::error_code error;
-		return std::filesystem::exists(font, error) && service.RegisterFont(kFontID, font.string().c_str(), kFontSize);
+		return std::filesystem::is_regular_file(font, error) && service.RegisterFont(kFontID, font.string().c_str(), kFontSize);
 	}
 }
 
