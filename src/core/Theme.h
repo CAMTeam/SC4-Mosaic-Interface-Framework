@@ -7,18 +7,38 @@
 
 namespace Theme
 {
-	constexpr ImU32 kPanel = IM_COL32(18, 19, 22, 232);
-	constexpr ImU32 kHeader = IM_COL32(34, 36, 42, 244);
-	constexpr ImU32 kCard = IM_COL32(255, 255, 255, 12);
-	constexpr ImU32 kFolder = IM_COL32(104, 196, 236, 34);   // a card that opens more cards
-	constexpr ImU32 kEdge = IM_COL32(96, 98, 106, 120);
-	constexpr ImU32 kLine = IM_COL32(255, 255, 255, 36);
-	constexpr ImU32 kStrong = IM_COL32(255, 255, 255, 255);
-	constexpr ImU32 kText = IM_COL32(206, 208, 214, 255);
-	constexpr ImU32 kQuiet = IM_COL32(150, 153, 161, 255);
-	constexpr ImU32 kAccent = IM_COL32(104, 196, 236, 255);
-	constexpr ImU32 kHover = IM_COL32(255, 255, 255, 40);
-	constexpr ImU32 kOpen = IM_COL32(104, 196, 236, 70);
+	// Every colour of the windows. Only the pictures and colours that come from the game, the zones and the icons have their own.
+	// The last number is how solid a colour is: 255 lets nothing through.
+	struct Palette
+	{
+		ImU32 panel = IM_COL32(18, 19, 22, 232);          // the ground of a window or a bar
+		ImU32 status = IM_COL32(12, 13, 15, 236);         // the ground of the bar at the bottom and of its labels
+		ImU32 header = IM_COL32(34, 36, 42, 244);         // the title of a window, and tips
+		ImU32 card = IM_COL32(255, 255, 255, 12);         // a button, a field or a row in a window
+		ImU32 folder = IM_COL32(104, 196, 236, 34);       // a card that opens more cards
+		ImU32 edge = IM_COL32(96, 98, 106, 120);          // around a window or a button
+		ImU32 line = IM_COL32(255, 255, 255, 36);         // between two rows, and the ground of a bar or slider
+		ImU32 strong = IM_COL32(255, 255, 255, 255);      // titles and values
+		ImU32 text = IM_COL32(206, 208, 214, 255);
+		ImU32 quiet = IM_COL32(150, 153, 161, 255);       // notes, and what cannot be used
+		ImU32 accent = IM_COL32(104, 196, 236, 255);      // what is chosen or can be moved
+		ImU32 hover = IM_COL32(255, 255, 255, 40);        // over the thing below the mouse
+		ImU32 open = IM_COL32(104, 196, 236, 70);         // a button that is down or has its menu open
+		ImU32 good = IM_COL32(112, 214, 130, 255);        // income, and values that rise
+		ImU32 bad = IM_COL32(255, 138, 124, 255);         // expenses, debts and problems
+		ImU32 scores[3] = { IM_COL32(232, 92, 79, 255), IM_COL32(237, 199, 87, 255), IM_COL32(112, 209, 125, 255) };   // of a poll: low, middle, high
+		ImU32 demands[3] = { IM_COL32(96, 200, 84, 255), IM_COL32(92, 148, 240, 255), IM_COL32(232, 200, 64, 255) };   // R, C and I
+		ImU32 ages[4] = { IM_COL32(64, 146, 208, 255), IM_COL32(150, 200, 232, 255), IM_COL32(96, 186, 74, 255), IM_COL32(172, 184, 74, 255) };   // from young to old
+	};
+	inline Palette palette;   // the one in use
+
+	constexpr ImU32 kNothing = IM_COL32(0, 0, 0, 0);
+	// Over a picture: as it is, and faded because it cannot be used.
+	constexpr ImU32 kWholePicture = IM_COL32(255, 255, 255, 255);
+	constexpr ImU32 kFadedPicture = IM_COL32(255, 255, 255, 90);
+
+	// For a window over one of the original, which must not be seen.
+	constexpr ImU32 Opaque(ImU32 colour) { return colour | IM_COL32_A_MASK; }
 
 	// Text with its middle at `middle`: the line height is not the height of the letters.
 	inline void TextAt(ImDrawList* draw, float x, float middle, ImU32 colour, const std::string& text)
@@ -26,12 +46,33 @@ namespace Theme
 		draw->AddText(ImVec2(x, middle - ImGui::GetTextLineHeight() * 0.5f), colour, text.c_str());
 	}
 
+	// A tip beside the mouse. The one of ImGui would have the colours of other plugins.
+	inline void Tip(const std::string& text, float padding, float width)
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(padding, padding));
+		ImGui::PushStyleColor(ImGuiCol_PopupBg, palette.header);
+		ImGui::PushStyleColor(ImGuiCol_Border, palette.edge);
+		ImGui::PushStyleColor(ImGuiCol_Text, palette.strong);
+		if (ImGui::BeginTooltip())
+		{
+			ImGui::PushTextWrapPos(width);
+			ImGui::TextUnformatted(text.c_str());
+			ImGui::PopTextWrapPos();
+			ImGui::EndTooltip();
+		}
+		ImGui::PopStyleColor(3);
+		ImGui::PopStyleVar();
+	}
+
+	// For a text that is cut off: the tip shows all of it.
+	inline void WholeTextTip(const std::string& text) { Tip(text, ImGui::GetFontSize() * 0.5f, ImGui::GetFontSize() * 22.0f); }
+
 	// An invisible button that lights up under the mouse.
 	inline bool HotArea(ImDrawList* draw, const char* id, ImVec2 from, ImVec2 to)
 	{
 		ImGui::SetCursorScreenPos(from);
 		const bool clicked = ImGui::InvisibleButton(id, ImVec2(to.x - from.x, to.y - from.y));
-		if (ImGui::IsItemHovered()) draw->AddRectFilled(from, to, kHover);
+		if (ImGui::IsItemHovered()) draw->AddRectFilled(from, to, palette.hover);
 		return clicked;
 	}
 
@@ -40,13 +81,13 @@ namespace Theme
 	{
 		const ImVec2 points[] = { ImVec2(centre.x - half * 0.5f, centre.y - half), ImVec2(centre.x + half * 0.5f, centre.y),
 			ImVec2(centre.x - half * 0.5f, centre.y + half) };
-		draw->AddPolyline(points, 3, kAccent, std::max(1.6f * scale, 1.0f));
+		draw->AddPolyline(points, 3, palette.accent, std::max(1.6f * scale, 1.0f));
 	}
 
 	inline void Cross(ImDrawList* draw, ImVec2 centre, float half, float scale)
 	{
 		const float thickness = std::max(2.0f * scale, 1.0f);
-		draw->AddLine(ImVec2(centre.x - half, centre.y - half), ImVec2(centre.x + half, centre.y + half), kStrong, thickness);
-		draw->AddLine(ImVec2(centre.x - half, centre.y + half), ImVec2(centre.x + half, centre.y - half), kStrong, thickness);
+		draw->AddLine(ImVec2(centre.x - half, centre.y - half), ImVec2(centre.x + half, centre.y + half), palette.strong, thickness);
+		draw->AddLine(ImVec2(centre.x - half, centre.y + half), ImVec2(centre.x + half, centre.y - half), palette.strong, thickness);
 	}
 }

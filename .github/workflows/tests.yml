@@ -90,6 +90,9 @@ jobs:
       - name: Compare the two places of the version
         run: grep -qF "MOSAIC_VERSION_STR \"$(cat VERSION)\"" src/version.h
 
+      - name: Test that all colours are in the palette
+        run: python3 tests/test_palette.py
+
       - name: Test the texts
         run: python3 tests/test_locale_texts.py
 

@@ -31,8 +31,6 @@ namespace
 		constexpr float kFundingEnd = 176.0f;   // from there to the right: percents and money
 	}
 
-	constexpr ImU32 kGood = IM_COL32(112, 208, 124, 255);
-	constexpr ImU32 kBad = IM_COL32(244, 120, 108, 255);
 
 	constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoFocusOnAppearing |
@@ -58,7 +56,7 @@ namespace
 		}
 	}
 
-	ImU32 ColourOf(int64_t amount) { return amount < 0 ? kBad : amount > 0 ? kGood : Theme::kQuiet; }
+	ImU32 ColourOf(int64_t amount) { return amount < 0 ? Theme::palette.bad : amount > 0 ? Theme::palette.good : Theme::palette.quiet; }
 
 	// A bar that the mouse sets. True while the player moves it to another value. `value` goes from 0 to 1.
 	bool Slider(ImDrawList* draw, const char* id, ImVec2 from, ImVec2 to, float& value, float scale)
@@ -69,10 +67,10 @@ namespace
 		if (ImGui::IsItemActive()) value = std::clamp((ImGui::GetIO().MousePos.x - from.x) / (to.x - from.x), 0.0f, 1.0f);
 		const float middle = (from.y + to.y) * 0.5f, half = 3.0f * scale;
 		const float knob = from.x + (to.x - from.x) * std::clamp(value, 0.0f, 1.0f);
-		draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(to.x, middle + half), Theme::kLine);
-		draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(knob, middle + half), Theme::kAccent);
+		draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(to.x, middle + half), Theme::palette.line);
+		draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(knob, middle + half), Theme::palette.accent);
 		const bool lit = ImGui::IsItemHovered() || ImGui::IsItemActive();
-		draw->AddRectFilled(ImVec2(knob - 4.0f * scale, middle - 9.0f * scale), ImVec2(knob + 4.0f * scale, middle + 9.0f * scale), lit ? Theme::kStrong : Theme::kText);
+		draw->AddRectFilled(ImVec2(knob - 4.0f * scale, middle - 9.0f * scale), ImVec2(knob + 4.0f * scale, middle + 9.0f * scale), lit ? Theme::palette.strong : Theme::palette.text);
 		return value != before;
 	}
 
@@ -86,17 +84,7 @@ namespace
 
 	void Hint(const std::string& text, float scale)
 	{
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f * scale, 12.0f * scale));
-		ImGui::PushStyleColor(ImGuiCol_PopupBg, Theme::kHeader);
-		if (ImGui::BeginTooltip())
-		{
-			ImGui::PushTextWrapPos(380.0f * scale);
-			ImGui::TextUnformatted(text.c_str());
-			ImGui::PopTextWrapPos();
-			ImGui::EndTooltip();
-		}
-		ImGui::PopStyleColor();
-		ImGui::PopStyleVar();
+		Theme::Tip(text, 12.0f * scale, 380.0f * scale);
 	}
 
 	// One line in a row. When it does not fit, the mouse shows all of it.
@@ -111,10 +99,10 @@ namespace
 	// A flat button with a text in the middle.
 	bool Button(ImDrawList* draw, const char* id, ImVec2 from, ImVec2 to, const std::string& text, bool enabled = true)
 	{
-		draw->AddRectFilled(from, to, Theme::kCard);
-		draw->AddRect(from, to, Theme::kEdge);
+		draw->AddRectFilled(from, to, Theme::palette.card);
+		draw->AddRect(from, to, Theme::palette.edge);
 		const bool clicked = enabled && Theme::HotArea(draw, id, from, to);
-		Theme::TextAt(draw, (from.x + to.x - WidthOf(text)) * 0.5f, (from.y + to.y) * 0.5f, enabled ? Theme::kStrong : Theme::kQuiet, text);
+		Theme::TextAt(draw, (from.x + to.x - WidthOf(text)) * 0.5f, (from.y + to.y) * 0.5f, enabled ? Theme::palette.strong : Theme::palette.quiet, text);
 		return clicked;
 	}
 }
@@ -137,9 +125,9 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, IM_COL32(0, 0, 0, 0));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::kEdge);
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0, 0, 0, 0));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, Theme::kNothing);
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::palette.edge);
+	ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::kNothing);
 
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
@@ -151,9 +139,9 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 	{
 		frame.draw = ImGui::GetWindowDrawList();
 		const ImVec2 end(at.x + size.x, at.y + size.y);
-		frame.draw->AddRectFilled(at, end, Theme::kPanel);
+		frame.draw->AddRectFilled(at, end, Theme::palette.panel);
 		DrawHeader(frame, at, size.x);
-		frame.draw->AddRect(at, end, Theme::kEdge);
+		frame.draw->AddRect(at, end, Theme::palette.edge);
 		const float summary = at.y + Size::kHeader * scale;
 		const float tabs = summary + Size::kSummary * scale;
 		const float page = tabs + Size::kTabs * scale;
@@ -191,8 +179,8 @@ void Budget::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
 	const float height = Size::kHeader * frame.scale;
 	const float middle = at.y + height * 0.5f;
 	const ImVec2 end(at.x + width, at.y + height);
-	frame.draw->AddRectFilled(at, end, Theme::kHeader);
-	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, middle, Theme::kAccent, Get(frame.texts, Text::Budget));
+	frame.draw->AddRectFilled(at, end, Theme::palette.header);
+	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, middle, Theme::palette.accent, Get(frame.texts, Text::Budget));
 	const ImVec2 cross(end.x - height, at.y);
 	if (Theme::HotArea(frame.draw, "close", cross, end)) Close();
 	Theme::Cross(frame.draw, ImVec2(cross.x + height * 0.5f, middle), height * 0.15f, frame.scale);
@@ -213,8 +201,8 @@ void Budget::Panel::DrawSummary(Frame& frame, ImVec2 at, float width)
 	float x = at.x + Size::kPadding * frame.scale;
 	for (const Column& column : columns)
 	{
-		frame.draw->AddText(nullptr, Size::kSmallText * frame.scale, ImVec2(x, at.y + 12.0f * frame.scale), Theme::kQuiet, Get(frame.texts, column.label).c_str());
-		Theme::TextAt(frame.draw, x, at.y + 42.0f * frame.scale, column.withSign || column.amount < 0 ? ColourOf(column.amount) : Theme::kStrong,
+		frame.draw->AddText(nullptr, Size::kSmallText * frame.scale, ImVec2(x, at.y + 12.0f * frame.scale), Theme::palette.quiet, Get(frame.texts, column.label).c_str());
+		Theme::TextAt(frame.draw, x, at.y + 42.0f * frame.scale, column.withSign || column.amount < 0 ? ColourOf(column.amount) : Theme::palette.strong,
 			Money(column.amount, column.withSign, frame.style));
 		x += step;
 	}
@@ -229,14 +217,14 @@ void Budget::Panel::DrawTabs(Frame& frame, ImVec2 at, float width)
 	{
 		const ImVec2 from(at.x + step * static_cast<float>(n), at.y), to(from.x + step, at.y + height);
 		const bool isOpen = static_cast<std::size_t>(page_) == n;
-		if (isOpen) frame.draw->AddRectFilled(from, to, Theme::kOpen);
+		if (isOpen) frame.draw->AddRectFilled(from, to, Theme::palette.open);
 		const std::string& label = Get(frame.texts, labels[n]);
 		ImGui::PushID(static_cast<int>(n));
 		if (Theme::HotArea(frame.draw, "tab", from, to)) { page_ = static_cast<Page>(n); confirmsLoan_ = false; endingDeal_.reset(); }
 		ImGui::PopID();
-		Theme::TextAt(frame.draw, (from.x + to.x - WidthOf(label)) * 0.5f, (from.y + to.y) * 0.5f, isOpen ? Theme::kStrong : Theme::kText, label);
+		Theme::TextAt(frame.draw, (from.x + to.x - WidthOf(label)) * 0.5f, (from.y + to.y) * 0.5f, isOpen ? Theme::palette.strong : Theme::palette.text, label);
 	}
-	frame.draw->AddLine(ImVec2(at.x, at.y + height), ImVec2(at.x + width, at.y + height), Theme::kLine);
+	frame.draw->AddLine(ImVec2(at.x, at.y + height), ImVec2(at.x + width, at.y + height), Theme::palette.line);
 }
 
 void Budget::Panel::DrawTaxes(Frame& frame, ImVec2 at, float width)
@@ -247,13 +235,13 @@ void Budget::Panel::DrawTaxes(Frame& frame, ImVec2 at, float width)
 	{
 		const Tax& tax = frame.data.taxes[n];
 		const float top = at.y + row * static_cast<float>(n), middle = top + row * 0.5f;
-		Theme::TextAt(frame.draw, at.x, middle, Theme::kText, TaxName(n));
+		Theme::TextAt(frame.draw, at.x, middle, Theme::palette.text, TaxName(n));
 		float value = tax.rate / kHighestTax;
 		ImGui::PushID(static_cast<int>(n));
 		if (Slider(frame.draw, "rate", ImVec2(slider, top), ImVec2(sliderEnd, top + row), value, frame.scale))
 			if (const auto rate = TaxAt(value, tax.rate)) frame.change = { Change::Kind::Tax, static_cast<uint32_t>(n), *rate, 0, {} };
 		ImGui::PopID();
-		TextRight(frame.draw, sliderEnd + 80.0f * frame.scale, middle, Theme::kStrong, Percent(tax.rate, 1, frame.style));
+		TextRight(frame.draw, sliderEnd + 80.0f * frame.scale, middle, Theme::palette.strong, Percent(tax.rate, 1, frame.style));
 		TextRight(frame.draw, at.x + width, middle, ColourOf(tax.income), Money(tax.income, true, frame.style));
 	}
 	ImGui::SetCursorScreenPos(at);
@@ -278,13 +266,13 @@ float Budget::Panel::DrawGroup(Frame& frame, ImVec2 at, float width, const Group
 	const ImVec2 end(at.x + width, at.y + row);
 	const float middle = at.y + row * 0.5f;
 	const int64_t balance = BalanceOf(departments, group.id);
-	frame.draw->AddRectFilled(at, end, Theme::kHeader);
+	frame.draw->AddRectFilled(at, end, Theme::palette.header);
 	ImGui::PushID(static_cast<int>(group.id));
 	if (Theme::HotArea(frame.draw, "group", at, end) && closedGroups_.erase(group.id) == 0) closedGroups_.insert(group.id);
 	ImGui::PopID();
 	const bool isOpen = closedGroups_.count(group.id) == 0;
-	Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), isOpen, Theme::kAccent, frame.scale);
-	Theme::TextAt(frame.draw, at.x + Size::kIndent * frame.scale, middle, Theme::kAccent, group.name);
+	Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), isOpen, Theme::palette.accent, frame.scale);
+	Theme::TextAt(frame.draw, at.x + Size::kIndent * frame.scale, middle, Theme::palette.accent, group.name);
 	TextRight(frame.draw, end.x, middle, ColourOf(balance), Money(balance, true, frame.style));
 
 	ImVec2 next(at.x, end.y);
@@ -299,7 +287,7 @@ std::optional<float> Budget::Panel::DrawFunding(Frame& frame, ImVec2 at, float w
 	const float end = at.x + width - Size::kFundingEnd * frame.scale, begin = end - Size::kFunding * frame.scale;
 	float value = highestFunding > 0.0f ? funding / highestFunding : 0.0f;
 	const bool isMoved = Slider(frame.draw, "funding", ImVec2(begin, at.y), ImVec2(end, at.y + row), value, frame.scale);
-	TextRight(frame.draw, end + 60.0f * frame.scale, at.y + row * 0.5f, funding < 0.995f ? kBad : Theme::kStrong, Percent(funding * 100.0f, 0, frame.style));
+	TextRight(frame.draw, end + 60.0f * frame.scale, at.y + row * 0.5f, funding < 0.995f ? Theme::palette.bad : Theme::palette.strong, Percent(funding * 100.0f, 0, frame.style));
 	return isMoved ? FundingAt(value, funding, highestFunding) : std::nullopt;
 }
 
@@ -315,9 +303,9 @@ float Budget::Panel::DrawDepartment(Frame& frame, ImVec2 at, float width, const 
 		// As the eye of the original window.
 		if (Theme::HotArea(frame.draw, "department", at, ImVec2(nameEnd, at.y + row))) departmentWithBuildings_ = showsBuildings ? 0 : department.id;
 		if (!showsBuildings && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) Hint(Get(frame.texts, Text::EachBuilding), frame.scale);
-		Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), showsBuildings, Theme::kText, frame.scale);
+		Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), showsBuildings, Theme::palette.text, frame.scale);
 	}
-	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * frame.scale, Theme::kStrong, department.name, frame.scale);
+	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * frame.scale, Theme::palette.strong, department.name, frame.scale);
 	if (department.canChange)
 		if (const auto funding = DrawFunding(frame, at, width, department.funding, department.highestFunding))
 		{
@@ -340,10 +328,10 @@ float Budget::Panel::DrawLine(Frame& frame, ImVec2 at, float width, const Line& 
 	const float row = Size::kLine * frame.scale;
 	const float middle = at.y + row * 0.5f;
 	const float count = at.x + width - Size::kFundingEnd * frame.scale;
-	ClippedText(frame.draw, at, ImVec2(count - 70.0f * frame.scale, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::kQuiet, line.name, frame.scale);
-	if (line.count) TextRight(frame.draw, count, middle, Theme::kQuiet, Population::FormatNumber(*line.count, frame.style));
+	ClippedText(frame.draw, at, ImVec2(count - 70.0f * frame.scale, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::palette.quiet, line.name, frame.scale);
+	if (line.count) TextRight(frame.draw, count, middle, Theme::palette.quiet, Population::FormatNumber(*line.count, frame.style));
 	// Darker than the sum of the department.
-	TextRight(frame.draw, at.x + width, middle, line.income > 0 ? kGood : Theme::kQuiet, Money(line.income, true, frame.style));
+	TextRight(frame.draw, at.x + width, middle, line.income > 0 ? Theme::palette.good : Theme::palette.quiet, Money(line.income, true, frame.style));
 	return at.y + row;
 }
 
@@ -355,8 +343,8 @@ float Budget::Panel::DrawBuilding(Frame& frame, ImVec2 at, float width, const De
 	const float nameEnd = building.usage.empty() ? usageEnd : usageEnd - WidthOf(building.usage) - 10.0f * frame.scale;
 	ImGui::PushID(reinterpret_cast<const void*>(static_cast<uintptr_t>(building.id)));
 	ImGui::PushID(static_cast<int>(building.purpose));
-	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::kText, building.name, frame.scale);
-	TextRight(frame.draw, usageEnd, middle, Theme::kQuiet, building.usage);
+	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::palette.text, building.name, frame.scale);
+	TextRight(frame.draw, usageEnd, middle, Theme::palette.quiet, building.usage);
 	const auto funding = department.highestFunding > 0.0f ? DrawFunding(frame, at, width, building.funding, department.highestFunding) : std::nullopt;
 	if (funding)
 	{
@@ -382,8 +370,8 @@ float Budget::Panel::DrawHeading(Frame& frame, ImVec2 at, float width, Text labe
 {
 	const float row = Size::kRow * frame.scale;
 	const ImVec2 end(at.x + width, at.y + row);
-	frame.draw->AddRectFilled(at, end, Theme::kHeader);
-	Theme::TextAt(frame.draw, at.x + 4.0f * frame.scale, at.y + row * 0.5f, Theme::kAccent, Get(frame.texts, label));
+	frame.draw->AddRectFilled(at, end, Theme::palette.header);
+	Theme::TextAt(frame.draw, at.x + 4.0f * frame.scale, at.y + row * 0.5f, Theme::palette.accent, Get(frame.texts, label));
 	TextRight(frame.draw, end.x, at.y + row * 0.5f, ColourOf(money), Money(money, true, frame.style));
 	return end.y;
 }
@@ -407,14 +395,14 @@ void Budget::Panel::DrawOrdinance(Frame& frame, ImVec2 at, float width, const Or
 
 	const ImVec2 corner(at.x + 4.0f * frame.scale, middle - box * 0.5f);
 	const ImVec2 end(corner.x + box, corner.y + box);
-	if (isOn) frame.draw->AddRectFilled(corner, end, Theme::kAccent);
-	frame.draw->AddRect(corner, end, Theme::kQuiet);
+	if (isOn) frame.draw->AddRectFilled(corner, end, Theme::palette.accent);
+	frame.draw->AddRect(corner, end, Theme::palette.quiet);
 	std::string cost;
 	if (isOn != ordinance.isOn && ordinance.incomeOfSwitching != 0)
 		cost = Get(frame.texts, Text::OneTimeCost) + " " + Money(ordinance.incomeOfSwitching, true, frame.style);
 	const float nameEnd = (cost.empty() ? once : once - WidthOf(cost)) - 12.0f * frame.scale;
 	frame.draw->PushClipRect(ImVec2(end.x, at.y), ImVec2(nameEnd, at.y + row), true);
-	Theme::TextAt(frame.draw, end.x + 12.0f * frame.scale, middle, isOn ? Theme::kStrong : Theme::kText, ordinance.name);
+	Theme::TextAt(frame.draw, end.x + 12.0f * frame.scale, middle, isOn ? Theme::palette.strong : Theme::palette.text, ordinance.name);
 	frame.draw->PopClipRect();
 	TextRight(frame.draw, once, middle, ColourOf(ordinance.incomeOfSwitching), cost);
 	// Coloured when it is off too: the player wants to know what it would do.
@@ -461,14 +449,14 @@ void Budget::Panel::DrawLoans(Frame& frame, ImVec2 at, float width)
 	float top = at.y;
 	const auto line = [&](Text label, int64_t amount)
 	{
-		Theme::TextAt(frame.draw, at.x, top + row * 0.5f, Theme::kText, Get(frame.texts, label));
-		TextRight(frame.draw, at.x + width, top + row * 0.5f, Theme::kStrong, Money(amount, false, frame.style));
+		Theme::TextAt(frame.draw, at.x, top + row * 0.5f, Theme::palette.text, Get(frame.texts, label));
+		TextRight(frame.draw, at.x + width, top + row * 0.5f, Theme::palette.strong, Money(amount, false, frame.style));
 		top += row;
 	};
 	line(Text::Borrowed, frame.data.borrowed);
 	line(Text::BorrowingLimit, frame.data.borrowingLimit);
 	top = DrawNewLoan(frame, ImVec2(at.x, top), width);
-	frame.draw->AddLine(ImVec2(at.x, top), ImVec2(at.x + width, top), Theme::kLine);
+	frame.draw->AddLine(ImVec2(at.x, top), ImVec2(at.x + width, top), Theme::palette.line);
 	top = DrawLoanList(frame, ImVec2(at.x, top + 6.0f * frame.scale), width);
 	ImGui::SetCursorScreenPos(at);
 	ImGui::Dummy(ImVec2(width, top - at.y + Size::kPadding * frame.scale));
@@ -487,7 +475,7 @@ float Budget::Panel::DrawNewLoan(Frame& frame, ImVec2 at, float width)
 	const int step = ImGui::GetIO().KeyShift ? 10 : 1;
 	const int64_t before = loan_;
 	if (Button(frame.draw, "less", ImVec2(at.x, top), ImVec2(at.x + button, end), "-", possible)) loan_ = LoanAfterStep(data, loan_, -step);
-	TextRight(frame.draw, amountRight - gap, (top + end) * 0.5f, possible ? Theme::kStrong : Theme::kQuiet, Money(loan_, false, frame.style));
+	TextRight(frame.draw, amountRight - gap, (top + end) * 0.5f, possible ? Theme::palette.strong : Theme::palette.quiet, Money(loan_, false, frame.style));
 	if (Button(frame.draw, "more", ImVec2(amountRight, top), ImVec2(amountRight + button, end), "+", possible)) loan_ = LoanAfterStep(data, loan_, step);
 	if (loan_ != before) confirmsLoan_ = false;
 
@@ -509,7 +497,7 @@ float Budget::Panel::DrawNewLoan(Frame& frame, ImVec2 at, float width)
 	}
 
 	if (possible && data.offer.amount == loan_)
-		Theme::TextAt(frame.draw, at.x, below + button * 0.5f, Theme::kQuiet, Get(frame.texts, Text::LoanPayment) + " " + Money(-data.offer.payment, true, frame.style) +
+		Theme::TextAt(frame.draw, at.x, below + button * 0.5f, Theme::palette.quiet, Get(frame.texts, Text::LoanPayment) + " " + Money(-data.offer.payment, true, frame.style) +
 			"    " + Get(frame.texts, Text::LoanTotal) + " " + Money(-data.offer.total, true, frame.style));
 	return below + button + gap;
 }
@@ -529,9 +517,9 @@ float Budget::Panel::DrawLoanList(Frame& frame, ImVec2 at, float width)
 		TextRight(frame.draw, at.x + width, middle, colour, payment);
 		top += row;
 	};
-	line(Theme::kQuiet, Get(frame.texts, Text::LoanAmount), Get(frame.texts, Text::LoanRemaining), Get(frame.texts, Text::LoanMonths), Get(frame.texts, Text::LoanPayment));
+	line(Theme::palette.quiet, Get(frame.texts, Text::LoanAmount), Get(frame.texts, Text::LoanRemaining), Get(frame.texts, Text::LoanMonths), Get(frame.texts, Text::LoanPayment));
 	for (const Budget::Loan& loan : loans)
-		line(Theme::kStrong, Money(loan.amount, false, frame.style), Money(StillToPay(loan), false, frame.style), std::to_string(loan.months), Money(-loan.payment, true, frame.style));
+		line(Theme::palette.strong, Money(loan.amount, false, frame.style), Money(StillToPay(loan), false, frame.style), std::to_string(loan.months), Money(-loan.payment, true, frame.style));
 	return top;
 }
 
@@ -544,7 +532,7 @@ void Budget::Panel::DrawDeals(Frame& frame, ImVec2 at, float width)
 	{
 		ImGui::SetCursorScreenPos(ImVec2(at.x, top + Size::kGap * frame.scale));
 		ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
-		ImGui::PushStyleColor(ImGuiCol_Text, Theme::kQuiet);
+		ImGui::PushStyleColor(ImGuiCol_Text, Theme::palette.quiet);
 		ImGui::TextUnformatted(Get(frame.texts, Text::NoDeals).c_str());
 		ImGui::PopStyleColor();
 		ImGui::PopTextWrapPos();
@@ -581,9 +569,9 @@ void Budget::Panel::DrawDeal(Frame& frame, ImVec2 at, float width, const Deal& d
 	ImGui::PushID(static_cast<int>(deal.city));
 
 	frame.draw->PushClipRect(at, ImVec2(lessLeft - 8.0f * scale, at.y + Size::kDealRow * scale), true);
-	Theme::TextAt(frame.draw, at.x + 4.0f * scale, middle - 9.0f * scale, deal.isActive ? Theme::kStrong : Theme::kText, Get(frame.texts, LabelOf(deal.type)));
+	Theme::TextAt(frame.draw, at.x + 4.0f * scale, middle - 9.0f * scale, deal.isActive ? Theme::palette.strong : Theme::palette.text, Get(frame.texts, LabelOf(deal.type)));
 	// Red: a deal with a failure ends soon if the player does nothing.
-	frame.draw->AddText(nullptr, Size::kSmallText * scale, ImVec2(at.x + 4.0f * scale, middle + 3.0f * scale), deal.isFixed ? kBad : Theme::kQuiet, deal.neighbour.c_str());
+	frame.draw->AddText(nullptr, Size::kSmallText * scale, ImVec2(at.x + 4.0f * scale, middle + 3.0f * scale), deal.isFixed ? Theme::palette.bad : Theme::palette.quiet, deal.neighbour.c_str());
 	frame.draw->PopClipRect();
 	ImGui::SetCursorScreenPos(at);
 	ImGui::Dummy(ImVec2(lessLeft - 8.0f * scale - at.x, Size::kDealRow * scale));
@@ -599,7 +587,7 @@ void Budget::Panel::DrawDeal(Frame& frame, ImVec2 at, float width, const Deal& d
 		if (button("less", lessLeft, lessLeft + square, "-", !deal.isFixed)) amount = AmountAfterStep(deal, amount, -1);
 		if (button("more", moreRight - square, moreRight, "+", !deal.isFixed)) amount = AmountAfterStep(deal, amount, 1);
 		if (amount != before) amounts_[key] = amount;
-		TextRight(frame.draw, moreRight - square - 8.0f * scale, middle, deal.isActive ? Theme::kStrong : Theme::kText, AmountText(deal, amount, frame.style));
+		TextRight(frame.draw, moreRight - square - 8.0f * scale, middle, deal.isActive ? Theme::palette.strong : Theme::palette.text, AmountText(deal, amount, frame.style));
 		const int64_t income = IncomeOf(deal, amount);
 		TextRight(frame.draw, moneyRight, middle, ColourOf(income), Money(income, true, frame.style));
 	}

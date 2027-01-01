@@ -36,7 +36,7 @@ namespace
 		draw->PushClipRect(from, to, true);
 		Theme::TextAt(draw, from.x, (from.y + to.y) * 0.5f, colour, text);
 		draw->PopClipRect();
-		if (from.x + ImGui::CalcTextSize(text.c_str()).x > to.x && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(from, to)) ImGui::SetTooltip("%s", text.c_str());
+		if (from.x + ImGui::CalcTextSize(text.c_str()).x > to.x && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(from, to)) Theme::WholeTextTip(text);
 	}
 
 	float LegendHeight(const DataView& view) { return view.legend.empty() ? 0.0f : static_cast<float>(view.legend.size()) * Size::kLegendRow + Size::kPadding * 2.0f; }
@@ -72,25 +72,25 @@ bool DataViews::Panel::Draw(const Data& data, const City::Texts& texts, bool isM
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, IM_COL32(0, 0, 0, 0));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::kEdge);
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0, 0, 0, 0));
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, Theme::kNothing);
+	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::palette.edge);
+	ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::kNothing);
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
 	if (ImGui::Begin("##SC4MosaicDataViews", nullptr, kWindowFlags))
 	{
 		Frame frame{ data, texts, scale, ImGui::GetWindowDrawList() };
 		const ImVec2 end(at.x + size.x, at.y + size.y);
-		frame.draw->AddRectFilled(at, end, Theme::kPanel);
+		frame.draw->AddRectFilled(at, end, Theme::palette.panel);
 		DrawHeader(frame, at, size.x);
-		frame.draw->AddRect(at, end, Theme::kEdge);
+		frame.draw->AddRect(at, end, Theme::palette.edge);
 		DrawList(frame, ImVec2(at.x, at.y + header), ImVec2(size.x, list));
 		if (legend > 0.0f) DrawLegend(frame, ImVec2(at.x, end.y - footer - legend), size.x, *chosen);
 		const ImVec2 corner(at.x, end.y - footer);
-		frame.draw->AddRectFilled(corner, end, isMapOpen ? Theme::kOpen : Theme::kCard);
+		frame.draw->AddRectFilled(corner, end, isMapOpen ? Theme::palette.open : Theme::palette.card);
 		isMapClicked = Theme::HotArea(frame.draw, "map", corner, end);
-		Theme::TextAt(frame.draw, at.x + Size::kPadding * scale, end.y - footer * 0.5f, Theme::kStrong, Get(texts, Text::Map));
-		frame.draw->AddRect(at, end, Theme::kEdge);
+		Theme::TextAt(frame.draw, at.x + Size::kPadding * scale, end.y - footer * 0.5f, Theme::palette.strong, Get(texts, Text::Map));
+		frame.draw->AddRect(at, end, Theme::palette.edge);
 	}
 	ImGui::End();
 	ImGui::PopStyleColor(3);
@@ -103,8 +103,8 @@ void DataViews::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
 {
 	const float header = Size::kHeader * frame.scale;
 	const ImVec2 end(at.x + width, at.y + header);
-	frame.draw->AddRectFilled(at, end, Theme::kHeader);
-	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::kAccent, Get(frame.texts, Text::DataViews));
+	frame.draw->AddRectFilled(at, end, Theme::palette.header);
+	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::palette.accent, Get(frame.texts, Text::DataViews));
 	if (Theme::HotArea(frame.draw, "close", ImVec2(end.x - header, at.y), end)) Close();
 	Theme::Cross(frame.draw, ImVec2(end.x - header * 0.5f, at.y + header * 0.5f), header * 0.15f, frame.scale);
 }
@@ -149,19 +149,19 @@ void DataViews::Panel::DrawList(Frame& frame, ImVec2 at, ImVec2 size)
 void DataViews::Panel::DrawView(Frame& frame, ImVec2 from, ImVec2 to, uint32_t mode, const std::string& name, float indent)
 {
 	const bool isChosen = mode == mode_;
-	if (isChosen) frame.draw->AddRectFilled(from, to, Theme::kOpen);
+	if (isChosen) frame.draw->AddRectFilled(from, to, Theme::palette.open);
 	ImGui::PushID(static_cast<int>(mode));
 	// A second click turns it off.
 	if (Theme::HotArea(frame.draw, "view", from, to)) mode_ = isChosen ? 0 : mode;
 	ImGui::PopID();
 	const float margin = Size::kPadding * frame.scale;
-	ClippedText(frame.draw, ImVec2(from.x + margin + indent, from.y), ImVec2(to.x - margin, to.y), isChosen ? Theme::kStrong : Theme::kText, name);
+	ClippedText(frame.draw, ImVec2(from.x + margin + indent, from.y), ImVec2(to.x - margin, to.y), isChosen ? Theme::palette.strong : Theme::palette.text, name);
 }
 
 void DataViews::Panel::DrawFolder(Frame& frame, ImVec2 from, ImVec2 to, Group group)
 {
 	const bool isOpen = openFolders_.contains(group);
-	frame.draw->AddRectFilled(from, to, Theme::kFolder);
+	frame.draw->AddRectFilled(from, to, Theme::palette.folder);
 	ImGui::PushID(static_cast<int>(group));
 	if (Theme::HotArea(frame.draw, "folder", from, to))
 	{
@@ -170,21 +170,21 @@ void DataViews::Panel::DrawFolder(Frame& frame, ImVec2 from, ImVec2 to, Group gr
 	}
 	ImGui::PopID();
 	const float margin = Size::kPadding * frame.scale, middle = (from.y + to.y) * 0.5f;
-	ClippedText(frame.draw, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin * 2.0f, to.y), Theme::kStrong, group == Group::Traffic ? frame.data.traffic : frame.data.desirability);
+	ClippedText(frame.draw, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin * 2.0f, to.y), Theme::palette.strong, group == Group::Traffic ? frame.data.traffic : frame.data.desirability);
 	if (!isOpen) Theme::Chevron(frame.draw, ImVec2(to.x - margin * 1.5f, middle), 4.5f * frame.scale, frame.scale);
 }
 
 void DataViews::Panel::DrawLegend(Frame& frame, ImVec2 at, float width, const DataView& view)
 {
 	const float scale = frame.scale, padding = Size::kPadding * scale, row = Size::kLegendRow * scale;
-	frame.draw->AddLine(at, ImVec2(at.x + width, at.y), Theme::kLine);
+	frame.draw->AddLine(at, ImVec2(at.x + width, at.y), Theme::palette.line);
 	ImGui::PushFont(nullptr, Size::kSmallText * scale);
 	float y = at.y + padding;
 	for (const LegendRow& line : view.legend)
 	{
 		const ImVec2 from(at.x + padding, y), to(from.x + Size::kSwatch * scale, y + row);
 		frame.draw->AddRectFilled(from, to, IM_COL32(line.colour >> 16 & 0xFF, line.colour >> 8 & 0xFF, line.colour & 0xFF, 255));
-		ClippedText(frame.draw, ImVec2(to.x + 10.0f * scale, y), ImVec2(at.x + width - padding, to.y), Theme::kText, line.text);
+		ClippedText(frame.draw, ImVec2(to.x + 10.0f * scale, y), ImVec2(at.x + width - padding, to.y), Theme::palette.text, line.text);
 		y += row;
 	}
 	ImGui::PopFont();

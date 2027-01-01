@@ -33,8 +33,8 @@ std::optional<Map::Point> Map::Panel::Draw(const View& view, float bottom, float
 		const float size = kSize * scale;
 		const ImVec2 from(at.x + kBorder * scale, at.y + kBorder * scale);
 		const ImVec2 end(from.x + size, from.y + size);
-		draw->AddRectFilled(at, ImVec2(at.x + whole, at.y + whole), Theme::kPanel);
-		draw->AddRect(at, ImVec2(at.x + whole, at.y + whole), Theme::kEdge);
+		draw->AddRectFilled(at, ImVec2(at.x + whole, at.y + whole), Theme::palette.panel);
+		draw->AddRect(at, ImVec2(at.x + whole, at.y + whole), Theme::palette.edge);
 		if (view.picture)
 		{
 			// The picture is north up: its corners are turned instead.
@@ -46,7 +46,7 @@ std::optional<Map::Point> Map::Panel::Draw(const View& view, float bottom, float
 			ImVec2 points[4];
 			for (std::size_t n = 0; n < 4; ++n) points[n] = At(from, size, CityToMap(view.corners[n], view.turn));
 			draw->PushClipRect(from, end, true);
-			draw->AddPolyline(points, 4, Theme::kStrong, std::max(1.5f * scale, 1.0f), ImDrawFlags_Closed);
+			draw->AddPolyline(points, 4, Theme::palette.strong, std::max(1.5f * scale, 1.0f), ImDrawFlags_Closed);
 			draw->PopClipRect();
 		}
 

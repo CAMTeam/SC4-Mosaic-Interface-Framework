@@ -64,6 +64,8 @@ cmake --build build/dll --config Release --target SC4Mosaic
 
 `tests/preview.cpp` draws the windows into pictures without the game.
 
+All colours of the windows are in the palette of `src/core/Theme.h`; `tests/test_palette.py` checks that no other file has its own.
+
 The icons are the SVG files of `icons/`; `src/icons/IconSet.h` says what they may use. The build puts them into the DLL.
 
 ## Contributing

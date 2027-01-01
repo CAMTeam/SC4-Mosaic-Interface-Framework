@@ -2,29 +2,13 @@
 // changes it for good, every push has its pop.
 
 #include "city/CityBar.h"
+#include "core/Theme.h"
 
 #include <algorithm>
 
 namespace
 {
 	using namespace City;
-
-	namespace Colour
-	{
-		constexpr ImU32 kPanel = IM_COL32(18, 19, 22, 220);
-		constexpr ImU32 kStatus = IM_COL32(12, 13, 15, 236);
-		constexpr ImU32 kEdge = IM_COL32(96, 98, 106, 120);
-		constexpr ImU32 kLine = IM_COL32(255, 255, 255, 36);
-		constexpr ImU32 kStrong = IM_COL32(255, 255, 255, 255);
-		constexpr ImU32 kText = IM_COL32(206, 208, 214, 255);
-		constexpr ImU32 kAccent = IM_COL32(104, 196, 236, 255);
-		constexpr ImU32 kGood = IM_COL32(112, 214, 130, 255);
-		constexpr ImU32 kBad = IM_COL32(255, 138, 124, 255);
-		constexpr ImU32 kHover = IM_COL32(255, 255, 255, 40);
-		constexpr ImU32 kOpen = IM_COL32(104, 196, 236, 70);
-		constexpr ImU32 kBarGround = IM_COL32(255, 255, 255, 30);
-		constexpr ImU32 kDemands[] = { IM_COL32(96, 200, 84, 255), IM_COL32(92, 148, 240, 255), IM_COL32(232, 200, 64, 255) };
-	}
 
 	// Sizes at scale 1, for a game window 1080 pixels high.
 	namespace Size
@@ -95,7 +79,7 @@ namespace
 	{
 		ImGui::SetCursorScreenPos(from);
 		const bool clicked = ImGui::InvisibleButton(id, ImVec2(to.x - from.x, to.y - from.y));
-		if (ImGui::IsItemHovered()) draw->AddRectFilled(from, to, Colour::kHover);
+		if (ImGui::IsItemHovered()) draw->AddRectFilled(from, to, Theme::palette.hover);
 		return clicked;
 	}
 
@@ -108,9 +92,9 @@ namespace
 		const float left = std::clamp(x - width * 0.5f, 0.0f, std::max(ImGui::GetIO().DisplaySize.x - width, 0.0f));
 		const ImVec2 from(left, bottom - ImGui::GetTextLineHeight() - pad.y * 2.0f);
 		const ImVec2 to(left + width, bottom);
-		draw->AddRectFilled(from, to, Colour::kStatus);
-		draw->AddRect(from, to, Colour::kEdge);
-		draw->AddText(ImVec2(from.x + pad.x, from.y + pad.y), Colour::kStrong, text.c_str());
+		draw->AddRectFilled(from, to, Theme::palette.status);
+		draw->AddRect(from, to, Theme::palette.edge);
+		draw->AddText(ImVec2(from.x + pad.x, from.y + pad.y), Theme::palette.strong, text.c_str());
 	}
 
 	struct SpeedButton
@@ -134,9 +118,9 @@ namespace
 		const float half = Size::kDemandHeight * 0.5f * scale;
 		const float centre = left + width * 0.5f;
 		const float end = centre + status.demandBars[letter] * width * 0.5f;
-		draw->AddRectFilled(ImVec2(left, middle - half), ImVec2(left + width, middle + half), Colour::kBarGround);
-		draw->AddRectFilled(ImVec2(std::min(centre, end), middle - half), ImVec2(std::max(centre, end), middle + half), Colour::kDemands[letter]);
-		draw->AddLine(ImVec2(centre, middle - half * 1.6f), ImVec2(centre, middle + half * 1.6f), Colour::kText);
+		draw->AddRectFilled(ImVec2(left, middle - half), ImVec2(left + width, middle + half), Theme::palette.line);
+		draw->AddRectFilled(ImVec2(std::min(centre, end), middle - half), ImVec2(std::max(centre, end), middle + half), Theme::palette.demands[letter]);
+		draw->AddLine(ImVec2(centre, middle - half * 1.6f), ImVec2(centre, middle + half * 1.6f), Theme::palette.text);
 	}
 
 	float ToolbarWidth(std::span<const Tool> tools, float scale)
@@ -177,9 +161,9 @@ bool City::Bar::DrawReturnButton(float scale)
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
 		const ImVec2 at = ImGui::GetWindowPos();
 		const ImVec2 end(at.x + size, at.y + size);
-		draw->AddRectFilled(at, end, Colour::kPanel);
+		draw->AddRectFilled(at, end, Theme::palette.panel);
 		clicked = HotArea(draw, "return", at, end);
-		draw->AddRect(at, end, Colour::kEdge);
+		draw->AddRect(at, end, Theme::palette.edge);
 		icons_.Draw(draw, "zones", ImVec2(at.x + size * 0.5f, at.y + size * 0.5f), size * 0.6f);
 	}
 	ImGui::End();
@@ -197,8 +181,8 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 		const float middle = top + height * 0.5f;
 		const float pad = Size::kPadding * scale;
 		const float icon = Size::kStatusIcon * scale;
-		draw->AddRectFilled(ImVec2(0.0f, top), screen, Colour::kStatus);
-		draw->AddLine(ImVec2(0.0f, top), ImVec2(screen.x, top), Colour::kEdge);
+		draw->AddRectFilled(ImVec2(0.0f, top), screen, Theme::palette.status);
+		draw->AddLine(ImVec2(0.0f, top), ImVec2(screen.x, top), Theme::palette.edge);
 
 		// Left: speed, date and city.
 		float x = pad * 0.5f;
@@ -206,19 +190,19 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 		for (const SpeedButton& button : kSpeeds)
 		{
 			const bool active = button.speed == status.speed;
-			if (active) draw->AddRectFilled(ImVec2(x, top), ImVec2(x + speed, screen.y), Colour::kOpen);
+			if (active) draw->AddRectFilled(ImVec2(x, top), ImVec2(x + speed, screen.y), Theme::palette.open);
 			if (HotArea(draw, button.icon, ImVec2(x, top), ImVec2(x + speed, screen.y))) click.action = { ActionKind::Command, button.command };
 			icons_.Draw(draw, button.icon, ImVec2(x + speed * 0.5f, middle), icon, active ? 1.0f : 0.6f);
 			x += speed;
 		}
-		x = TextAt(draw, x + pad, middle, Colour::kStrong, status.date);
-		TextAt(draw, x + pad * 1.5f, middle, Colour::kAccent, status.cityName);
+		x = TextAt(draw, x + pad, middle, Theme::palette.strong, status.date);
+		TextAt(draw, x + pad * 1.5f, middle, Theme::palette.accent, status.cityName);
 
 		// Right, from the edge: population, funds and balance, rating.
 		x = screen.x - pad;
 		const float populationEnd = x;
 		x -= TextWidth(status.population);
-		TextAt(draw, x, middle, Colour::kStrong, status.population);
+		TextAt(draw, x, middle, Theme::palette.strong, status.population);
 		x -= icon + pad * 0.5f;
 		const float populationStart = x - pad * 0.5f;
 		if (HotArea(draw, "population", ImVec2(populationStart, top), ImVec2(populationEnd + pad * 0.5f, screen.y))) click.population = true;
@@ -226,14 +210,14 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 
 		const std::string balance = status.balance + " " + Get(texts, Text::MonthlyBalance);
 		x = populationStart - pad - TextWidth(balance);
-		TextAt(draw, x, middle, status.balanceIsNegative ? Colour::kBad : Colour::kGood, balance);
+		TextAt(draw, x, middle, status.balanceIsNegative ? Theme::palette.bad : Theme::palette.good, balance);
 		x -= pad * 0.75f + TextWidth(status.funds);
-		TextAt(draw, x, middle, status.fundsAreNegative ? Colour::kBad : Colour::kStrong, status.funds);
+		TextAt(draw, x, middle, status.fundsAreNegative ? Theme::palette.bad : Theme::palette.strong, status.funds);
 		x -= icon + pad * 0.5f;
 		icons_.Draw(draw, "budget", ImVec2(x + icon * 0.5f, middle), icon);
 
 		x -= pad * 1.5f + TextWidth(status.rating);
-		TextAt(draw, x, middle, Colour::kStrong, status.rating);
+		TextAt(draw, x, middle, Theme::palette.strong, status.rating);
 		x -= icon + pad * 0.5f;
 		icons_.Draw(draw, "mood", ImVec2(x + icon * 0.5f, middle), icon);
 
@@ -243,7 +227,7 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 		x = (screen.x - step * 3.0f) * 0.5f;
 		for (std::size_t n = 0; n < 3; ++n, x += step)
 		{
-			TextAt(draw, x, middle, Colour::kDemands[n], letters[n]);
+			TextAt(draw, x, middle, Theme::palette.demands[n], letters[n]);
 			DrawDemand(draw, status, n, x + 16.0f * scale, middle, scale);
 			ImGui::SetCursorScreenPos(ImVec2(x, top));
 			ImGui::InvisibleButton(letters[n], ImVec2(step - 8.0f * scale, height));
@@ -270,19 +254,19 @@ void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scal
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
 		const float button = Size::kTool * toolScale;
 		const float top = at.y + Size::kToolbarPadding * toolScale;
-		draw->AddRectFilled(at, ImVec2(at.x + size.x, at.y + size.y), Colour::kPanel);
-		draw->AddRect(at, ImVec2(at.x + size.x, at.y + size.y), Colour::kEdge);
+		draw->AddRectFilled(at, ImVec2(at.x + size.x, at.y + size.y), Theme::palette.panel);
+		draw->AddRect(at, ImVec2(at.x + size.x, at.y + size.y), Theme::palette.edge);
 		float x = at.x + Size::kToolbarPadding * toolScale;
 		for (const Tool& tool : tools)
 		{
 			if (tool.startsGroup)
 			{
 				const float line = x + Size::kGroupSpace * 0.5f * toolScale;
-				draw->AddLine(ImVec2(line, top + button * 0.15f), ImVec2(line, top + button * 0.85f), Colour::kLine);
+				draw->AddLine(ImVec2(line, top + button * 0.15f), ImVec2(line, top + button * 0.85f), Theme::palette.line);
 				x += Size::kGroupSpace * toolScale;
 			}
 			const ImVec2 from(x, top), to(x + button, top + button);
-			if (&tool == open_) draw->AddRectFilled(from, to, Colour::kOpen);
+			if (&tool == open_) draw->AddRectFilled(from, to, Theme::palette.open);
 			if (HotArea(draw, tool.icon.data(), from, to))
 			{
 				if (tool.items.empty()) { click.action = tool.action; open_ = nullptr; }
@@ -320,10 +304,10 @@ void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, float r
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
 		const ImVec2 end(at.x + size.x, at.y + size.y);
-		draw->AddRectFilled(at, end, Colour::kPanel);
-		draw->AddRect(at, end, Colour::kEdge);
-		TextAt(draw, at.x + Size::kItemPadding * scale, at.y + row * 0.5f, Colour::kAccent, Get(texts, open_->label));
-		draw->AddLine(ImVec2(at.x, at.y + row), ImVec2(end.x, at.y + row), Colour::kLine);
+		draw->AddRectFilled(at, end, Theme::palette.panel);
+		draw->AddRect(at, end, Theme::palette.edge);
+		TextAt(draw, at.x + Size::kItemPadding * scale, at.y + row * 0.5f, Theme::palette.accent, Get(texts, open_->label));
+		draw->AddLine(ImVec2(at.x, at.y + row), ImVec2(end.x, at.y + row), Theme::palette.line);
 
 		float x = at.x, y = at.y + row;
 		int number = 0;
@@ -348,7 +332,7 @@ void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, float r
 				icons_.Draw(draw, item.icon, ImVec2(text + icon * 0.5f, y + row * 0.5f), icon);
 				text += icon * 1.35f;
 			}
-			TextAt(draw, text, y + row * 0.5f, Colour::kText, Get(texts, item.label));
+			TextAt(draw, text, y + row * 0.5f, Theme::palette.text, Get(texts, item.label));
 			x += needed;
 		}
 	}

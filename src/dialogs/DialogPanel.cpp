@@ -30,11 +30,6 @@ namespace
 		constexpr float kGutter = 2.0f;        // most texts of the original have it
 	}
 
-	constexpr ImU32 kBackground = IM_COL32(18, 19, 22, 255);   // the original is below it and must not be seen
-	constexpr ImU32 kTitleBand = IM_COL32(34, 36, 42, 255);
-	constexpr ImU32 kGood = IM_COL32(112, 208, 124, 255);
-	constexpr ImU32 kBad = IM_COL32(244, 120, 108, 255);
-
 	constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBackground |
 		ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoSavedSettings;
 
@@ -46,13 +41,13 @@ namespace
 
 	ImU32 ColourOf(const Control& control)
 	{
-		if (!control.isEnabled) return Theme::kQuiet;
+		if (!control.isEnabled) return Theme::palette.quiet;
 		switch (ToneOf(control.colour))
 		{
-		case Tone::Good: return kGood;
-		case Tone::Bad: return kBad;
-		case Tone::Other: return Theme::kAccent;
-		default: return IsTitle(control) || control.align == Align::Right ? Theme::kStrong : Theme::kText;
+		case Tone::Good: return Theme::palette.good;
+		case Tone::Bad: return Theme::palette.bad;
+		case Tone::Other: return Theme::palette.accent;
+		default: return IsTitle(control) || control.align == Align::Right ? Theme::palette.strong : Theme::palette.text;
 		}
 	}
 
@@ -75,17 +70,7 @@ namespace
 	void Hint(const std::string& text, float scale)
 	{
 		if (text.empty() || !ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) return;
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f * scale, 10.0f * scale));
-		ImGui::PushStyleColor(ImGuiCol_PopupBg, Theme::kHeader);
-		if (ImGui::BeginTooltip())
-		{
-			ImGui::PushTextWrapPos(300.0f * scale);
-			ImGui::TextUnformatted(text.c_str());
-			ImGui::PopTextWrapPos();
-			ImGui::EndTooltip();
-		}
-		ImGui::PopStyleColor();
-		ImGui::PopStyleVar();
+		Theme::Tip(text, 10.0f * scale, 300.0f * scale);
 	}
 
 	// The game does not stretch its pictures either.
@@ -127,10 +112,10 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	if (isVisible)
 	{
 		const ImVec2 end(at.x + size.x + 1.0f, at.y + size.y + 1.0f);
-		frame.draw->AddRectFilled(at, end, kBackground);
+		frame.draw->AddRectFilled(at, end, Theme::Opaque(Theme::palette.panel));
 		for (const Control& control : dialog.controls)
-			if (IsTitle(control)) frame.draw->AddRectFilled(at, ImVec2(end.x, at.y + static_cast<float>(control.area.bottom + 4) * scale), kTitleBand);
-		frame.draw->AddRect(at, end, Theme::kEdge);
+			if (IsTitle(control)) frame.draw->AddRectFilled(at, ImVec2(end.x, at.y + static_cast<float>(control.area.bottom + 4) * scale), Theme::Opaque(Theme::palette.header));
+		frame.draw->AddRect(at, end, Theme::palette.edge);
 		for (const Control& control : dialog.controls)
 		{
 			const ImVec2 from(at.x + static_cast<float>(control.area.left) * scale, at.y + static_cast<float>(control.area.top) * scale);
@@ -168,7 +153,7 @@ void Dialogs::Panel::DrawText(Frame& frame, const Control& control, ImVec2 from,
 	{
 		const ImVec2 window = ImGui::GetWindowPos();
 		const float margin = static_cast<float>(control.area.left) * scale;
-		frame.draw->AddLine(ImVec2(window.x + margin, to.y), ImVec2(window.x + ImGui::GetWindowWidth() - margin, to.y), Theme::kLine);
+		frame.draw->AddLine(ImVec2(window.x + margin, to.y), ImVec2(window.x + ImGui::GetWindowWidth() - margin, to.y), Theme::palette.line);
 	}
 	if (isRow || !control.isWrapped)
 	{
@@ -195,13 +180,13 @@ void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from,
 	ImGui::PushFont(nullptr, (IsTitle(control) ? Size::kTitleText : Size::kText) * scale);
 	const float free = std::max(to.y - from.y - ImGui::GetTextLineHeight(), 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f * scale, free * 0.5f));
-	ImGui::PushStyleColor(ImGuiCol_FrameBg, IsTitle(control) ? IM_COL32(0, 0, 0, 0) : Theme::kCard);
+	ImGui::PushStyleColor(ImGuiCol_FrameBg, IsTitle(control) ? Theme::kNothing : Theme::palette.card);
 	ImGui::PushStyleColor(ImGuiCol_Text, ColourOf(control));
 	ImGui::InputText("##field", text_.data(), std::min<std::size_t>(text_.size(), control.longest ? control.longest + std::size_t(1) : text_.size()));
 	ImGui::PopStyleColor(2);
 	ImGui::PopStyleVar();
 	ImGui::PopFont();
-	if (ImGui::IsItemHovered() || ImGui::IsItemActive()) frame.draw->AddLine(ImVec2(from.x, to.y), to, Theme::kAccent);
+	if (ImGui::IsItemHovered() || ImGui::IsItemActive()) frame.draw->AddLine(ImVec2(from.x, to.y), to, Theme::palette.accent);
 	if (ImGui::IsItemActive()) writing_ = control.id;
 	else if (writing_ == control.id) writing_ = 0;
 	// At every letter: the dialog can close at any time, and the game reads the field then.
@@ -218,8 +203,8 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
 	{
-		frame.draw->AddRectFilled(from, to, control.isOn ? Theme::kOpen : Theme::kCard);
-		frame.draw->AddRect(from, to, Theme::kEdge);
+		frame.draw->AddRectFilled(from, to, control.isOn ? Theme::palette.open : Theme::palette.card);
+		frame.draw->AddRect(from, to, Theme::palette.edge);
 	}
 	if (control.isEnabled && Theme::HotArea(frame.draw, "button", from, to)) Act(frame.action, control, Action::Kind::Click);
 	if (control.isEnabled) Hint(control.hint, frame.scale);
@@ -227,10 +212,10 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 	if (control.isDropDown)
 	{
 		const float x = to.x - 10.0f * frame.scale, y = (from.y + to.y) * 0.5f, half = 4.0f * frame.scale;
-		frame.draw->AddTriangleFilled(ImVec2(x - half, y - half * 0.5f), ImVec2(x + half, y - half * 0.5f), ImVec2(x, y + half * 0.7f), Theme::kAccent);
+		frame.draw->AddTriangleFilled(ImVec2(x - half, y - half * 0.5f), ImVec2(x + half, y - half * 0.5f), ImVec2(x, y + half * 0.7f), Theme::palette.accent);
 	}
 	Line(frame.draw, control.text, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin - arrow, to.y), Align::Centre, Size::kText * frame.scale,
-		Size::kSmallestText * frame.scale, control.isEnabled ? Theme::kStrong : Theme::kQuiet);
+		Size::kSmallestText * frame.scale, control.isEnabled ? Theme::palette.strong : Theme::palette.quiet);
 }
 
 void Dialogs::Panel::DrawCheck(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
@@ -241,8 +226,8 @@ void Dialogs::Panel::DrawCheck(Frame& frame, const Control& control, ImVec2 from
 	if (control.isEnabled && Theme::HotArea(frame.draw, "check", from, to)) Act(frame.action, control, Action::Kind::Click);
 	if (control.isEnabled) Hint(control.hint, scale);
 	if (control.isOn) frame.draw->AddRectFilled(ImVec2(corner.x + 3.0f * scale, corner.y + 3.0f * scale), ImVec2(end.x - 3.0f * scale, end.y - 3.0f * scale),
-		control.isEnabled ? Theme::kAccent : Theme::kQuiet);
-	frame.draw->AddRect(corner, end, control.isEnabled ? Theme::kText : Theme::kQuiet);
+		control.isEnabled ? Theme::palette.accent : Theme::palette.quiet);
+	frame.draw->AddRect(corner, end, control.isEnabled ? Theme::palette.text : Theme::palette.quiet);
 	Line(frame.draw, control.text, ImVec2(end.x + 6.0f * scale, from.y), to, Align::Left, Size::kText * scale, Size::kSmallestText * scale, ColourOf(control));
 }
 
@@ -262,10 +247,10 @@ void Dialogs::Panel::DrawSlider(Frame& frame, const Control& control, ImVec2 fro
 	if (control.isEnabled && ImGui::IsItemDeactivated()) Act(frame.action, control, Action::Kind::Release);
 	const float middle = (from.y + to.y) * 0.5f, half = 2.5f * frame.scale;
 	const float knob = from.x + (to.x - from.x) * std::clamp(part, 0.0f, 1.0f);
-	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(to.x, middle + half), Theme::kLine);
-	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(knob, middle + half), Theme::kAccent);
+	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(to.x, middle + half), Theme::palette.line);
+	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(knob, middle + half), Theme::palette.accent);
 	const bool isLit = ImGui::IsItemHovered() || ImGui::IsItemActive();
-	frame.draw->AddRectFilled(ImVec2(knob - half, middle - 7.0f * frame.scale), ImVec2(knob + half, middle + 7.0f * frame.scale), isLit ? Theme::kStrong : Theme::kText);
+	frame.draw->AddRectFilled(ImVec2(knob - half, middle - 7.0f * frame.scale), ImVec2(knob + half, middle + 7.0f * frame.scale), isLit ? Theme::palette.strong : Theme::palette.text);
 }
 
 void Dialogs::Panel::DrawPicture(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
