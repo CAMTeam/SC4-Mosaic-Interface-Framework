@@ -20,6 +20,6 @@ namespace DataViews
 		Panel panel_;
 		Data data_;
 		bool isLoaded_ = false;
-		uint32_t shown_ = 0;   // the data view that the game shows for this window
+		uint32_t shown_ = 0;   // the data view of the game at the last look
 	};
 }

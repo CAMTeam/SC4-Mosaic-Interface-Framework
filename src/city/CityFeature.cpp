@@ -11,6 +11,7 @@
 namespace
 {
 	constexpr uint64_t kRefreshMilliseconds = 250;   // days go by quickly at the highest speed
+	constexpr float kBothWindows = 1612.0f;          // width for the widest window in the middle and the data views beside it
 	constexpr float kGap = 6.0f;                     // between the toolbar and the windows over it, at scale 1
 
 	// The button of the original window of the budget, which also has the single lines and the deals with neighbours.
@@ -89,8 +90,9 @@ void City::Feature::Render()
 	{
 		budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
 		statistics_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
-		// Over the small map, which is as wide as it is high.
-		dataViews_.Render(texts_, barTop - map_.Reserved(scale) - gap, scale);
+		// Over the small map, which is as wide as it is high. On a narrow screen another window takes its place for a while.
+		const bool isCovered = screen.x < kBothWindows * scale && (budget_.IsOpen() || statistics_.IsOpen() || catalogue_.IsOpen());
+		if (!isCovered) dataViews_.Render(texts_, barTop - map_.Reserved(scale) - gap, scale);
 	}
 	if (dialogs_.IsShown()) dialogs_.Render(scale);
 	else if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);

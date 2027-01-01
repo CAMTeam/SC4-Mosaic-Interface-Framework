@@ -13,6 +13,7 @@ namespace Statistics
 		// Opens the graph that was seen last.
 		void ToggleGraphs();
 		void Close() { panel_.Close(); }
+		bool IsOpen() const { return panel_.IsOpen(); }
 		void Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);
 		// Reads what the window shows. Call outside of drawing.
 		void Work(cISC4City& city);
