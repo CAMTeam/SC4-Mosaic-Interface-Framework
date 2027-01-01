@@ -29,17 +29,27 @@ namespace
 
 	constexpr uint32_t kControlPanel = 0x0987B48F;      // zoom, speed, modes and the small map
 	constexpr uint32_t kRestoreButton = 0x00000043;     // shown by MinimizeUI
+	constexpr uint32_t kMayorToolbar = 0x69E40A1F;
 	constexpr uint32_t kToolbars[] = {
-		0x69E40A1F,   // mayor toolbar
+		kMayorToolbar,
 		0xE9889775,   // dashboard: funds, rating, RCI
 		0xC991EDA8,   // god toolbar of a new city
 		0x0A78827A,   // god toolbar of a founded city
 		0xC98F49F1,   // options
 	};
-	// The windows that the dashboard opens: advisors, budget, data views, graphs, polls and building styles.
+	constexpr uint32_t kToggleMayorPanel = 0x6A935CA4;  // command, see Tools.cpp
+
+	// The windows that the dashboard opens.
 	constexpr uint32_t kPanels[] = {
-		0x6A15C767, 0xCA4C332D, 0xAA3AC000, 0xAA3AC001, 0xAA3AC002, 0xAA32BCE6, 0x8A8B5B71, 0x8A8B5B72, 0x0A4A8176,
-		0x6A64E3C0, 0xABC619D2 };
+		0x6A15C767, 0xAA15EF06, 0x2A1D96B1,               // advisors
+		0xCA4C332D, 0xAA3AC000, 0xAA3AC001, 0xAA3AC002,   // budget
+		0x8A8B5B71, 0x8A8B5B72, 0x0A4A8176,               // graphs
+		0x6A64E3C0,                                       // polls
+		0xABC619D2,                                       // building styles
+	};
+	// The data views are inside a window that is always visible. This one in it tells whether they are open (0x0079DE40).
+	constexpr uint32_t kDataViews = 0xAA32BCE6;
+	constexpr uint32_t kDataViewsState = 0x00004200;
 }
 
 bool City::GameInterface::Open()
@@ -140,16 +150,20 @@ bool City::GameInterface::IsOnScreen(uint32_t id) const
 bool City::GameInterface::IsPanelOpen() const
 {
 	for (const uint32_t id : kPanels) if (IsOnScreen(id)) return true;
-	return false;
+	cIGZWin* const dataViews = window_->GetChildWindowFromID(kDataViews);
+	const cIGZWin* const state = dataViews ? dataViews->GetChildWindowFromIDRecursive(kDataViewsState) : nullptr;
+	return state && state->IsVisible();
 }
 
 // The game has no command for this: its dashboard only changes from one panel to another. It closes them all when the
-// interface is minimized.
+// interface is minimized in the mayor mode (0x007E8CA0). Hiding the windows here instead would leave the game thinking that
+// they are open.
 void City::GameInterface::ClosePanels()
 {
 	view_->MinimizeUI(false);
+	// A city can start with no mode. If the game changes the mode only later, KeepHidden does the rest then.
+	if (!IsOnScreen(kMayorToolbar)) Run({ ActionKind::Command, kToggleMayorPanel });
 	HideEverything();
-	for (const uint32_t id : kPanels) if (IsOnScreen(id)) window_->GetChildWindowFromID(id)->HideWindow();
 }
 
 void City::GameInterface::Run(const Action& action)

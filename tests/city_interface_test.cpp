@@ -54,6 +54,19 @@ namespace
 		Check(BuildStatus(data, kEnglish).balance == "\xC2\xA7" "0", "no balance has no sign");
 	}
 
+	// The buttons of the original toolbars, which the game's click handler expects: UI scripts 0x2BC90671 (mayor toolbar and
+	// dashboard), 0xAA53E3EA and 0x69E3D347 (god toolbars) of SimCity_1.dat.
+	const std::set<uint32_t> kOriginalButtons = {
+		0x8991EE08, 0x0991EE13, 0xA994824D, 0xE991EE2F, 0x0991EE39, 0xE999C820, 0x6991EE42,
+		0xAA9211B3, 0xABC54125, 0x49EDF9B7, 0x00000041, 0x99887755, 0x15200002, 0x15200003,
+		0xAA5543A1, 0x4A551A6B, 0x69B9324A, 0xA9ED5617, 0x49E95D2B, 0x8A32DDDB };
+
+	bool IsKnown(const Action& action)
+	{
+		const bool clicks = action.kind == ActionKind::Button || action.kind == ActionKind::Menu || action.kind == ActionKind::Panel;
+		return !clicks || kOriginalButtons.contains(action.id);
+	}
+
 	void TestToolbar(bool founded)
 	{
 		const IconSet icons;
@@ -61,10 +74,12 @@ namespace
 		{
 			Check(icons.Has(tool.icon), tool.icon.data());
 			Check(tool.items.empty() != (tool.action.kind == ActionKind::None), "a tool has either items or an action");
+			Check(IsKnown(tool.action), "the button is on an original toolbar");
 			std::set<uint32_t> ids;
 			for (const Item& item : tool.items)
 			{
 				Check(item.action.kind != ActionKind::None, "every item does something");
+				Check(IsKnown(item.action), "the button of an item is on an original toolbar");
 				Check(ids.insert(item.action.id).second, "no action twice in one tool");
 			}
 		}
