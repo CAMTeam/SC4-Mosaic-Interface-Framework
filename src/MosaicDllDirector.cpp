@@ -76,9 +76,11 @@ namespace
 		{
 		}
 
-		~PopulationFeature()
+		// Not in a destructor: when the game quits after an error, the service may be gone before this DLL's objects.
+		void ReleaseFont()
 		{
 			if (hasFont_) imgui_.UnregisterFont(kFontID);
+			hasFont_ = false;
 		}
 
 		PopulationFeature(const PopulationFeature&) = delete;
@@ -194,10 +196,7 @@ public:
 	bool PreAppShutdown() override
 	{
 		if (!imgui_) return true;
-		const cIGZMessageServer2Ptr messages;
-		if (messages) for (const uint32_t message : kMessages) messages->RemoveNotification(this, message);
-		imgui_->UnregisterPanel(kPopulationPanelID);
-		population_.reset();
+		RemovePopulationPanel();
 		imgui_->Release();
 		imgui_ = nullptr;
 		return true;
@@ -225,8 +224,20 @@ private:
 		panel.on_render = &PopulationFeature::OnRender;
 		panel.data = population_.get();
 		const bool installed = imgui_->RegisterPanel(panel) && FollowCities();
+		// Half installed is worse than not at all: without PreCityShutdown the panel would read a closed city.
+		if (!installed) RemovePopulationPanel();
 		Log::Write(installed ? Log::Level::Info : Log::Level::Error, "Population panel: %s (ImGui service %u).",
 			installed ? "installed" : "could not be installed", imgui_->GetApiVersion());
+	}
+
+	void RemovePopulationPanel()
+	{
+		if (!population_) return;
+		const cIGZMessageServer2Ptr messages;
+		if (messages) for (const uint32_t message : kMessages) messages->RemoveNotification(this, message);
+		imgui_->UnregisterPanel(kPopulationPanelID);
+		population_->ReleaseFont();
+		population_.reset();
 	}
 
 	bool FollowCities()
