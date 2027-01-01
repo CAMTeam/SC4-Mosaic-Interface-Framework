@@ -29,7 +29,6 @@ namespace
 	constexpr std::size_t kProcedureOffset = 8;
 	constexpr std::size_t kWindowOffset = 0x10;
 	constexpr uintptr_t kBudgetTable = 0x00AB4A40, kProcedureTable = 0x00AB4A2C;
-	constexpr uint32_t kIsRemoved = 0xA2BF8AD6;   // the last message that a procedure gets
 
 	bool isTaking = false;
 	std::optional<uint32_t> last;
@@ -41,11 +40,10 @@ namespace
 	{
 	public:
 		explicit Procedure(cIGZWinProc& original) : original_(&original, cRZAutoRefCount<cIGZWinProc>::kAddRef) {}
-		virtual ~Procedure() = default;
 
 		bool QueryInterface(uint32_t iid, void** result) override
 		{
-			if (iid != GZIID_cIGZWinProc && iid != GZIID_cIGZUnknown) return original_ && original_->QueryInterface(iid, result);
+			if (iid != GZIID_cIGZWinProc && iid != GZIID_cIGZUnknown) return original_->QueryInterface(iid, result);
 			*result = static_cast<cIGZWinProc*>(this);
 			AddRef();
 			return true;
@@ -66,17 +64,14 @@ namespace
 				last = message.dwData2;
 				return true;
 			}
-			const cRZAutoRefCount<cIGZWinProc> next(original_);   // it can go during the call
-			if (!next) return false;
-			const bool isDone = next->DoWinProcMessage(window, message);
-			if (message.dwMessageType == kIsRemoved) original_.Reset();
-			return isDone;
+			const cRZAutoRefCount<cIGZWinProc> next(original_);   // both can go during the call
+			return next->DoWinProcMessage(window, message);
 		}
 
 		bool DoWinMsg(cIGZWin* window, uint32_t message, uint32_t data1, uint32_t data2, uint32_t data3) override
 		{
 			const cRZAutoRefCount<cIGZWinProc> next(original_);
-			return next && next->DoWinMsg(window, message, data1, data2, data3);
+			return next->DoWinMsg(window, message, data1, data2, data3);
 		}
 
 	private:

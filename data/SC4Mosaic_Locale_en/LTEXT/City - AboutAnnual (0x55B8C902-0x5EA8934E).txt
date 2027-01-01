@@ -1,1 +1,1 @@
-Income and expenses: what was paid since January, and this month until December. All other amounts: twelve times this month.
+Income and expenses: what was paid since January, and this month until December. Single lines: twelve times this month.
