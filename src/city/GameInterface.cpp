@@ -84,6 +84,7 @@ namespace
 	// its own, counts as visible while the data views are open (0x0079DE40), and is the view manager (0x007E60B0).
 	constexpr uint32_t kDataViews = 0xAA32BCE6;
 	constexpr uint32_t kDataViewWindow = 0x00004200;
+	constexpr uint32_t kExpandDataViews = 0xEA8B80A6;   // button that opens the part with the map (0x007A5F3C)
 }
 
 bool City::GameInterface::Open()
@@ -104,6 +105,7 @@ void City::GameInterface::Close()
 	view_ = nullptr;
 	lifted_.clear();
 	openPanel_ = 0;
+	wantsDataViewMap_ = false;
 }
 
 bool City::GameInterface::IsDialogOpen() const
@@ -119,6 +121,7 @@ void City::GameInterface::ShowOriginal()
 	if (!window_) return;
 	PutBack();
 	ShowDataView(0);
+	wantsDataViewMap_ = false;
 	view_->MinimizeUI(true);   // the game must think that everything is hidden, or it does not show what KeepHidden hid
 	if (cIGZWin* const dataViews = window_->GetChildWindowFromID(kDataViews)) dataViews->ShowWindow();
 	view_->MinimizeUI(false);
@@ -144,8 +147,10 @@ void City::GameInterface::KeepHidden(int32_t bottomSpace)
 		HideEverything();
 		break;
 	}
+	// The game closed it, for example to open the advisors.
+	if (wantsDataViewMap_ && !IsDataViewMapShown()) wantsDataViewMap_ = false;
 	// MOSAIC has its own list of data views. Hiding the outer window leaves the one that does the work as it is.
-	if (IsOnScreen(kDataViews)) window_->GetChildWindowFromID(kDataViews)->HideWindow();
+	if (!wantsDataViewMap_ && IsOnScreen(kDataViews)) window_->GetChildWindowFromID(kDataViews)->HideWindow();
 	bottomSpace_ = bottomSpace;
 	MoveHeadlines();
 	window_->EnumChildren(kWindowInterface, &LiftAbove, this);
@@ -247,6 +252,24 @@ uint32_t City::GameInterface::ShownDataView() const
 	return manager ? *reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(manager) + kBaseViewOffset) : 0;
 }
 
+void City::GameInterface::ShowDataViewMap(bool show)
+{
+	cIGZWin* const window = DataViewWindow();
+	cIGZWin* const around = window_ ? window_->GetChildWindowFromID(kDataViews) : nullptr;
+	if (!window || !around) return;
+	wantsDataViewMap_ = show;
+	if (!show) { around->HideWindow(); return; }
+	if (!window->IsVisible()) window->ShowWindow();
+	SendClick(*window, kExpandDataViews);
+	around->ShowWindow();
+}
+
+bool City::GameInterface::IsDataViewMapShown() const
+{
+	const cIGZWin* const window = DataViewWindow();
+	return wantsDataViewMap_ && window && window->IsVisible();
+}
+
 // As the button of the dashboard (0x007E6FF2) and a button of the window (0x007A0F30). While the window is closed the game
 // shows no data view but those that a tool brings with it (0x007A5610).
 void City::GameInterface::ShowDataView(uint32_t mode)
@@ -256,6 +279,7 @@ void City::GameInterface::ShowDataView(uint32_t mode)
 	if (!manager) return;
 	if (mode == 0)
 	{
+		wantsDataViewMap_ = false;   // its window closes with the data view
 		if (!window->IsVisible()) return;
 		manager->SetBaseView(0);
 		window->HideWindow();

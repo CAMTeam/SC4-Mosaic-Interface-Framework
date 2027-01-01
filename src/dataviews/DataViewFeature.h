@@ -17,6 +17,8 @@ namespace DataViews
 		void Work(City::GameInterface& game);
 
 	private:
+		bool isMapOpen_ = false;
+		bool togglesMap_ = false;
 		Panel panel_;
 		Data data_;
 		bool isLoaded_ = false;

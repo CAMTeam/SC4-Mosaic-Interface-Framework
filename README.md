@@ -17,7 +17,7 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 - **Graphs and opinion polls**: all graphs of the game in one window with the polls, those of
   [SC4SIM](https://github.com/CAMTeam/SC4-System-Integration-Module) and of other plugins with a *Graph Button Cell* too. The mouse shows
   the values of every month; a click on a name hides its line.
-- **Data views**: a list of all data views with the legend, those of
+- **Data views**: a list of all data views with the legend and, if wanted, the window with the map of the city, those of
   [SC4 Data View Extensions](https://github.com/0xC0000054/sc4-data-view-extensions) and of other plugins with a *Data View Button Cell* too.
 - **Small map**: terrain, water, zones and networks. A click moves the view. The button in the toolbar hides it.
 - **Budget**: taxes, departments, ordinances, loans and the deals with neighbour cities in one window. The ordinances

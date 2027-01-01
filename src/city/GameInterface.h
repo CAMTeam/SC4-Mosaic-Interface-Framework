@@ -41,6 +41,9 @@ namespace City
 		void ShowDataView(uint32_t mode);
 		// The one that the player or the game chose. 0: none.
 		uint32_t ShownDataView() const;
+		// The window of the original, which has a map of the whole city, the kinds of crime, and morning and evening traffic.
+		void ShowDataViewMap(bool show);
+		bool IsDataViewMapShown() const;
 		// The cheat that makes every reward available.
 		bool IsEverythingUnlocked() const;
 		// Null when no city is open.
@@ -76,6 +79,7 @@ namespace City
 		cIGZWin* window_ = nullptr;   // the window of view_
 		std::vector<Lifted> lifted_;
 		int32_t bottomSpace_ = 0;
+		bool wantsDataViewMap_ = false;
 		uint32_t openPanel_ = 0;      // the button of the last panel opened
 	};
 }
