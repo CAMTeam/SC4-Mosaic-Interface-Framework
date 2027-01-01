@@ -48,6 +48,27 @@ namespace Budget
 		int64_t income = 0;        // in a month, negative for a cost
 		int64_t incomeOfSwitching = 0;   // once, for a change now; negative for a cost
 		bool isOn = false;
+		bool earns = false;        // the game counts it among the ones that bring money
+	};
+
+	// An agreement with a neighbour city, or one that the player can make.
+	struct Deal
+	{
+		uint32_t type = 0;         // the number of the game, see DealType
+		uint32_t city = 0;         // the place of the neighbour in the region
+		std::string neighbour;
+		int64_t amount = 0;        // in a month; 0 when there is no deal
+		int64_t income = 0;        // in a month, negative for a cost
+		int64_t step = 0;          // the player can choose its multiples
+		std::vector<int64_t> incomes;   // of one step, of two and so on
+		bool isActive = false;
+		bool isFixed = false;      // the game does not let the amount change now
+	};
+
+	// The even ones buy and the odd ones sell. For garbage: the city pays to send it away, or is paid to take it.
+	enum DealType : uint32_t
+	{
+		kBuyPower = 0x4773FFE0, kSellPower, kBuyWater, kSellWater, kSendGarbage, kTakeGarbage
 	};
 
 	struct Tax
@@ -71,17 +92,20 @@ namespace Budget
 		int64_t highestLoan = 0;
 		std::size_t mostLoans = 0;
 		Offer offer;
+		std::vector<Deal> deals;
+		bool hasDeals = false;     // `deals` was read
 	};
 
 	// What the player did in the window.
 	struct Change
 	{
-		enum class Kind { None, Tax, Funding, Ordinances, Loan, Details };
+		enum class Kind { None, Tax, Funding, Ordinances, Loan, Deal, Details };
 		Kind kind = Kind::None;
-		uint32_t id = 0;       // tax group or department
+		uint32_t id = 0;       // tax group, department or type of a deal
 		float value = 0.0f;    // percent of a tax or of the funding
-		int64_t amount = 0;    // of a loan
+		int64_t amount = 0;    // of a loan or a deal; a deal of 0 ends
 		std::map<uint32_t, bool> ordinances;   // to switch on or off
+		uint32_t city = 0;     // of a deal
 	};
 
 	// The letters that SimCity players use; the same in all languages.
@@ -100,6 +124,18 @@ namespace Budget
 	// Taxes go in tenths of a percent, the funding in percents, as in the original windows.
 	std::optional<float> TaxAt(float position, float rate);
 	std::optional<float> FundingAt(float position, const Department& department);
+
+	// The city is paid for this type of deal.
+	bool IsSale(uint32_t type);
+	// The type that goes the other way with the same neighbour. The game does not allow both.
+	uint32_t OppositeOf(uint32_t type);
+	// The step between the amounts of a deal: about ten of them, all multiples of `smallest`. 0: no deal is possible.
+	int64_t DealStep(int64_t highest, int64_t smallest);
+	// The next amount up or down that the player can choose.
+	int64_t AmountAfterStep(const Deal& deal, int64_t amount, int steps);
+	// What a deal of this amount brings in a month.
+	int64_t IncomeOf(const Deal& deal, int64_t amount);
+	std::string AmountText(const Deal& deal, int64_t amount, Population::NumberStyle style);
 
 	// Departments without any money are not shown.
 	bool IsShown(const Department& department);

@@ -1,0 +1,1 @@
+No deals with neighbours are possible now. Connect the city to a neighbour with power lines, water pipes or roads, and have something to spare.

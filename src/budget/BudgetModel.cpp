@@ -47,5 +47,47 @@ std::optional<float> Budget::FundingAt(float position, const Department& departm
 	return std::fabs(wanted - department.funding * 100.0f) < 0.5f ? std::nullopt : std::optional<float>(wanted);
 }
 
+bool Budget::IsSale(uint32_t type) { return (type & 1) != 0; }
+
+uint32_t Budget::OppositeOf(uint32_t type) { return type ^ 1; }
+
+int64_t Budget::DealStep(int64_t highest, int64_t smallest)
+{
+	if (smallest < 1 || highest < smallest) return 0;
+	// A tenth of the highest amount, as in the original window, but rounded: the highest amount changes all the time.
+	return std::max<int64_t>(highest / 10 / smallest, 1) * smallest;
+}
+
+int64_t Budget::AmountAfterStep(const Deal& deal, int64_t amount, int steps)
+{
+	const int64_t most = static_cast<int64_t>(deal.incomes.size());
+	if (deal.step < 1 || most < 1 || deal.isFixed) return deal.amount;
+	// The amount of an old deal can be between two steps.
+	if (steps == 0 && amount == deal.amount && deal.isActive) return amount;
+	const bool isBetween = amount % deal.step != 0;
+	const int64_t wanted = amount / deal.step + steps + (isBetween && steps < 0 ? 1 : 0);
+	return std::clamp<int64_t>(wanted, 1, most) * deal.step;
+}
+
+int64_t Budget::IncomeOf(const Deal& deal, int64_t amount)
+{
+	if (deal.isActive && amount == deal.amount) return deal.income;
+	const int64_t step = deal.step > 0 ? amount / deal.step : 0;
+	return step >= 1 && step <= static_cast<int64_t>(deal.incomes.size()) ? deal.incomes[static_cast<std::size_t>(step - 1)] : 0;
+}
+
+std::string Budget::AmountText(const Deal& deal, int64_t amount, Population::NumberStyle style)
+{
+	// The original window shows a hundredth of the garbage and no unit: property 0x09135482 of the exemplar
+	// 0x6534284A, 0xE7E2C2DB, 0xC911E35B in SimCity_1.dat.
+	constexpr int64_t kGarbageScale = 100;
+	switch (deal.type)
+	{
+	case kBuyPower: case kSellPower: return Population::FormatNumber(amount, style) + " MWh";
+	case kBuyWater: case kSellWater: return Population::FormatNumber(amount, style) + " m\xC2\xB3";
+	default: return Population::FormatNumber(amount / kGarbageScale, style);
+	}
+}
+
 // One without funding has no expenses, but the player must be able to open it again.
 bool Budget::IsShown(const Department& department) { return department.expenses != 0 || department.income != 0 || department.canChange; }

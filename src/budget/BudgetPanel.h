@@ -4,9 +4,11 @@
 #include "city/CityTexts.h"
 #include "imgui.h"
 
+#include <utility>
+
 namespace Budget
 {
-	enum class Page { Taxes, Departments, Ordinances, Loans };
+	enum class Page { Taxes, Departments, Ordinances, Loans, Neighbours };
 
 	class Panel
 	{
@@ -16,6 +18,7 @@ namespace Budget
 		void Close();
 		bool IsOpen() const { return open_; }
 		void Show(Page page) { page_ = page; open_ = true; }
+		Page CurrentPage() const { return page_; }
 		// The amount that the player is thinking of.
 		int64_t Loan() const { return loan_; }
 
@@ -37,10 +40,16 @@ namespace Budget
 		void DrawHeader(Frame& frame, ImVec2 at, float width);
 		void DrawSummary(Frame& frame, ImVec2 at, float width);
 		void DrawTabs(Frame& frame, ImVec2 at, float width);
+		// The name of a part of a page with its money in a month. Returns where its first row begins.
+		float DrawHeading(Frame& frame, ImVec2 at, float width, City::Text label, int64_t money);
 		void DrawTaxes(Frame& frame, ImVec2 at, float width);
 		void DrawDepartments(Frame& frame, ImVec2 at, float width);
 		void DrawOrdinances(Frame& frame, ImVec2 at, float width);
 		void DrawLoans(Frame& frame, ImVec2 at, float width);
+		void DrawDeals(Frame& frame, ImVec2 at, float width);
+		void DrawOrdinance(Frame& frame, ImVec2 at, float width, const Ordinance& ordinance);
+		void DrawDeal(Frame& frame, ImVec2 at, float width, const Deal& deal);
+		bool IsTicked(const Ordinance& ordinance) const;
 		// Both return where the next row begins.
 		float DrawNewLoan(Frame& frame, ImVec2 at, float width);
 		float DrawLoanList(Frame& frame, ImVec2 at, float width);
@@ -50,5 +59,8 @@ namespace Budget
 		int64_t loan_ = 0;
 		bool confirmsLoan_ = false;
 		std::map<uint32_t, bool> ordinances_;   // ticked or unticked, but not applied yet
+		using DealKey = std::pair<uint32_t, uint32_t>;   // type and city
+		std::map<DealKey, int64_t> amounts_;             // chosen, but not applied yet
+		std::optional<DealKey> endingDeal_;              // waits for the player to confirm
 	};
 }

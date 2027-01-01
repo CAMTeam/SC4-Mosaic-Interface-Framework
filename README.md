@@ -13,8 +13,8 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
 - **Submenus**: the window shows the submenus of the [Submenus DLL](https://github.com/memo33/submenus-dll), with their icons, and
   puts the buildings into them by the same rules. Install that mod to have them: its files contain the submenus.
 - **Small map**: terrain, water, zones and networks. A click moves the view. The button in the toolbar hides it.
-- **Budget**: taxes, funding of the departments, ordinances and loans in one window. *Original window* opens the one of the game,
-  for the single lines and the deals with neighbours.
+- **Budget**: taxes, funding of the departments, ordinances, loans and the deals with neighbour cities in one window. The ordinances
+  that bring money and the ones that cost money are in two lists. *Original window* opens the one of the game, for the single lines.
 - **Population panel**: residents by wealth, jobs, education, health, life expectancy and the age distribution. A click on
   the population opens it.
 

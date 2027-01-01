@@ -53,6 +53,36 @@ namespace
 		Check(StillToPay({ 50000, 550, 75 }) == 41250, "with interest");
 	}
 
+	void TestDeals()
+	{
+		Check(IsSale(kSellPower) && IsSale(kTakeGarbage) && !IsSale(kBuyWater), "who pays");
+		Check(OppositeOf(kSellPower) == kBuyPower && OppositeOf(kBuyPower) == kSellPower && OppositeOf(kSendGarbage) == kTakeGarbage, "the other way");
+		Check(DealStep(123456, 1000) == 12000 && DealStep(3500, 1000) == 1000, "steps");
+		Check(DealStep(999, 1000) == 0 && DealStep(-5, 1000) == 0 && DealStep(5000, 0) == 0, "no deal");
+
+		Deal deal;
+		deal.type = kSellWater;
+		Check(AmountAfterStep(deal, 0, 1) == 0 && IncomeOf(deal, 0) == 0, "nothing to choose");
+		deal.step = 1000;
+		deal.incomes = { 10, 19, 27 };
+		Check(AmountAfterStep(deal, 0, 0) == 1000, "a new deal begins with the smallest amount");
+		Check(AmountAfterStep(deal, 1000, 1) == 2000 && AmountAfterStep(deal, 3000, 1) == 3000 && AmountAfterStep(deal, 1000, -1) == 1000, "inside the limits");
+		Check(AmountAfterStep(deal, 5400, 0) == 3000, "less is possible now than before");
+		Check(IncomeOf(deal, 2000) == 19 && IncomeOf(deal, 4000) == 0, "what an amount brings");
+
+		deal.isActive = true;
+		deal.amount = 2300;
+		deal.income = 21;
+		Check(AmountAfterStep(deal, 2300, 0) == 2300 && IncomeOf(deal, 2300) == 21, "a deal between two steps stays");
+		Check(AmountAfterStep(deal, 2300, 1) == 3000 && AmountAfterStep(deal, 2300, -1) == 2000, "and goes to the next one");
+		deal.isFixed = true;
+		Check(AmountAfterStep(deal, 2300, 1) == 2300, "not now");
+
+		Check(AmountText(deal, 2300, kItalian) == "2.300 m\xC2\xB3", "water");
+		deal.type = kTakeGarbage;
+		Check(AmountText(deal, 2300, kItalian) == "23", "garbage");
+	}
+
 	void TestSliders()
 	{
 		Check(TaxAt(0.45f, 7.0f) == 9.0f && TaxAt(0.4524f, 7.0f) == 9.0f && TaxAt(0.4526f, 7.0f) == 9.1f, "tenths of a percent");
@@ -89,6 +119,7 @@ int main()
 	TestTexts();
 	TestLoan();
 	TestOwed();
+	TestDeals();
 	TestSliders();
 	TestTaxNames();
 	TestDepartments();

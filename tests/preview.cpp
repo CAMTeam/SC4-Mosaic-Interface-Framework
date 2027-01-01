@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map|taxes|departments|ordinances|loans>
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|map|taxes|departments|ordinances|loans|neighbours>
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -180,7 +180,7 @@ namespace
 		data.departments = { { 1, "Police", 3400, 0, 1.0f, 1.2f, true }, { 2, "Education Staff", 9200, 0, 0.85f, 1.2f, true },
 			{ 3, "Health Coverage", 4100, 0, 1.1f, 1.2f, true }, { 4, "Roads", 5300, 0, 1.0f, 1.2f, true },
 			{ 5, "Landmarks", 1200, 300, 1.0f, 1.2f, false }, { 6, "A department of a plugin with a very long name", 90, 0, 0.0f, 1.2f, true } };
-		data.ordinances = { { 1, "Free Clinics", "More health for everybody.", -250, -500, true }, { 2, "Legalize Gambling", "", 300, 0, false },
+		data.ordinances = { { 1, "Free Clinics", "More health for everybody.", -250, -500, true }, { 2, "Legalize Gambling", "", 300, 0, false, true },
 			{ 3, "Smoke Detectors", "", -60, 0, true } };
 		data.loans = { { 50000, 550, 75 }, { 10000, 110, 118 } };
 		data.borrowed = 41050;
@@ -189,6 +189,12 @@ namespace
 		data.highestLoan = 100000;
 		data.mostLoans = 20;
 		data.offer = { 5000, 55, 6600 };
+		const std::vector<int64_t> incomes = { 110, 205, 290 }, costs = { -140, -290, -460 };
+		data.deals = { { Budget::kBuyWater, 1, "Porto Nuovo", 2000, -290, 1000, costs, true, false },
+			{ Budget::kSendGarbage, 2, "A city with a very long name by the sea", 0, 0, 1000, costs, false, false },
+			{ Budget::kSellPower, 1, "Porto Nuovo", 24000, 1940, 1000, incomes, true, true },
+			{ Budget::kSellPower, 2, "San Marco", 0, 0, 1000, incomes, false, false } };
+		data.hasDeals = true;
 		return data;
 	}
 
@@ -212,7 +218,7 @@ namespace
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
 				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 0.0f, 480.0f * scale, scale); };
-		const std::vector<std::string> pages = { "taxes", "departments", "ordinances", "loans" };
+		const std::vector<std::string> pages = { "taxes", "departments", "ordinances", "loans", "neighbours" };
 		const auto page = std::find(pages.begin(), pages.end(), name);
 		if (page != pages.end())
 		{
@@ -250,7 +256,7 @@ int main(int count, char** arguments)
 	if (count < 5) return 2;
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isBudget = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans";
+	const bool isBudget = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "map" ? 500 : isBudget ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
