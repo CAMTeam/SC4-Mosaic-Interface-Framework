@@ -19,6 +19,7 @@
 #include "cIGZWinMgr.h"
 #include "cISC4App.h"
 #include "cISC4View3DWin.h"
+#include "cISC4ViewManager.h"
 #include "cRZAutoRefCount.h"
 #include "cRZBaseVariant.h"
 #include "GZServPtrs.h"
@@ -59,6 +60,9 @@ namespace
 	// Set by the cheat (0x007F3567) and read by the building menus (0x007F04A0), in the object of the view.
 	constexpr std::size_t kEverythingUnlockedOffset = 0x446;
 
+	// Where SetBaseView (0x007A6270) keeps the data view, in the object of the view manager.
+	constexpr std::size_t kBaseViewOffset = 0x9D4;
+
 	constexpr uint32_t kToggleMayorPanel = 0x6A935CA4;  // command, see Tools.cpp
 
 	// The windows that the dashboard opens.
@@ -69,9 +73,10 @@ namespace
 		0x6A64E3C0,                                       // polls
 		0xABC619D2,                                       // building styles
 	};
-	// The data views are inside a window that is always visible. This one in it tells whether they are open (0x0079DE40).
+	// The windows of the data views are inside one that is always visible. This one in it does the work: it has no picture of
+	// its own, counts as visible while the data views are open (0x0079DE40), and is the view manager (0x007E60B0).
 	constexpr uint32_t kDataViews = 0xAA32BCE6;
-	constexpr uint32_t kDataViewsState = 0x00004200;
+	constexpr uint32_t kDataViewWindow = 0x00004200;
 }
 
 bool City::GameInterface::Open()
@@ -106,6 +111,8 @@ void City::GameInterface::ShowOriginal()
 {
 	if (!window_) return;
 	PutBack();
+	ShowDataView(0);
+	if (cIGZWin* const dataViews = window_->GetChildWindowFromID(kDataViews)) dataViews->ShowWindow();
 	view_->MinimizeUI(false);
 }
 
@@ -122,6 +129,8 @@ void City::GameInterface::KeepHidden(int32_t bottomSpace)
 		HideEverything();
 		break;
 	}
+	// MOSAIC has its own list of data views. Hiding the outer window leaves the one that does the work as it is.
+	if (IsOnScreen(kDataViews)) window_->GetChildWindowFromID(kDataViews)->HideWindow();
 	bottomSpace_ = bottomSpace;
 	window_->EnumChildren(kWindowInterface, &LiftAbove, this);
 }
@@ -174,9 +183,39 @@ bool City::GameInterface::IsOnScreen(uint32_t id) const
 bool City::GameInterface::IsPanelOpen() const
 {
 	for (const uint32_t id : kPanels) if (IsOnScreen(id)) return true;
-	cIGZWin* const dataViews = window_->GetChildWindowFromID(kDataViews);
-	const cIGZWin* const state = dataViews ? dataViews->GetChildWindowFromIDRecursive(kDataViewsState) : nullptr;
-	return state && state->IsVisible();
+	return false;
+}
+
+cIGZWin* City::GameInterface::DataViewWindow() const
+{
+	cIGZWin* const dataViews = window_ ? window_->GetChildWindowFromID(kDataViews) : nullptr;
+	return dataViews ? dataViews->GetChildWindowFromIDRecursive(kDataViewWindow) : nullptr;
+}
+
+uint32_t City::GameInterface::ShownDataView() const
+{
+	const cIGZWin* const window = DataViewWindow();
+	if (!window || !window->IsVisible()) return 0;
+	const cISC4ViewManager* const manager = view_->GetViewManager();
+	return manager ? *reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(manager) + kBaseViewOffset) : 0;
+}
+
+// As the button of the dashboard (0x007E6FF2) and a button of the window (0x007A0F30). While the window is closed the game
+// shows no data view but those that a tool brings with it (0x007A5610).
+void City::GameInterface::ShowDataView(uint32_t mode)
+{
+	cIGZWin* const window = DataViewWindow();
+	cISC4ViewManager* const manager = window ? view_->GetViewManager() : nullptr;
+	if (!manager) return;
+	if (mode == 0)
+	{
+		if (!window->IsVisible()) return;
+		manager->SetBaseView(0);
+		window->HideWindow();
+		return;
+	}
+	if (!window->IsVisible()) window->ShowWindow();
+	manager->SetBaseView(mode);
 }
 
 // The game has no command for this: its dashboard only changes from one panel to another. It closes them all when the
@@ -240,6 +279,7 @@ void City::GameInterface::Run(const Action& action)
 	case ActionKind::Budget:
 	case ActionKind::Graphs:
 	case ActionKind::Polls:
+	case ActionKind::DataViews:
 	case ActionKind::Catalogue:
 	case ActionKind::Map:
 		break;

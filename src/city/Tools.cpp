@@ -120,7 +120,7 @@ namespace
 		{ Text::God, "god", {}, kGod },
 		{ Text::Advisors, "advisors", Panel(0x49EDF9B7), {}, true },
 		{ Text::Budget, "budget", { ActionKind::Budget, 0 }, {} },
-		{ Text::DataViews, "dataviews", Panel(0x99887755), {} },
+		{ Text::DataViews, "dataviews", { ActionKind::DataViews, 0 }, {} },
 		{ Text::Graphs, "graphs", { ActionKind::Graphs, 0 }, {} },
 		{ Text::Polls, "polls", { ActionKind::Polls, 0 }, {} },
 		{ Text::BuildingStyles, "buildingstyles", Panel(0xABC54125), {} },
