@@ -51,5 +51,5 @@ std::string Locale::GameText(uint32_t instance, uint32_t group)
 {
 	std::string text;
 	Load(group, instance, text);
-	return Catalogue::ToUtf8(text);
+	return Catalogue::OneLine(Catalogue::ToUtf8(text));
 }

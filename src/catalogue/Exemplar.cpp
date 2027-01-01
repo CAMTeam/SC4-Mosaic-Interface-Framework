@@ -62,7 +62,12 @@ std::vector<uint8_t> Catalogue::Exemplar::Bytes(uint32_t property) const
 std::vector<float> Catalogue::Exemplar::Decimals(uint32_t property) const
 {
 	const cIGZVariant* const value = ValueOf(*properties_, property);
-	if (!value || value->GetType() != cIGZVariant::Float32Array) return {};
+	if (!value) return {};
+	if (value->GetType() != cIGZVariant::Float32Array)
+	{
+		float number = 0.0f;
+		return value->GetValFloat32(number) ? std::vector<float>{ number } : std::vector<float>();
+	}
 	const float* const numbers = value->RefFloat32();
 	return numbers ? std::vector<float>(numbers, numbers + value->GetCount()) : std::vector<float>();
 }
@@ -70,10 +75,7 @@ std::vector<float> Catalogue::Exemplar::Decimals(uint32_t property) const
 float Catalogue::Exemplar::Decimal(uint32_t property) const
 {
 	const std::vector<float> list = Decimals(property);
-	if (!list.empty()) return list.front();
-	float number = 0.0f;
-	const cIGZVariant* const value = ValueOf(*properties_, property);
-	return value && value->GetValFloat32(number) ? number : 0.0f;
+	return list.empty() ? 0.0f : list.front();
 }
 
 bool Catalogue::Exemplar::Flag(uint32_t property) const

@@ -25,6 +25,7 @@ namespace
 		constexpr float kPeriods = 30.0f;
 		constexpr float kLegend = 210.0f;
 		constexpr float kLegendRow = 22.0f;
+		constexpr float kSmallestPlot = 240.0f;   // with less room there is no legend
 		constexpr float kAxis = 74.0f;       // the numbers at the left of the lines
 		constexpr float kMoments = 22.0f;    // the dates below them
 		constexpr float kBarName = 190.0f;
@@ -125,7 +126,7 @@ void Statistics::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
 	const float header = Size::kHeader * frame.scale;
 	const ImVec2 end(at.x + width, at.y + header);
 	frame.draw->AddRectFilled(at, end, Theme::kHeader);
-	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::kAccent, Get(frame.texts, Text::Graphs));
+	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::kAccent, Get(frame.texts, page_ == kPollsPage ? Text::Polls : Text::Graphs));
 	if (Theme::HotArea(frame.draw, "close", ImVec2(end.x - header, at.y), end)) Close();
 	Theme::Cross(frame.draw, ImVec2(end.x - header * 0.5f, at.y + header * 0.5f), header * 0.15f, frame.scale);
 }
@@ -228,7 +229,9 @@ void Statistics::Panel::DrawGraph(Frame& frame, ImVec2 at, ImVec2 size, const Gr
 	if (!isRead || frame.data.values.moments.size() < 2) return;
 	const float scale = frame.scale;
 	const ImVec2 from(at.x + Size::kAxis * scale, at.y + (Size::kPeriods + Size::kGap * 1.5f) * scale);
-	const ImVec2 to(at.x + size.x - (Size::kLegend + Size::kGap) * scale, at.y + size.y - Size::kMoments * scale);
+	const float legend = (Size::kLegend + Size::kGap) * scale;
+	const bool hasLegend = at.x + size.x - legend - from.x >= Size::kSmallestPlot * scale;
+	const ImVec2 to(at.x + size.x - (hasLegend ? legend : 0.0f), at.y + size.y - Size::kMoments * scale);
 	if (to.x <= from.x || to.y <= from.y) return;
 
 	const Axis axis = AxisOf(graph, frame.data.values, ShownPlots(graph));
@@ -237,7 +240,7 @@ void Statistics::Panel::DrawGraph(Frame& frame, ImVec2 at, ImVec2 size, const Gr
 	if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(from, to))
 		pointed = static_cast<std::size_t>(std::lround((mouse.x - from.x) / (to.x - from.x) * static_cast<float>(frame.data.values.moments.size() - 1)));
 	DrawLines(frame, from, to, graph, axis, pointed);
-	DrawLegend(frame, ImVec2(to.x + Size::kGap * 2.0f * scale, from.y), ImVec2((Size::kLegend - Size::kGap) * scale, at.y + size.y - from.y), graph, axis, pointed);
+	if (hasLegend) DrawLegend(frame, ImVec2(to.x + Size::kGap * 2.0f * scale, from.y), ImVec2((Size::kLegend - Size::kGap) * scale, at.y + size.y - from.y), graph, axis, pointed);
 }
 
 void Statistics::Panel::DrawPeriods(Frame& frame, ImVec2 at, float width)
@@ -289,11 +292,10 @@ void Statistics::Panel::DrawLines(Frame& frame, ImVec2 from, ImVec2 to, const Gr
 	for (std::size_t plot = 0; plot < graph.plots.size(); ++plot)
 	{
 		points.clear();
-		if (shown[plot])
-			for (std::size_t n = 0; n < values.plots[plot].size(); ++n)
-				if (const std::optional<float>& value = values.plots[plot][n]) points.push_back(ImVec2(xOf(n), yOf(*value)));
+		for (std::size_t n = 0; n < values.plots[plot].size(); ++n)
+			if (const std::optional<float>& value = values.plots[plot][n]) points.push_back(ImVec2(xOf(n), yOf(*value)));
 		hasPoints = hasPoints || points.size() > 1;
-		frame.draw->AddPolyline(points.data(), static_cast<int>(points.size()), ColourOf(graph.plots[plot].colour), std::max(2.0f * scale, 1.0f));
+		if (shown[plot]) frame.draw->AddPolyline(points.data(), static_cast<int>(points.size()), ColourOf(graph.plots[plot].colour), std::max(2.0f * scale, 1.0f));
 	}
 	if (!hasPoints) Theme::TextAt(frame.draw, from.x + Size::kPadding * scale, (from.y + to.y) * 0.5f, Theme::kQuiet, Get(frame.texts, Text::NoHistory));
 

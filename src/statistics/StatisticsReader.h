@@ -13,8 +13,12 @@ namespace Statistics
 		void Load(Data& data);
 		// Returns false when the city has no history to read.
 		bool ReadPolls(cISC4City& city, Data& data) const;
-		// The values of the graph `id` for one of the Periods().
-		bool ReadGraph(cISC4City& city, uint32_t id, std::size_t period, Data& data) const;
+		// The values of a graph for one of the Periods(). The game keeps its history in lists and looks for each value from
+		// their beginning, so an old city takes time: read a part in every frame, until ContinueGraph returns true.
+		// The graph must stay where it is until then.
+		void StartGraph(const Graph& graph, std::size_t period);
+		bool ContinueGraph(cISC4City& city, uint32_t milliseconds);
+		Values TakeGraph();
 
 	private:
 		struct PollSource
@@ -23,6 +27,9 @@ namespace Statistics
 			std::vector<float> curve;
 		};
 		std::array<PollSource, kPolls> polls_;
+		const Graph* graph_ = nullptr;   // the one that is being read
+		std::size_t period_ = 0;
+		Values values_;
 	};
 
 	// The day of the city, counted from a fixed one. 0 without a city.

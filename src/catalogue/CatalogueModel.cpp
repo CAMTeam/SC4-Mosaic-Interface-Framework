@@ -135,6 +135,17 @@ bool Catalogue::IsSecret(const Conditions& conditions)
 
 std::span<const CategoryInfo> Catalogue::Categories() { return kCategories; }
 
+std::string Catalogue::OneLine(std::string_view text)
+{
+	std::string line;
+	for (const char letter : text)
+	{
+		if (letter != '\n' && letter != '\r') line += letter;
+		else if (!line.empty() && line.back() != ' ') line += ' ';
+	}
+	return line;
+}
+
 std::string Catalogue::ToUtf8(std::string_view text)
 {
 	if (IsUtf8(text)) return std::string(text);

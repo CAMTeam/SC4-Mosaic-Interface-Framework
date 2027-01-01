@@ -94,7 +94,11 @@ Axis Statistics::AxisOf(const Graph& graph, const Values& values, const std::vec
 
 float Statistics::LengthOf(const Plot& plot, const Axis& axis, float value)
 {
-	if (plot.combine == Combine::Squeeze) value = value < 0.0f ? axis.lowest * Squeeze(-value, -axis.lowest) : axis.highest * Squeeze(value, axis.highest);
+	if (plot.combine == Combine::Squeeze && plot.scale != 0.0f)
+	{
+		const float plain = value / plot.scale;   // the game applies the factor after this
+		value = plot.scale * (plain < 0.0f ? axis.lowest * Squeeze(-plain, -axis.lowest) : axis.highest * Squeeze(plain, axis.highest));
+	}
 	return std::clamp((value - axis.lowest) / (axis.highest - axis.lowest), 0.0f, 1.0f);
 }
 
@@ -120,17 +124,6 @@ std::string Statistics::Format(float value, float step, Population::NumberStyle 
 	char digits[8]{};
 	std::snprintf(digits, sizeof(digits), "%0*lld", decimals, static_cast<long long>(std::llabs(whole % parts)));
 	return text + style.decimal + digits;
-}
-
-std::string Statistics::OneLine(std::string text)
-{
-	std::string line;
-	for (const char letter : text)
-	{
-		if (letter != '\n' && letter != '\r') line += letter;
-		else if (!line.empty() && line.back() != ' ') line += ' ';
-	}
-	return line;
 }
 
 std::optional<float> Statistics::ScoreOf(std::span<const float> curve, std::optional<float> value)

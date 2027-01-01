@@ -70,13 +70,14 @@ namespace
 		plot.combine = Combine::Squeeze;
 		Check(IsNear(LengthOf(plot, axis, 0), 0.5f) && IsNear(LengthOf(plot, axis, 100), 1.0f) && IsNear(LengthOf(plot, axis, -100), 0.0f), "ends");
 		Check(IsNear(LengthOf(plot, axis, 10), 0.5f + 0.15f), "half of the logarithm, half of the value");
+		plot.scale = 0.5f;
+		Check(IsNear(LengthOf(plot, axis, 50), 0.75f), "the factor comes last");
 	}
 
 	void TestTexts()
 	{
 		Check(Format(12345.4f, 100.0f, kItalian) == "12.345" && Format(7.25f, 0.5f, kItalian) == "7,3" && Format(-0.4f, 0.1f, kItalian) == "-0,4", "numbers");
 		Check(Format(1.05f, 0.02f, kItalian) == "1,05", "two decimals");
-		Check(OneLine("Total\r\nGarbage") == "Total Garbage", "one line");
 	}
 
 	void TestColours()

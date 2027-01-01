@@ -13,6 +13,6 @@ namespace Locale
 	// Replaces `text` with the LTEXT in the language of the game, if there is one.
 	void LoadText(uint32_t instance, std::string& text);
 	constexpr uint32_t kInterfaceTexts = 0x6A231EAA;   // the LTEXT group of most texts of the original interface
-	// A text of the game or of a plugin, or empty.
+	// A text of the game or of a plugin, on one line, or empty.
 	std::string GameText(uint32_t instance, uint32_t group = kInterfaceTexts);
 }
