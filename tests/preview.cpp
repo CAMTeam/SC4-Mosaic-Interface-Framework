@@ -175,7 +175,7 @@ namespace
 			return [icons, buildings = ExampleBuildings(), panel = std::make_shared<Catalogue::Panel>(), frame = 0,
 				category = name == "nothing" ? Catalogue::Category::Landmarks : Catalogue::Category::All](float scale) mutable {
 				if (frame++ == 0) panel->Open(category);
-				panel->Draw(buildings, true, City::EnglishTexts(), *icons, [](uint32_t) { return Catalogue::Panel::Picture(); }, {},
+				panel->Draw(buildings, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {},
 					480.0f * scale, scale); };
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items") bar->Open(&City::Toolbar(true)[3]);

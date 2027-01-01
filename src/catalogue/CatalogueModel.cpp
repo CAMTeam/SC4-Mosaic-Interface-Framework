@@ -1,11 +1,14 @@
 // Occupant groups: SimCity_1.dat (the groups of its buildings) and the tables of the original menus in SimCity 4.exe
-// 1.1.641, 0x00ABC010 to 0x00ABC058: parks 0x1006, rails 0x1300, police 0x1500 and 0x1501, and so on.
+// 1.1.641, 0x00ABC010 to 0x00ABC058: parks 0x1006, rails 0x1300, police 0x1500 and 0x1501, and so on. One difference: the
+// original shows a power plant that burns waste only with the waste buildings (0x007F3ADE), here it is also with the power
+// plants.
 
 #include "catalogue/CatalogueModel.h"
 
 #include <algorithm>
 #include <array>
 #include <tuple>
+#include <utility>
 
 namespace
 {
@@ -19,9 +22,9 @@ namespace
 	constexpr uint32_t kFire[] = { 0x1502 };
 	constexpr uint32_t kEducation[] = { 0x1503, 0x1504, 0x1505, 0x1506 };
 	constexpr uint32_t kHealth[] = { 0x1507 };
-	constexpr uint32_t kTransit[] = { 0x1300, 0x1301, 0x1302, 0x1303, 0x1307, 0x130A, 0x130B };
+	constexpr uint32_t kTransit[] = { 0x1300, 0x130A };
 	constexpr uint32_t kAirports[] = { 0x1508 };
-	constexpr uint32_t kSeaports[] = { 0x1509, 0x1519 };
+	constexpr uint32_t kSeaports[] = { 0x1519 };
 	constexpr uint32_t kParks[] = { 0x1006 };
 	constexpr uint32_t kLandmarks[] = { 0x150A };
 	constexpr uint32_t kRewards[] = { 0x150B };
@@ -102,6 +105,16 @@ namespace
 	}
 }
 
+// 0x007F042C to 0x007F04B8. That only one can be built comes before the cheat there too.
+Catalogue::Availability Catalogue::AvailabilityOf(const Conditions& conditions)
+{
+	if (conditions.forbidden) return Availability::Hidden;
+	if (conditions.alreadyBuilt) return Availability::AlreadyBuilt;
+	if (!conditions.needsToBeEarned || conditions.everythingUnlocked) return Availability::Available;
+	if (conditions.secret) return Availability::Hidden;
+	return conditions.earned ? Availability::Available : Availability::NotYet;
+}
+
 std::span<const CategoryInfo> Catalogue::Categories() { return kCategories; }
 
 uint32_t Catalogue::CategoryBits(std::span<const uint32_t> occupantGroups)
@@ -157,15 +170,19 @@ std::vector<std::size_t> Catalogue::Find(std::span<const Building> buildings, Ca
 		at = end + 1;
 	}
 
-	std::vector<std::size_t> found;
+	// The ranks are made once: sorting compares each building many times.
+	const std::string_view first = words.empty() ? std::string_view() : words.front();
+	std::vector<std::pair<decltype(Rank(buildings[0], first)), std::size_t>> ranked;
 	for (std::size_t n = 0; n < buildings.size(); ++n)
 	{
 		const Building& building = buildings[n];
 		if (building.availability == Availability::Hidden || !(building.categories & Bit(category))) continue;
 		const auto has = [&](std::string_view word) { return building.searchName.find(word) != std::string::npos; };
-		if (std::all_of(words.begin(), words.end(), has)) found.push_back(n);
+		if (std::all_of(words.begin(), words.end(), has)) ranked.emplace_back(Rank(building, first), n);
 	}
-	const std::string_view first = words.empty() ? std::string_view() : words.front();
-	std::stable_sort(found.begin(), found.end(), [&](std::size_t a, std::size_t b) { return Rank(buildings[a], first) < Rank(buildings[b], first); });
+	std::sort(ranked.begin(), ranked.end());
+	std::vector<std::size_t> found;
+	found.reserve(ranked.size());
+	for (const auto& entry : ranked) found.push_back(entry.second);
 	return found;
 }

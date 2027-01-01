@@ -63,7 +63,8 @@ add_custom_command(OUTPUT ${ICON_SOURCE}
 
 add_library(SC4Mosaic SHARED ${MOSAIC_SOURCES} ${GZCOM_SOURCES}
   ${ICON_SOURCE} src/icons/NanoSvg.cpp src/SC4Mosaic.def)
-target_include_directories(SC4Mosaic PRIVATE src ${GZCOM}/include vendor/nanosvg/src)
+target_include_directories(SC4Mosaic PRIVATE src)
+target_include_directories(SC4Mosaic SYSTEM PRIVATE ${GZCOM}/include vendor/nanosvg/src)   # without their warnings
 target_compile_definitions(SC4Mosaic PRIVATE WIN32 _WINDOWS NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_compile_options(SC4Mosaic PRIVATE /permissive- /utf-8)
 # All warnings, as errors, for MOSAIC's own code; none for gzcom-dll and NanoSVG, which are not changed here.

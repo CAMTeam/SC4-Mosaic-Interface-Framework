@@ -28,6 +28,8 @@ namespace City
 		void KeepHidden(int32_t bottomSpace);
 
 		void Run(const Action& action);
+		// The cheat that makes every reward available.
+		bool IsEverythingUnlocked() const;
 		// Null when no city is open.
 		cISC4View3DWin* View() const { return view_; }
 

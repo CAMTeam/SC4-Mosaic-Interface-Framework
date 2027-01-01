@@ -84,7 +84,7 @@ void City::Feature::Work()
 	if (city_ && !original_)
 	{
 		game_.KeepHidden(bottomSpace_);
-		catalogue_.Work(*city_);
+		catalogue_.Work(*city_, game_.IsEverythingUnlocked());
 		map_.Work(*city_, *game_.View());
 	}
 	clicked_ = {};   // what was clicked behind a dialog that this action opened
@@ -104,6 +104,9 @@ void City::Feature::Do(const Action& action)
 		break;
 	case ActionKind::Map:
 		map_.Toggle();
+		break;
+	case ActionKind::Place:
+		if (catalogue_.MayPlace(*city_, action.id, game_.IsEverythingUnlocked())) game_.Run(action);
 		break;
 	case ActionKind::Button:
 	case ActionKind::Menu:

@@ -12,14 +12,8 @@ namespace Catalogue
 	class Panel
 	{
 	public:
-		// The texture of a building's icon, with the part to draw. Without an id a placeholder is drawn.
-		struct Picture
-		{
-			ImTextureID id = {};
-			ImVec2 from = ImVec2(0.0f, 0.0f);
-			ImVec2 to = ImVec2(1.0f, 1.0f);
-		};
-		using PictureOf = std::function<Picture(uint32_t icon)>;
+		// The texture of a building's icon. Without one a placeholder is drawn.
+		using PictureOf = std::function<ImTextureID(uint32_t icon)>;
 
 		void Open(Category category);
 		void Close() { open_ = false; }
@@ -41,7 +35,7 @@ namespace Catalogue
 
 		bool open_ = false;
 		bool stale_ = true;
-		bool focusSearch_ = false;
+		bool scrollToTop_ = false;
 		Category category_ = Category::All;
 		std::array<char, 96> search_{};
 		std::vector<std::size_t> found_;

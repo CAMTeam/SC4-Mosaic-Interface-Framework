@@ -141,8 +141,8 @@ void Map::Feature::UpdateView(cISC4City& city, cISC4View3DWin& view)
 	for (std::size_t n = 0; n < 4; ++n)
 	{
 		float world[3]{};
-		// Also outside of the city, where the corners often are.
-		if (renderer->PickTerrainAlways(corners[n][0], corners[n][1], world, false)) view_.corners[n] = { world[0] / sizeX, world[2] / sizeZ };
+		// This one also finds points outside of the city, where the corners often are. `true` as at 0x007A7C65.
+		if (renderer->PickTerrainAlways(corners[n][0], corners[n][1], world, true)) view_.corners[n] = { world[0] / sizeX, world[2] / sizeZ };
 		else view_.hasCorners = false;
 	}
 }

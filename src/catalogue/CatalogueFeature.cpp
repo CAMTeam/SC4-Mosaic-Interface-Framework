@@ -7,7 +7,7 @@ namespace
 	// A frame at 60 per second has 16 ms: reading must not make the game stutter.
 	constexpr uint32_t kReadingMilliseconds = 3;
 	constexpr uint32_t kReadingMillisecondsWhenOpen = 12;
-	constexpr uint64_t kAvailabilityMilliseconds = 2000;
+	constexpr uint64_t kUpdateMilliseconds = 500;
 }
 
 void Catalogue::Feature::SetCity(cISC4City*)
@@ -15,6 +15,7 @@ void Catalogue::Feature::SetCity(cISC4City*)
 	reader_.Stop();
 	panel_.Close();
 	panel_.Invalidate();
+	textures_.Clear();
 	started_ = false;
 	nextUpdate_ = 0;
 }
@@ -31,15 +32,22 @@ uint32_t Catalogue::Feature::Render(const City::Texts& texts, const IconSet& ico
 		style, bottom, scale);
 }
 
-void Catalogue::Feature::Work(cISC4City& city)
+void Catalogue::Feature::Work(cISC4City& city, bool everythingUnlocked)
 {
 	if (!started_) reader_.Start(city);
 	started_ = true;
-	if (reader_.Advance(city, panel_.IsOpen() ? kReadingMillisecondsWhenOpen : kReadingMilliseconds)) panel_.Invalidate();
+	const bool added = reader_.Advance(city, panel_.IsOpen() ? kReadingMillisecondsWhenOpen : kReadingMilliseconds);
+	if (added && reader_.IsComplete()) panel_.Invalidate();
 	if (!panel_.IsOpen()) return;
 	textures_.LoadWanted();
 	const uint64_t now = GetTickCount64();
 	if (now < nextUpdate_) return;
-	nextUpdate_ = now + kAvailabilityMilliseconds;
-	if (reader_.UpdateAvailability(city)) panel_.Invalidate();
+	nextUpdate_ = now + kUpdateMilliseconds;
+	if (reader_.UpdateAvailability(city, everythingUnlocked) || !reader_.IsComplete()) panel_.Invalidate();
+}
+
+bool Catalogue::Feature::MayPlace(cISC4City& city, uint32_t lot, bool everythingUnlocked)
+{
+	if (reader_.UpdateAvailability(city, everythingUnlocked)) panel_.Invalidate();
+	return reader_.IsAvailable(lot);
 }

@@ -52,6 +52,26 @@ namespace
 		Check(ToUtf8("\x80 \x92") == "\xE2\x82\xAC \xE2\x80\x99", "the signs that only Windows-1252 has");
 	}
 
+	void TestAvailability()
+	{
+		Conditions reward;
+		Check(AvailabilityOf(reward) == Availability::Available, "a building without conditions");
+		reward.needsToBeEarned = true;
+		Check(AvailabilityOf(reward) == Availability::NotYet, "not earned");
+		reward.secret = true;
+		Check(AvailabilityOf(reward) == Availability::Hidden, "not earned and secret");
+		reward.everythingUnlocked = true;
+		Check(AvailabilityOf(reward) == Availability::Available, "the cheat");
+		reward.alreadyBuilt = true;
+		Check(AvailabilityOf(reward) == Availability::AlreadyBuilt, "only one, also with the cheat");
+		Conditions earned;
+		earned.needsToBeEarned = earned.earned = true;
+		Check(AvailabilityOf(earned) == Availability::Available, "earned");
+		Conditions nuclear;
+		nuclear.forbidden = nuclear.everythingUnlocked = true;
+		Check(AvailabilityOf(nuclear) == Availability::Hidden, "the nuclear free zone");
+	}
+
 	void TestFind()
 	{
 		std::vector<Building> buildings = { Make("Large Police Station", 0x1501, 2, 500), Make("Police Station", 0x1500, 3, 150),
@@ -72,6 +92,7 @@ int main()
 {
 	TestCategories();
 	TestTexts();
+	TestAvailability();
 	TestFind();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
 	return failures ? 1 : 0;

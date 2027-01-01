@@ -90,9 +90,18 @@ namespace
 	{
 		const IconSet icons;
 		for (const Catalogue::CategoryInfo& category : Catalogue::Categories()) Check(icons.Has(category.icon), category.icon.data());
+		std::set<uint32_t> reachable;
+		const auto add = [&](const Action& action) { if (action.kind == ActionKind::Catalogue) reachable.insert(action.id); };
 		for (const Tool& tool : Toolbar(true))
-			for (const Item& item : tool.items)
-				Check(item.action.kind != ActionKind::Catalogue || item.action.id < Catalogue::Categories().size(), "the category exists");
+		{
+			add(tool.action);
+			for (const Item& item : tool.items) add(item.action);
+		}
+		const auto has = [&](Catalogue::Category category) { return reachable.contains(static_cast<uint32_t>(category)); };
+		using enum Catalogue::Category;
+		Check(has(All) && has(Power) && has(Water) && has(Waste) && has(Police) && has(Fire) && has(Education) && has(Health) &&
+			has(Transit) && has(Airports) && has(Seaports), "the tools open their categories");
+		Check(*reachable.rbegin() < Catalogue::Categories().size(), "and no other");
 	}
 
 	void TestNewCity()

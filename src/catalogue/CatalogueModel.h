@@ -31,6 +31,19 @@ namespace Catalogue
 
 	enum class Availability { Available, NotYet, AlreadyBuilt, Hidden };
 
+	// What the game says about a building with conditions.
+	struct Conditions
+	{
+		bool forbidden = false;             // by an ordinance
+		bool alreadyBuilt = false;          // and allowed only once
+		bool needsToBeEarned = false;
+		bool earned = false;
+		bool secret = false;                // not shown until it is earned
+		bool everythingUnlocked = false;    // the cheat of the game
+	};
+	// The rules of the original menus.
+	Availability AvailabilityOf(const Conditions& conditions);
+
 	struct Building
 	{
 		uint32_t type = 0;     // instance of its exemplar

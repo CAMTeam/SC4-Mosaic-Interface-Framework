@@ -64,6 +64,9 @@ jobs:
           g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/map_test.cpp src/map/MapModel.cpp -o map_test
           ./map_test
 
+      - name: Compare the two places of the version
+        run: grep -qF "MOSAIC_VERSION_STR \"$(cat VERSION)\"" src/version.h
+
       - name: Test the texts
         run: python3 tests/test_locale_texts.py
 

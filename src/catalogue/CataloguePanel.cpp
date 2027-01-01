@@ -10,7 +10,7 @@ namespace
 	// Sizes at scale 1, for a game window 1080 pixels high.
 	namespace Size
 	{
-		constexpr float kWidth = 940.0f;
+		constexpr float kWidth = 860.0f;     // leaves room for the map at 1280x1024
 		constexpr float kHeight = 440.0f;
 		constexpr float kHeader = 44.0f;
 		constexpr float kCategories = 210.0f;
@@ -91,7 +91,7 @@ namespace
 	}
 
 	// One building. True when the player chose it.
-	bool DrawCard(const Building& building, const Panel::Picture& picture, const City::Texts& texts, const IconSet& icons,
+	bool DrawCard(const Building& building, ImTextureID picture, const City::Texts& texts, const IconSet& icons,
 		Population::NumberStyle style, ImVec2 from, ImVec2 to, float scale)
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
@@ -104,7 +104,7 @@ namespace
 		const float margin = (to.y - from.y - size) * 0.5f;
 		const ImVec2 corner(from.x + margin, from.y + margin);
 		const ImVec2 end(corner.x + size, corner.y + size);
-		if (picture.id) draw->AddImage(picture.id, corner, end, picture.from, picture.to, available ? IM_COL32_WHITE : IM_COL32(255, 255, 255, 90));
+		if (picture) draw->AddImage(picture, corner, end, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), available ? IM_COL32_WHITE : IM_COL32(255, 255, 255, 90));
 		else icons.Draw(draw, "civic", ImVec2((corner.x + end.x) * 0.5f, (corner.y + end.y) * 0.5f), size * 0.6f, 0.4f);
 
 		const float left = end.x + margin;
@@ -127,8 +127,7 @@ void Catalogue::Panel::Open(Category category)
 	open_ = true;
 	category_ = category;
 	search_.fill('\0');
-	// Only here the player surely wants to type: with the focus in the search, the keys of the game do not work.
-	focusSearch_ = category == Category::All;
+	scrollToTop_ = true;
 	stale_ = true;
 }
 
@@ -179,9 +178,7 @@ void Catalogue::Panel::DrawHeader(const City::Texts& texts, ImVec2 at, float wid
 
 	ImGui::SetCursorScreenPos(ImVec2(cross.x - (Size::kSearch + Size::kPadding) * scale, middle - ImGui::GetFrameHeight() * 0.5f));
 	ImGui::SetNextItemWidth(Size::kSearch * scale);
-	if (focusSearch_) ImGui::SetKeyboardFocusHere();
-	focusSearch_ = false;
-	if (ImGui::InputTextWithHint("##search", Get(texts, Text::Search).c_str(), search_.data(), search_.size())) stale_ = true;
+	if (ImGui::InputTextWithHint("##search", Get(texts, Text::Search).c_str(), search_.data(), search_.size())) stale_ = scrollToTop_ = true;
 }
 
 void Catalogue::Panel::DrawCategories(const City::Texts& texts, const IconSet& icons, ImVec2 at, float height, float scale)
@@ -196,7 +193,7 @@ void Catalogue::Panel::DrawCategories(const City::Texts& texts, const IconSet& i
 		const ImVec2 from(at.x, y), to(at.x + width, y + row);
 		if (info.category == category_) draw->AddRectFilled(from, to, Theme::kOpen);
 		ImGui::PushID(static_cast<int>(info.category));
-		if (Theme::HotArea(draw, "category", from, to)) { category_ = info.category; stale_ = true; }
+		if (Theme::HotArea(draw, "category", from, to)) { category_ = info.category; stale_ = scrollToTop_ = true; }
 		ImGui::PopID();
 		const float icon = std::min(Size::kIcon * scale, row * 0.8f);
 		icons.Draw(draw, info.icon, ImVec2(at.x + Size::kPadding * scale + icon * 0.5f, y + row * 0.5f), icon);
@@ -210,9 +207,8 @@ uint32_t Catalogue::Panel::DrawBuildings(std::span<const Building> buildings, bo
 {
 	uint32_t chosen = 0;
 	ImGui::SetCursorScreenPos(at);
-	// Every category and search has its own scroll position, so a new one starts at the top.
-	ImGui::PushID(static_cast<int>(category_));
-	ImGui::PushID(search_.data());
+	if (scrollToTop_) ImGui::SetNextWindowScroll(ImVec2(0.0f, 0.0f));
+	scrollToTop_ = false;
 	if (ImGui::BeginChild("buildings", size, ImGuiChildFlags_None, ImGuiWindowFlags_NoNav))
 	{
 		const float gap = Size::kGap * scale;
@@ -246,7 +242,5 @@ uint32_t Catalogue::Panel::DrawBuildings(std::span<const Building> buildings, bo
 			}
 	}
 	ImGui::EndChild();
-	ImGui::PopID();
-	ImGui::PopID();
 	return chosen;
 }

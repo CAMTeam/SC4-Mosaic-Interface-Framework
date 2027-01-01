@@ -19,7 +19,7 @@ namespace Catalogue
 		~IconTextures();
 
 		// Call while drawing. Without a picture yet, it is read by the next LoadWanted.
-		Panel::Picture Get(uint32_t icon);
+		ImTextureID Get(uint32_t icon);
 		// Reads some of the images that were asked for. Call outside of drawing.
 		void LoadWanted();
 		// Call while ImGui still exists.
@@ -28,12 +28,15 @@ namespace Catalogue
 	private:
 		struct Entry
 		{
-			std::vector<uint32_t> pixels;            // until the texture is made
+			std::vector<uint32_t> pixels;            // only until the texture is made
 			uint32_t width = 0;
 			uint32_t height = 0;
 			bool loaded = false;
+			bool used = false;                       // since the last LoadWanted
 			std::unique_ptr<ImGuiTexture> texture;
 		};
+
+		void RemoveUnused();
 
 		cIGZImGuiService& service_;
 		std::map<uint32_t, Entry> entries_;

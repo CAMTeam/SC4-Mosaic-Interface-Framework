@@ -52,6 +52,9 @@ namespace
 	constexpr uint32_t kNewsWindow = 0xAA231508;
 	constexpr uint32_t kPlaceLotTool = 0xEC3E82F8;      // command; its parameter is the lot (0x007F31F0)
 
+	// Set by the cheat (0x007F3567) and read by the building menus (0x007F04A0), in the object of the view.
+	constexpr std::size_t kEverythingUnlockedOffset = 0x446;
+
 	constexpr uint32_t kToggleMayorPanel = 0x6A935CA4;  // command, see Tools.cpp
 
 	// The windows that the dashboard opens.
@@ -232,6 +235,11 @@ void City::GameInterface::Click(uint32_t button)
 	Log::Write(Log::Level::Warning, "City interface: the game has no button 0x%08X now.", button);
 }
 
+bool City::GameInterface::IsEverythingUnlocked() const
+{
+	return view_ && reinterpret_cast<const uint8_t*>(view_)[kEverythingUnlockedOffset] != 0;
+}
+
 void City::GameInterface::PlaceLot(uint32_t lot)
 {
 	const cIGZCommandServerPtr commands;
@@ -247,7 +255,7 @@ void City::GameInterface::PlaceLot(uint32_t lot)
 void City::GameInterface::ToggleNews()
 {
 	cIGZWin* const strip = window_->GetChildWindowFromID(kNewsStrip);
-	if (!strip) return;
+	if (!strip || !window_->GetChildWindowFromID(kNewsWindow)) return;   // the game does not check the second one
 	const bool before = IsOnScreen(kNewsWindow);
 	SendClick(*strip, kOpenNews);
 	if (IsOnScreen(kNewsWindow) == before) SendClick(*strip, kOpenNews);

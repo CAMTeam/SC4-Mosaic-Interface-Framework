@@ -20,7 +20,6 @@ namespace Map
 	{
 	public:
 		void Toggle() { open_ = !open_; }
-		void Close() { open_ = false; }
 		bool IsOpen() const { return open_; }
 
 		// `bottom`: the map ends above it. Returns where on the city the player wants to look, from 0 to 1.
