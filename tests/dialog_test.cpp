@@ -73,13 +73,14 @@ namespace
 		skyline[0] = nearly;
 		skyline[5] = rounded;
 		Check(IsArtOnPaper(skyline, kWidth), "a drawing that should disappear into the window around it");
-		Check(IsArtOnPaper(filled(ink, 200, 120), kWidth) && !IsArtOnPaper(filled(ink, 200, 130), kWidth), "up to a quarter of the edge is ink");
+		Check(IsArtOnPaper(filled(ink, 200, 120), kWidth) && !IsArtOnPaper(filled(ink, 200, 121), kWidth), "up to a quarter of the edge is ink");
 		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, white), kWidth), "a photo on white");
 		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, ink), kWidth), "a dark banner");
 		Check(!IsArtOnPaper(std::vector<uint32_t>(kSize, paper & 0x00FFFFFF), kWidth), "transparent at the edge");
-		Check(IsArtOnPaper(filled(red, 200, 40), kWidth) && !IsArtOnPaper(filled(red, 200, 50), kWidth), "one with colours stays as it is");
-		// The rating strips of the query windows, such as the apples of a school: 120 by 22, full of colours or almost empty.
+		Check(IsArtOnPaper(filled(red, 200, 40), kWidth) && !IsArtOnPaper(filled(red, 200, 41), kWidth), "one with colours stays as it is");
+		// The rating strips of the query windows, such as the apples of a school, are 120 by 22.
 		Check(!IsArtOnPaper(std::vector<uint32_t>(120 * 22, paper), 120), "a rating of the game never changes");
+		Check(!IsArtOnPaper(std::vector<uint32_t>(390, paper), kWidth) && IsArtOnPaper(std::vector<uint32_t>(400, paper), kWidth), "40 pixels high");
 		Check(!IsArtOnPaper({}, 0) && !IsArtOnPaper({ paper }, 0), "nothing");
 	}
 
