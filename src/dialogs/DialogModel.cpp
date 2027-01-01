@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 {
@@ -62,6 +63,28 @@ void Dialogs::Darken(std::vector<uint32_t>& pixels)
 		const auto moved = [&](float part) { return static_cast<uint32_t>(std::lround(std::clamp(wanted + (part - middle) * distance, 0.0f, 255.0f))); };
 		pixel = (pixel & 0xFF000000u) | moved(blue) << 16 | moved(green) << 8 | moved(red);
 	}
+}
+
+bool Dialogs::IsArtOnPaper(const std::vector<uint32_t>& pixels, uint32_t width)
+{
+	constexpr int kPaper[] = { 222, 232, 227 };   // red, green and blue of the fill of the query windows in SimCity_1.dat
+	constexpr int kNear = 12;                     // plugins are not exact, and images of 16 bits round the colours
+	constexpr int kStrong = 60;                   // the difference between red, green and blue in a colour that Darken would spoil
+	constexpr std::size_t kLowest = 40;           // the symbols and rating strips of the game are up to 22 high
+	const std::size_t height = width ? pixels.size() / width : 0;
+	if (height < kLowest) return false;
+	std::size_t edge = 0, paper = 0, coloured = 0;
+	for (std::size_t i = 0; i < height * width; ++i)
+	{
+		const std::size_t x = i % width, y = i / width;
+		const int parts[] = { static_cast<int>(pixels[i] & 0xFF), static_cast<int>(pixels[i] >> 8 & 0xFF), static_cast<int>(pixels[i] >> 16 & 0xFF) };
+		const bool isSeen = pixels[i] >> 24 >= 128;
+		if (isSeen && std::max({ parts[0], parts[1], parts[2] }) - std::min({ parts[0], parts[1], parts[2] }) > kStrong) ++coloured;
+		if (x != 0 && y != 0 && x != width - 1 && y != height - 1) continue;
+		++edge;
+		if (isSeen && std::abs(parts[0] - kPaper[0]) <= kNear && std::abs(parts[1] - kPaper[1]) <= kNear && std::abs(parts[2] - kPaper[2]) <= kNear) ++paper;
+	}
+	return paper * 4 >= edge * 3 && coloured * 10 <= height * width;
 }
 
 bool Dialogs::HasOneColour(const std::vector<uint32_t>& pixels)

@@ -157,7 +157,7 @@ void Dialogs::Panel::DrawText(Frame& frame, const Control& control, ImVec2 from,
 	}
 	if (isRow || !control.isWrapped)
 	{
-		const ImVec2 end(to.x - gutter, isRow ? to.y : from.y + size * 1.3f);
+		const ImVec2 end(to.x - gutter, isRow || control.isLabel ? to.y : from.y + size * 1.3f);
 		Line(frame.draw, control.text, ImVec2(from.x + gutter, from.y), end, control.align, size, Size::kSmallestText * scale, colour);
 		return;
 	}
@@ -200,6 +200,17 @@ void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from,
 
 void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
 {
+	if (control.isLabel)
+	{
+		// No light under the mouse: it would look like a button. A click is passed on, as in the original.
+		ImGui::SetCursorScreenPos(from);
+		ImGui::SetNextItemAllowOverlap();
+		const bool isClicked = ImGui::InvisibleButton("label", ImVec2(to.x - from.x, to.y - from.y));
+		if (control.isEnabled && isClicked) Act(frame.action, control, Action::Kind::Click);
+		if (control.isEnabled) Hint(control.hint, frame.scale);
+		DrawText(frame, control, from, to);
+		return;
+	}
 	const Picture picture = control.text.empty() ? frame.pictureOf(control.id) : Picture();
 	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
