@@ -46,13 +46,36 @@ namespace Theme
 		draw->AddText(ImVec2(x, middle - ImGui::GetTextLineHeight() * 0.5f), colour, text.c_str());
 	}
 
+	// What ImGui draws itself, such as text fields and scroll bars, for as long as the object lives. Its own colours belong to
+	// every plugin of the player.
+	class ImGuiColours
+	{
+	public:
+		ImGuiColours()
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, palette.strong);
+			ImGui::PushStyleColor(ImGuiCol_TextDisabled, palette.quiet);
+			ImGui::PushStyleColor(ImGuiCol_InputTextCursor, palette.strong);
+			ImGui::PushStyleColor(ImGuiCol_TextSelectedBg, palette.open);
+			ImGui::PushStyleColor(ImGuiCol_FrameBg, palette.card);
+			ImGui::PushStyleColor(ImGuiCol_Border, palette.edge);
+			ImGui::PushStyleColor(ImGuiCol_ChildBg, kNothing);
+			ImGui::PushStyleColor(ImGuiCol_PopupBg, palette.header);
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, kNothing);
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, palette.edge);
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, palette.quiet);
+			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, palette.accent);
+		}
+		~ImGuiColours() { ImGui::PopStyleColor(12); }
+		ImGuiColours(const ImGuiColours&) = delete;
+		ImGuiColours& operator=(const ImGuiColours&) = delete;
+	};
+
 	// A tip beside the mouse. The one of ImGui would have the colours of other plugins.
 	inline void Tip(const std::string& text, float padding, float width)
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(padding, padding));
-		ImGui::PushStyleColor(ImGuiCol_PopupBg, palette.header);
-		ImGui::PushStyleColor(ImGuiCol_Border, palette.edge);
-		ImGui::PushStyleColor(ImGuiCol_Text, palette.strong);
+		const ImGuiColours colours;
 		if (ImGui::BeginTooltip())
 		{
 			ImGui::PushTextWrapPos(width);
@@ -60,7 +83,6 @@ namespace Theme
 			ImGui::PopTextWrapPos();
 			ImGui::EndTooltip();
 		}
-		ImGui::PopStyleColor(3);
 		ImGui::PopStyleVar();
 	}
 

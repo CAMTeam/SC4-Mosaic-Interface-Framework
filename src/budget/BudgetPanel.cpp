@@ -31,7 +31,6 @@ namespace
 		constexpr float kFundingEnd = 176.0f;   // from there to the right: percents and money
 	}
 
-
 	constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoFocusOnAppearing |
 		ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoSavedSettings;
@@ -125,9 +124,7 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, Theme::kNothing);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::palette.edge);
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::kNothing);
+	const Theme::ImGuiColours colours;
 
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
@@ -168,7 +165,6 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 		ImGui::PopID();
 	}
 	ImGui::End();
-	ImGui::PopStyleColor(3);
 	ImGui::PopStyleVar(5);
 	ImGui::PopFont();
 	return frame.change;

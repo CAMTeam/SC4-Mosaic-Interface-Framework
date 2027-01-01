@@ -11,7 +11,10 @@ SOURCES = Path(__file__).resolve().parent.parent / "src"
 PALETTE = SOURCES / "core" / "Theme.h"
 
 # A colour written as numbers. One that is made from a variable, such as the colour of a graph of the game, is allowed.
-WRITTEN_COLOUR = re.compile(r"IM_COL32\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,|ImVec4\(\s*[\d.]+f?\s*,|\bImVec4\s+\w+\(\s*[\d.]+f?\s*,|ImColor\(|IM_COL32_(?:BLACK|WHITE)")
+NUMBER = r"\s*(?:0x[0-9A-Fa-f]+|[\d.]+f?)u?\s*"
+WRITTEN_COLOUR = re.compile(rf"IM_COL32\({NUMBER},{NUMBER},{NUMBER},|\bImVec4(?:\s+\w+)?\s*[({{]{NUMBER},|ImColor\(|IM_COL32_(?:BLACK|WHITE)"
+                            # A colour as one number, and the tip of ImGui, which has the colours of other plugins.
+                            r"|\bImU32\s+\w+\s*=\s*0x|SetTooltip\(")
 
 
 def written_colours(text):
@@ -21,6 +24,7 @@ def written_colours(text):
 class PaletteTest(unittest.TestCase):
     def test_finds_a_written_colour(self):
         self.assertEqual(written_colours("a\ndraw(IM_COL32(1, 2, 3, 255));\nconst ImVec4 bad(0.9f, 0.3f, 0.3f, 1.0f);"), [2, 3])
+        self.assertEqual(written_colours("IM_COL32(0xFF, 2, 3, 255)\nImVec4{ 0.9f, 0.3f }\nImU32 red = 0xFF0000FF;\nImGui::SetTooltip(text);"), [1, 2, 3, 4])
         self.assertEqual(written_colours("IM_COL32(rgb >> 16, 2, 3, 255) ImVec4(from.x, from.y)"), [])
 
     def test_colours_are_only_in_the_palette(self):

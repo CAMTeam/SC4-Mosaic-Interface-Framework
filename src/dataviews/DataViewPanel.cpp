@@ -72,9 +72,7 @@ bool DataViews::Panel::Draw(const Data& data, const City::Texts& texts, bool isM
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, Theme::kNothing);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::palette.edge);
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::kNothing);
+	const Theme::ImGuiColours colours;
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
 	if (ImGui::Begin("##SC4MosaicDataViews", nullptr, kWindowFlags))
@@ -93,7 +91,6 @@ bool DataViews::Panel::Draw(const Data& data, const City::Texts& texts, bool isM
 		frame.draw->AddRect(at, end, Theme::palette.edge);
 	}
 	ImGui::End();
-	ImGui::PopStyleColor(3);
 	ImGui::PopStyleVar(5);
 	ImGui::PopFont();
 	return isMapClicked;

@@ -47,24 +47,17 @@ namespace
 			ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
 			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f * scale, 4.0f * scale));
-			ImGui::PushStyleColor(ImGuiCol_Text, Theme::palette.strong);
-			ImGui::PushStyleColor(ImGuiCol_TextDisabled, Theme::palette.quiet);
-			ImGui::PushStyleColor(ImGuiCol_FrameBg, Theme::palette.card);
-			ImGui::PushStyleColor(ImGuiCol_Border, Theme::palette.edge);
-			ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::kNothing);
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, Theme::kNothing);
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::palette.edge);
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, Theme::palette.quiet);
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, Theme::palette.accent);
 		}
 		~StyleScope()
 		{
-			ImGui::PopStyleColor(9);
 			ImGui::PopStyleVar(9);
 			ImGui::PopFont();
 		}
 		StyleScope(const StyleScope&) = delete;
 		StyleScope& operator=(const StyleScope&) = delete;
+
+	private:
+		const Theme::ImGuiColours colours_;
 	};
 
 	std::string Price(const Item& item, const City::Texts& texts, Population::NumberStyle style)
@@ -79,7 +72,6 @@ namespace
 	void DrawDescription(const std::string& name, const std::string& description, float scale)
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Size::kPadding * scale, Size::kPadding * scale));
-		ImGui::PushStyleColor(ImGuiCol_PopupBg, Theme::palette.header);
 		if (ImGui::BeginTooltip())
 		{
 			ImGui::PushTextWrapPos(380.0f * scale);
@@ -90,7 +82,6 @@ namespace
 			ImGui::PopTextWrapPos();
 			ImGui::EndTooltip();
 		}
-		ImGui::PopStyleColor();
 		ImGui::PopStyleVar();
 	}
 

@@ -86,9 +86,7 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, Theme::kNothing);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::palette.edge);
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::kNothing);
+	const Theme::ImGuiColours colours;
 
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
@@ -114,7 +112,6 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 		else DrawPolls(frame, page, room);
 	}
 	ImGui::End();
-	ImGui::PopStyleColor(3);
 	ImGui::PopStyleVar(5);
 	ImGui::PopFont();
 }
