@@ -5,6 +5,7 @@
 #include "city/CityBar.h"
 #include "city/GameInterface.h"
 #include "core/Ui.h"
+#include "dialogs/DialogFeature.h"
 #include "map/MapFeature.h"
 
 #include <functional>
@@ -42,6 +43,7 @@ namespace City
 		Catalogue::Feature catalogue_;
 		Map::Feature map_;
 		Budget::Feature budget_;
+		Dialogs::Feature dialogs_;
 		GameInterface game_;
 		Texts texts_ = EnglishTexts();
 		Status status_;

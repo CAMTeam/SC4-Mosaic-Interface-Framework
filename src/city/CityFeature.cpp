@@ -27,7 +27,7 @@ namespace
 
 City::Feature::Feature(Ui& ui, cIGZImGuiService& service, std::function<void()> askForWork, std::function<void()> togglePopulation)
 	: ui_(ui), askForWork_(std::move(askForWork)), togglePopulation_(std::move(togglePopulation)), bar_(icons_),
-	catalogue_(service), map_(service), style_(Locale::WindowsNumberStyle())
+	catalogue_(service), map_(service), dialogs_(service), style_(Locale::WindowsNumberStyle())
 {
 }
 
@@ -43,6 +43,7 @@ void City::Feature::SetCity(cISC4City* city)
 	catalogue_.SetCity(city);
 	map_.SetCity(city);
 	budget_.SetCity(city);
+	dialogs_.Forget();
 	if (!city) return;
 	if (!game_.Open())
 	{
@@ -62,6 +63,7 @@ void City::Feature::Render()
 	const float scale = ui_.Scale();
 	if (original_)
 	{
+		dialogs_.Forget();
 		if (bar_.DrawReturnButton(scale)) original_ = false;
 		return;
 	}
@@ -77,6 +79,7 @@ void City::Feature::Render()
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
 	budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
 	if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
+	dialogs_.Render(scale);   // over everything else
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
 }
@@ -91,6 +94,8 @@ void City::Feature::AskForWork()
 void City::Feature::Work()
 {
 	asked_ = false;
+	// Also inside the loop of a dialog that one of the clicks below opened.
+	if (cIGZWinMgr* const windows = city_ && !original_ ? game_.Windows() : nullptr) dialogs_.Work(*windows);
 	// A dialog opened by a click runs the game's loop inside it, and this is called again from there.
 	if (working_ || !city_) return;
 	const Action action = std::exchange(clicked_, {});
@@ -154,6 +159,7 @@ void City::Feature::ReleaseTextures()
 {
 	catalogue_.Clear();
 	map_.Clear();
+	dialogs_.Clear();
 }
 
 void City::Feature::Refresh(cISC4City& city)

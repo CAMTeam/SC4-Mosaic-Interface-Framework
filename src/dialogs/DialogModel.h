@@ -1,0 +1,65 @@
+// A dialog of the game, such as a query window, as MOSAIC draws it. No game and no ImGui here, so the tests can run it.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace Dialogs
+{
+	struct Area
+	{
+		int32_t left = 0, top = 0, right = 0, bottom = 0;
+		int32_t Width() const { return right - left; }
+		int32_t Height() const { return bottom - top; }
+	};
+
+	enum class Kind { Text, Edit, Button, Check, Slider, Picture };
+	enum class Align { Left, Centre, Right };
+
+	struct Control
+	{
+		Kind kind = Kind::Text;
+		uint64_t id = 0;            // of the control in the game, for as long as the dialog is open
+		Area area;                  // in the dialog, in pixels of the original
+		std::string text;
+		std::string hint;
+		Align align = Align::Left;
+		uint32_t colour = 0;        // of the text in the original: 0xRRGGBB
+		bool isWrapped = false;
+		bool isEnabled = true;
+		bool isOn = false;          // a check box that is ticked, a button that is down
+		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
+	};
+
+	struct Dialog
+	{
+		uint64_t id = 0;
+		Area place;                 // on the screen
+		std::vector<Control> controls;   // from back to front
+	};
+
+	// What the player did in the window.
+	struct Action
+	{
+		enum class Kind { None, Click, Slide, Release, Write };
+		Kind kind = Kind::None;
+		uint64_t dialog = 0;
+		uint64_t control = 0;
+		int32_t value = 0;          // of a slider
+		std::string text;           // of a field
+	};
+
+	// What a colour of the original says. Its texts are dark blue on light grey; only strong colours have a meaning.
+	enum class Tone { Plain, Good, Bad, Other };
+	Tone ToneOf(uint32_t colour);
+
+	// The background of the original window, or a picture so large that it can only be one.
+	bool IsBackground(const Area& picture, const Area& dialog);
+
+	// How many times larger than the original. It must cover the original window, which stays below it: at least 1, even when
+	// that is too large for the screen.
+	float ScaleOf(const Area& dialog, float wanted, float screenWidth, float screenHeight);
+
+	// Where a window of this size begins so that it is in the middle of the original and inside the screen, and covers it.
+	float Position(float originalFrom, float originalSize, float size, float screen);
+}

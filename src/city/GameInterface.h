@@ -8,6 +8,7 @@
 #include <vector>
 
 class cIGZWin;
+class cIGZWinMgr;
 class cISC4View3DWin;
 
 namespace City
@@ -22,6 +23,8 @@ namespace City
 
 		// True while a dialog waits for the player: the original buttons do not work then either.
 		bool IsDialogOpen() const;
+		// Null when no city is open.
+		cIGZWinMgr* Windows() const;
 		void ShowOriginal();
 		// Hides the original toolbars again if the game has shown them, and lifts its other windows, such as the budget, above
 		// the lowest `bottomSpace` pixels of the screen.

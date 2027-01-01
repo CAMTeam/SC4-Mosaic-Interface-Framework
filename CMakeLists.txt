@@ -33,11 +33,17 @@ set(MOSAIC_SOURCES
   src/city/StatusModel.cpp
   src/city/StatusReader.cpp
   src/city/Tools.cpp
+  src/core/BufferPixels.cpp
   src/core/Locale.cpp
   src/core/Log.cpp
   src/core/ModulePath.cpp
   src/core/Settings.cpp
   src/core/Ui.cpp
+  src/dialogs/DialogFeature.cpp
+  src/dialogs/DialogModel.cpp
+  src/dialogs/DialogPanel.cpp
+  src/dialogs/DialogPictures.cpp
+  src/dialogs/DialogReader.cpp
   src/icons/IconSet.cpp
   src/map/MapFeature.cpp
   src/map/MapModel.cpp

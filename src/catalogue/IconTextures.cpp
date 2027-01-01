@@ -1,4 +1,5 @@
 #include "catalogue/IconTextures.h"
+#include "core/BufferPixels.h"
 
 #include "cGZPersistResourceKey.h"
 #include "cIGZBuffer.h"
@@ -15,40 +16,17 @@ namespace
 {
 	constexpr uint32_t kImageType = 0x856DDBAC;
 	constexpr uint32_t kIconGroup = 0x6A386D26;    // 0x007F0388
-	constexpr uint32_t kReadLock = 0x40;           // the flag with which the game reads pixels
 	constexpr std::size_t kImagesAtOnce = 8;
 	constexpr std::size_t kMostIcons = 256;
-	constexpr uint32_t kFrames = 4;
-	constexpr uint32_t kLargest = 1024;
-	constexpr uint32_t kNothing = 0x00FF00FF;      // magenta, transparent
+	constexpr int32_t kFrames = 4;
 
-	// Most icons are strips of four frames: disabled, normal, pressed, highlighted. Only the normal one is read. The pixels
-	// are red, green, blue and alpha. Magenta is the game's colour for "nothing".
-	bool ReadPixels(cIGZBuffer& image, std::vector<uint32_t>& pixels, uint32_t& width, uint32_t& height)
+	// Most icons are strips of four frames: disabled, normal, pressed, highlighted. Only the normal one is read.
+	bool ReadIcon(cIGZBuffer& image, Pixels& pixels)
 	{
-		width = static_cast<uint32_t>(std::max(image.Width(), 0));
-		height = static_cast<uint32_t>(std::max(image.Height(), 0));
-		if (width == 0 || height == 0 || width > kLargest || height > kLargest || !image.Lock(kReadLock)) return false;
-		uint32_t left = 0;
-		if (width >= height * (kFrames - 1)) left = width /= kFrames;
-		pixels.clear();
-		pixels.reserve(static_cast<std::size_t>(width) * height);
-		uint32_t highestAlpha = 0;
-		for (uint32_t y = 0; y < height; ++y)
-			for (uint32_t x = 0; x < width; ++x)
-			{
-				uint8_t red = 0, green = 0, blue = 0, alpha = 0;
-				image.ConvertNativeValueToRGBA(image.GetPixel(left + x, y), red, green, blue, alpha);
-				if (red >= 248 && green < 8 && blue >= 248) { pixels.push_back(kNothing); continue; }   // 16-bit images round the colours
-				highestAlpha = std::max<uint32_t>(highestAlpha, alpha);
-				pixels.push_back(red | green << 8 | blue << 16 | static_cast<uint32_t>(alpha) << 24);
-			}
-		image.Unlock(kReadLock);
-		// Some formats have no alpha, and those with one bit of it give 0x84 for opaque (0x008260C0).
-		if (highestAlpha < 255)
-			for (uint32_t& pixel : pixels)
-				if (pixel != kNothing && (highestAlpha == 0 || pixel >> 24 != 0)) pixel |= 0xFF000000u;
-		return true;
+		const int32_t width = image.Width(), height = image.Height();
+		const bool isStrip = width >= height * (kFrames - 1);
+		const int32_t frame = isStrip ? width / kFrames : width;
+		return ReadPixels(image, isStrip ? frame : 0, 0, frame, height, pixels);
 	}
 }
 
@@ -71,9 +49,9 @@ ImTextureID Catalogue::IconTextures::Get(uint32_t icon)
 	}
 	if (!entry.texture)
 	{
-		if (entry.pixels.empty()) return {};   // the plugin has no such image
+		if (entry.pixels.colours.empty()) return {};   // the plugin has no such image
 		auto texture = std::make_unique<ImGuiTexture>();
-		if (!texture->Create(&service_, entry.width, entry.height, entry.pixels.data())) return {};
+		if (!texture->Create(&service_, entry.pixels.width, entry.pixels.height, entry.pixels.colours.data())) return {};
 		entry.texture = std::move(texture);
 		entry.generation = service_.GetDeviceGeneration();
 		entry.pixels = {};
@@ -108,7 +86,7 @@ void Catalogue::IconTextures::LoadWanted()
 		// GetBuffer adds a reference (0x006028EC to 0x006028FD).
 		cIGZBuffer* const image = resource->GetBuffer();
 		if (!image) continue;
-		if (!ReadPixels(*image, entry.pixels, entry.width, entry.height)) entry.pixels.clear();
+		if (!ReadIcon(*image, entry.pixels)) entry.pixels = {};
 		image->Release();
 	}
 }
