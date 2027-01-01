@@ -17,7 +17,6 @@ namespace Statistics
 		std::vector<Graph> graphs;          // in the order of the list
 		std::vector<std::string> periods;   // the names
 		uint32_t graph = 0;                 // the one that `values` belongs to
-		std::size_t period = 0;
 		Values values;
 	};
 

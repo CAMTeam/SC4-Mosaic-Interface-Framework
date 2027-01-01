@@ -1,9 +1,12 @@
 #include "statistics/StatisticsFeature.h"
 
+#include <algorithm>
+
 namespace
 {
 	// The game brings its own window up to date once a month (0x0076CC80).
 	constexpr uint32_t kDaysBetweenReads = 30;
+	constexpr uint32_t kReadingMilliseconds = 4;   // of the 16 that a frame has at 60 per second
 }
 
 void Statistics::Feature::SetCity(cISC4City*)
@@ -11,6 +14,7 @@ void Statistics::Feature::SetCity(cISC4City*)
 	panel_.Close();
 	data_ = {};
 	isLoaded_ = false;
+	isReading_ = false;
 	wantsGraph_ = false;
 	lastGraph_ = kNoGraph;
 	readDay_ = 0;
@@ -42,7 +46,7 @@ void Statistics::Feature::Render(const City::Texts& texts, Population::NumberSty
 
 void Statistics::Feature::Work(cISC4City& city)
 {
-	if (!panel_.IsOpen()) { readDay_ = 0; return; }
+	if (!panel_.IsOpen()) { readDay_ = 0; isReading_ = false; return; }
 	if (!isLoaded_)
 	{
 		reader_.Load(data_);
@@ -52,10 +56,22 @@ void Statistics::Feature::Work(cISC4City& city)
 	}
 	const uint32_t today = Today(city);
 	const bool isSame = panel_.Page() == readPage_ && panel_.Period() == readPeriod_;
+	if (isReading_ && isSame)
+	{
+		if (!reader_.ContinueGraph(city, kReadingMilliseconds)) return;
+		data_.values = reader_.TakeGraph();
+		data_.graph = readPage_;
+		isReading_ = false;
+		return;
+	}
 	if (readDay_ != 0 && isSame && today - readDay_ < kDaysBetweenReads) return;
 	readDay_ = today;
 	readPage_ = panel_.Page();
 	readPeriod_ = panel_.Period();
-	if (readPage_ == Panel::kPollsPage) reader_.ReadPolls(city, data_);
-	else reader_.ReadGraph(city, readPage_, readPeriod_, data_);
+	isReading_ = false;
+	if (readPage_ == Panel::kPollsPage) { reader_.ReadPolls(city, data_); return; }
+	const auto graph = std::find_if(data_.graphs.begin(), data_.graphs.end(), [this](const Graph& one) { return one.id == readPage_; });
+	if (graph == data_.graphs.end() || readPeriod_ >= Periods().size()) return;
+	reader_.StartGraph(*graph, readPeriod_);
+	isReading_ = true;
 }

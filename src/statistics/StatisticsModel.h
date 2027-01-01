@@ -79,9 +79,6 @@ namespace Statistics
 
 	std::string Format(float value, float step, Population::NumberStyle style);
 
-	// Line breaks of texts that the original shows in a narrow window.
-	std::string OneLine(std::string text);
-
 	constexpr std::size_t kPolls = 6;
 	struct Poll
 	{

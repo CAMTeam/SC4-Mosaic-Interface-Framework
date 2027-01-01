@@ -159,6 +159,14 @@ namespace
 		return PastValue(history, 0, 30);
 	}
 
+	void TestStepsBack()
+	{
+		FakeHistory history(1000, { { 400, 1.0f }, { 700, 2.0f }, { 1000, 3.0f } });
+		Check(StepsBack(history, 0, 60, 30) == 20 && StepsBack(history, 0, 12, 30) == 12, "as far as the history goes");
+		FakeHistory none(1000, {});
+		Check(StepsBack(none, 0, 60, 30) == 0 && StepsBack(history, 0, 0, 30) == 0, "only today");
+	}
+
 	void TestPastValue()
 	{
 		const std::vector<FakeHistory::Point> points = { { 1000, 1000.0f }, { 1030, 1000.0f }, { 1060, 4000.0f } };
@@ -179,6 +187,7 @@ namespace
 
 int main()
 {
+	TestStepsBack();
 	TestNumbers();
 	TestRows();
 	TestChange();

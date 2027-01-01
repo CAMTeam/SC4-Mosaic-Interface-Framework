@@ -79,6 +79,8 @@ namespace Catalogue
 	std::string Fold(std::string_view utf8);
 	// Old plugins have texts that are not UTF-8: they are read as Windows-1252.
 	std::string ToUtf8(std::string_view text);
+	// Without the line breaks of texts that the original shows in a narrow window.
+	std::string OneLine(std::string_view text);
 
 	void Prepare(Item& item);
 

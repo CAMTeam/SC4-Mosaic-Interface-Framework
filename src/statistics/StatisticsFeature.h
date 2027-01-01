@@ -28,6 +28,7 @@ namespace Statistics
 		bool isLoaded_ = false;
 		bool wantsGraph_ = false;    // opened before the graphs were loaded
 		uint32_t lastGraph_ = kNoGraph;
+		bool isReading_ = false;     // a graph, for some frames
 		uint32_t readDay_ = 0;       // of the city. 0: nothing read
 		uint32_t readPage_ = 0;
 		std::size_t readPeriod_ = 0;

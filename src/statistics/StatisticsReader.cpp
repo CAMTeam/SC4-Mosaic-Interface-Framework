@@ -9,6 +9,7 @@
 // Confidence: probable (disassembly). Not yet tested in game.
 
 #include "statistics/StatisticsReader.h"
+#include "catalogue/CatalogueModel.h"
 #include "catalogue/Exemplar.h"
 #include "core/Locale.h"
 #include "population/GameHistory.h"
@@ -20,6 +21,8 @@
 #include "GZServPtrs.h"
 
 #include <algorithm>
+#include <chrono>
+#include <utility>
 
 namespace
 {
@@ -67,7 +70,7 @@ namespace
 		Graph graph;
 		graph.id = id;
 		graph.hasBars = type == kBarGraph;
-		graph.title = OneLine(exemplar.Text(kUserVisibleName, kExemplarName));
+		graph.title = Catalogue::OneLine(exemplar.Text(kUserVisibleName, kExemplarName));
 		graph.lowest = DecimalOf(exemplar, kLowest);
 		graph.highest = DecimalOf(exemplar, kHighest);
 		graph.step = DecimalOf(exemplar, kStep);
@@ -85,11 +88,22 @@ namespace
 			if (graph.hasBars ? way == static_cast<uint32_t>(Combine::Squeeze) && graph.lowest && graph.highest : way <= static_cast<uint32_t>(Combine::Divide))
 				plot.combine = static_cast<Combine>(way);
 			plot.scale = At(scales, n, 1.0f);
-			plot.name = OneLine(Locale::GameText(At(labels, n, 0u)));
+			plot.name = Locale::GameText(At(labels, n, 0u));
 			plot.colour = ColourAt(colours, graph.hasBars ? At(series, n, 0u) : n).value_or(kDefaultBarColour);
 			graph.plots.push_back(std::move(plot));
 		}
 		return graph;
+	}
+
+	// From the oldest moment to today.
+	std::vector<std::optional<float>> ReadPlot(Population::GameHistory& history, const Plot& plot, int32_t steps, int32_t days)
+	{
+		const auto read = [&](uint32_t series, int32_t n) { return n == 0 ? history.At(series, 0) : Population::ValueOf(history, series, n * days); };
+		const bool hasSecond = plot.combine != Combine::First && plot.combine != Combine::Squeeze;
+		const int32_t reach = Population::StepsBack(history, plot.source, steps, days);
+		std::vector<std::optional<float>> values(static_cast<std::size_t>(steps - reach));
+		for (int32_t n = reach; n >= 0; --n) values.push_back(Combined(plot, read(plot.source, n), hasSecond ? read(plot.secondSource, n) : std::nullopt));
+		return values;
 	}
 
 	std::optional<Population::GameHistory> HistoryOf(cISC4City& city)
@@ -107,12 +121,12 @@ namespace
 void Statistics::Reader::Load(Data& data)
 {
 	data = {};
-	for (const Period& period : Periods()) data.periods.push_back(OneLine(Locale::GameText(period.name)));
+	for (const Period& period : Periods()) data.periods.push_back(Locale::GameText(period.name));
 	data.pollsTitle = Locale::GameText(kPollsTitle);
 	for (std::size_t n = 0; n < kPolls; ++n)
 	{
-		data.polls[n].name = OneLine(Locale::GameText(kPollTexts[n].name));
-		data.polls[n].advice = OneLine(Locale::GameText(kPollTexts[n].advice));
+		data.polls[n].name = Locale::GameText(kPollTexts[n].name);
+		data.polls[n].advice = Locale::GameText(kPollTexts[n].advice);
 		polls_[n] = {};
 		const Exemplar exemplar(cGZPersistResourceKey(kExemplarType, kPollGroup, kPollTexts[n].bar));
 		if (!exemplar.IsValid()) continue;
@@ -155,39 +169,35 @@ bool Statistics::Reader::ReadPolls(cISC4City& city, Data& data) const
 	return true;
 }
 
-bool Statistics::Reader::ReadGraph(cISC4City& city, uint32_t id, std::size_t period, Data& data) const
+void Statistics::Reader::StartGraph(const Graph& graph, std::size_t period)
 {
-	const auto graph = std::find_if(data.graphs.begin(), data.graphs.end(), [id](const Graph& one) { return one.id == id; });
+	graph_ = &graph;
+	period_ = period;
+	values_ = {};
+}
+
+bool Statistics::Reader::ContinueGraph(cISC4City& city, uint32_t milliseconds)
+{
+	using Clock = std::chrono::steady_clock;
+	const Clock::time_point end = Clock::now() + std::chrono::milliseconds(milliseconds);
 	std::optional<Population::GameHistory> history = HistoryOf(city);
-	if (graph == data.graphs.end() || period >= Periods().size() || !history) return false;
-	data.graph = id;
-	data.period = period;
-	data.values = {};
-	data.values.plots.resize(graph->plots.size());
-	// From today back: a series that has no point on a day has none before it either.
-	const std::size_t moments = graph->hasBars ? 1 : static_cast<std::size_t>(Periods()[period].steps) + 1;
-	const int32_t days = Periods()[period].days;
-	for (std::size_t n = 0; n < moments; ++n)
-	{
-		cIGZDate& day = history->DayOf(static_cast<int32_t>(n) * days);
-		data.values.moments.push_back({ day.Year(), day.Month() });
-	}
-	const auto read = [&](uint32_t series, std::size_t n) { return n == 0 ? history->At(series, 0) : Population::PastValue(*history, series, static_cast<int32_t>(n) * days); };
-	for (std::size_t n = 0; n < graph->plots.size(); ++n)
-	{
-		const Plot& plot = graph->plots[n];
-		const bool hasSecond = plot.combine != Combine::First && plot.combine != Combine::Squeeze;
-		std::vector<std::optional<float>>& values = data.values.plots[n];
-		values.resize(moments);
-		for (std::size_t moment = 0; moment < moments; ++moment)
+	if (!graph_ || !history) return false;
+	const int32_t steps = graph_->hasBars ? 0 : Periods()[period_].steps, days = Periods()[period_].days;
+	if (values_.moments.empty())
+		for (int32_t n = steps; n >= 0; --n)
 		{
-			const std::optional<float> first = read(plot.source, moment);
-			if (!first) break;
-			values[moments - 1 - moment] = Combined(plot, first, hasSecond ? read(plot.secondSource, moment) : std::nullopt);
+			cIGZDate& day = history->DayOf(n * days);
+			values_.moments.push_back({ day.Year(), day.Month() });
 		}
-	}
-	std::reverse(data.values.moments.begin(), data.values.moments.end());
-	return true;
+	while (values_.plots.size() < graph_->plots.size() && Clock::now() < end)
+		values_.plots.push_back(ReadPlot(*history, graph_->plots[values_.plots.size()], steps, days));
+	return values_.plots.size() == graph_->plots.size();
+}
+
+Statistics::Values Statistics::Reader::TakeGraph()
+{
+	graph_ = nullptr;
+	return std::exchange(values_, {});
 }
 
 uint32_t Statistics::Today(cISC4City& city)

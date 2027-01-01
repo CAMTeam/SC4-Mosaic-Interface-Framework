@@ -23,4 +23,8 @@ namespace Population
 
 	// The value of a past day. Empty when the city has no history that old.
 	std::optional<float> PastValue(HistorySource& history, uint32_t series, int32_t daysAgo);
+	// The same without the check that the history is that old: then it is the first value of the series.
+	std::optional<float> ValueOf(HistorySource& history, uint32_t series, int32_t daysAgo);
+	// How many steps of `days` days the series goes back, at most `steps`.
+	int32_t StepsBack(HistorySource& history, uint32_t series, int32_t steps, int32_t days);
 }
