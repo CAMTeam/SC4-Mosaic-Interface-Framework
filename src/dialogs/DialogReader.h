@@ -23,6 +23,8 @@ namespace Dialogs
 	std::vector<cRZAutoRefCount<cIGZWin>> OpenWindows(cIGZWin& parent);
 	uint64_t IdOf(const cIGZWin& window);
 
+	// Where the window begins on the screen.
+	void Corner(const cIGZWin& window, int32_t& left, int32_t& top);
 	// Nothing when the window has no size.
 	std::optional<Dialog> Read(cIGZWin& window);
 	// The control may be gone: then nothing happens.

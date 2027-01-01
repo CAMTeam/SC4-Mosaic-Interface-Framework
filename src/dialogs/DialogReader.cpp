@@ -269,6 +269,13 @@ cRZAutoRefCount<cIGZWin> Dialogs::OpenDialog(cIGZWinMgr& manager)
 
 uint64_t Dialogs::IdOf(const cIGZWin& window) { return reinterpret_cast<uintptr_t>(&window); }
 
+void Dialogs::Corner(const cIGZWin& window, int32_t& left, int32_t& top)
+{
+	const Area area = AreaOf(window);
+	left = area.left;
+	top = area.top;
+}
+
 std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 {
 	Dialog dialog;

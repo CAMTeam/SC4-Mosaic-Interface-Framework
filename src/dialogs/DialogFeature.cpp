@@ -52,6 +52,20 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent)
 		if (window != order.end()) Do(manager, *windows[static_cast<std::size_t>(window - order.begin())], action);
 	}
 
+	// The window of a city moves with the region.
+	for (std::size_t n = 0; n < windows.size(); ++n)
+	{
+		const auto found = mirrors_.find(order[n]);
+		if (found == mirrors_.end()) continue;
+		Mirror& mirror = found->second;
+		int32_t left = 0, top = 0;
+		Corner(*windows[n], left, top);
+		Area& place = mirror.dialog.place;
+		place = { place.left + left - mirror.left, place.top + top - mirror.top, place.right + left - mirror.left, place.bottom + top - mirror.top };
+		mirror.left = left;
+		mirror.top = top;
+	}
+
 	// At once when a window opens or closes, so that the original is hardly seen.
 	const uint64_t now = GetTickCount64();
 	const bool isSame = order == order_;
@@ -69,6 +83,7 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent)
 			std::optional<Dialog> dialog = Read(*windows[n]);
 			if (!dialog) { mirrors_.erase(order[n]); continue; }
 			mirror.dialog = std::move(*dialog);
+			Corner(*windows[n], mirror.left, mirror.top);
 		}
 		mirror.pictures.Read(*windows[n], mirror.dialog, !readsAll);
 		order_.push_back(order[n]);

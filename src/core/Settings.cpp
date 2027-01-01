@@ -38,6 +38,7 @@ Settings Settings::Load()
 	if (ini.empty()) return settings;
 	settings.scale = ReadScale(ini, settings.scale);
 	settings.cityInterfaceEnabled = ReadBool(ini, L"CityInterface", L"Enabled", settings.cityInterfaceEnabled);
+	settings.regionInterfaceEnabled = ReadBool(ini, L"RegionInterface", L"Enabled", settings.regionInterfaceEnabled);
 	settings.populationPanelEnabled = ReadBool(ini, L"PopulationPanel", L"Enabled", settings.populationPanelEnabled);
 	settings.populationPanelStartsOpen = ReadBool(ini, L"PopulationPanel", L"StartOpen", settings.populationPanelStartsOpen);
 	return settings;

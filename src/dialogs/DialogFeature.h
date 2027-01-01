@@ -40,6 +40,7 @@ namespace Dialogs
 			Panel panel;
 			Pictures pictures;
 			Dialog dialog;
+			int32_t left = 0, top = 0;   // of the original at the last look
 		};
 
 		void RenderMirror(Mirror& mirror, float scale, float bottom, bool isBehind);

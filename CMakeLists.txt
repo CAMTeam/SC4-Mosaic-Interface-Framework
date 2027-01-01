@@ -58,6 +58,7 @@ set(MOSAIC_SOURCES
   src/population/PopulationModel.cpp
   src/population/PopulationPanel.cpp
   src/population/PopulationReader.cpp
+  src/region/RegionFeature.cpp
   src/statistics/StatisticsFeature.cpp
   src/statistics/StatisticsModel.cpp
   src/statistics/StatisticsPanel.cpp
