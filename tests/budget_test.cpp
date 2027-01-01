@@ -78,8 +78,10 @@ namespace
 		Check(AmountAfterStep(deal, 3000, -1) == 2300 && AmountAfterStep(deal, 2000, 1) == 2300, "back to the deal as it is");
 		deal.amount = 9500;
 		Check(AmountAfterStep(deal, 3000, 1) == 9500 && AmountAfterStep(deal, 9500, -1) == 3000, "a deal above the limit of today");
+		Check(AmountAfterStep(deal, 9500, 1) == 9500, "more never gives less");
 		deal.amount = 400;
 		Check(AmountAfterStep(deal, 1000, -1) == 400 && AmountAfterStep(deal, 400, 1) == 1000, "a deal below the first step");
+		Check(AmountAfterStep(deal, 400, -1) == 400, "less never gives more");
 
 		Check(CanBegin(0x81) && CanBegin(0x1) && CanBegin(0x4), "a new proposal, an old one, a deal that ended");
 		Check(!CanBegin(0x2) && !CanBegin(0x1 | 0x8) && !CanBegin(0x104), "active, without connection, after a failure");
