@@ -132,7 +132,7 @@ namespace Budget
 	// What the player did in the window.
 	struct Change
 	{
-		enum class Kind { None, Tax, Funding, BuildingFunding, Ordinances, Loan, Deal, Details };
+		enum class Kind { None, Tax, Funding, BuildingFunding, Ordinances, Loan, Deal };
 		Kind kind = Kind::None;
 		uint32_t id = 0;       // tax group, department or type of a deal
 		float value = 0.0f;    // percent of a tax or of the funding

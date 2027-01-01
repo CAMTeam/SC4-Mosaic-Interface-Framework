@@ -18,8 +18,7 @@ namespace Budget
 		// Drops what the player changed but was not applied yet.
 		void Forget() { change_ = {}; }
 		// Applies what the player changed and reads the budget. Call outside of drawing.
-		// True when the player asked for the original window.
-		bool Work(cISC4City& city);
+		void Work(cISC4City& city);
 
 	private:
 		Panel panel_;

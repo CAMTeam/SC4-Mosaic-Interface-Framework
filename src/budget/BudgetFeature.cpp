@@ -29,11 +29,10 @@ void Budget::Feature::Render(const City::Texts& texts, Population::NumberStyle s
 	if (change.kind != Change::Kind::None) change_ = std::move(change);
 }
 
-bool Budget::Feature::Work(cISC4City& city)
+void Budget::Feature::Work(cISC4City& city)
 {
 	const Change change = std::exchange(change_, {});
-	if (!panel_.IsOpen()) { nextRead_ = 0; return false; }
-	if (change.kind == Change::Kind::Details) { panel_.Close(); return true; }
+	if (!panel_.IsOpen()) { nextRead_ = 0; return; }
 	const uint64_t now = GetTickCount64();
 	const bool showsDeals = panel_.CurrentPage() == Page::Neighbours;
 	if (!showsDeals) { data_.hasDeals = false; nextProposals_ = 0; }
@@ -41,14 +40,13 @@ bool Budget::Feature::Work(cISC4City& city)
 	// After a change at once: the window shows what the game made of it.
 	if (change.kind == Change::Kind::Deal) { ApplyDeal(city, change); nextProposals_ = 0; }
 	else if (change.kind != Change::Kind::None) Apply(city, change);
-	else if (now < nextRead_ && !isMissing) return false;
+	else if (now < nextRead_ && !isMissing) return;
 	nextRead_ = now + kReadMilliseconds;
 	buildings_ = panel_.DepartmentWithBuildings();
 	isRead_ = Read(city, panel_.Loan(), panel_.DepartmentWithBuildings(), data_);
-	if (!showsDeals) return false;
+	if (!showsDeals) return;
 	const bool withProposals = now >= nextProposals_;
 	if (withProposals) nextProposals_ = now + kProposalsMilliseconds;
 	ReadDeals(city, withProposals, data_.deals);
 	data_.hasDeals = true;
-	return false;
 }
