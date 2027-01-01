@@ -26,6 +26,7 @@ namespace Budget
 		Data data_;
 		Change change_;
 		uint64_t nextRead_ = 0;
+		uint64_t nextProposals_ = 0;
 		bool isRead_ = false;
 	};
 }

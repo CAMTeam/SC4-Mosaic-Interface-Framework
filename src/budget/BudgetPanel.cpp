@@ -23,6 +23,8 @@ namespace
 		constexpr float kSmallText = 14.0f;
 		constexpr float kSlider = 200.0f;
 		constexpr float kButton = 26.0f;
+		constexpr float kDealRow = 46.0f;
+		constexpr float kGap = 8.0f;
 	}
 
 	constexpr ImU32 kGood = IM_COL32(112, 208, 124, 255);
@@ -37,6 +39,19 @@ namespace
 	void TextRight(ImDrawList* draw, float right, float middle, ImU32 colour, const std::string& text)
 	{
 		Theme::TextAt(draw, right - WidthOf(text), middle, colour, text);
+	}
+
+	Text LabelOf(uint32_t dealType)
+	{
+		switch (dealType)
+		{
+		case kBuyPower: return Text::BuyPower;
+		case kSellPower: return Text::SellPower;
+		case kBuyWater: return Text::BuyWater;
+		case kSellWater: return Text::SellWater;
+		case kSendGarbage: return Text::SendGarbage;
+		default: return Text::TakeGarbage;
+		}
 	}
 
 	ImU32 ColourOf(int64_t amount) { return amount < 0 ? kBad : amount > 0 ? kGood : Theme::kQuiet; }
@@ -88,6 +103,8 @@ void Budget::Panel::Close()
 	open_ = false;
 	confirmsLoan_ = false;
 	ordinances_.clear();
+	amounts_.clear();
+	endingDeal_.reset();
 }
 
 Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
@@ -135,6 +152,7 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 			case Page::Departments: DrawDepartments(frame, from, width); break;
 			case Page::Ordinances: DrawOrdinances(frame, from, width); break;
 			case Page::Loans: DrawLoans(frame, from, width); break;
+			case Page::Neighbours: DrawDeals(frame, from, width); break;
 			}
 		}
 		ImGui::EndChild();
@@ -183,7 +201,7 @@ void Budget::Panel::DrawSummary(Frame& frame, ImVec2 at, float width)
 
 void Budget::Panel::DrawTabs(Frame& frame, ImVec2 at, float width)
 {
-	constexpr Text labels[] = { Text::Taxes, Text::Departments, Text::Ordinances, Text::Loans };
+	constexpr Text labels[] = { Text::Taxes, Text::Departments, Text::Ordinances, Text::Loans, Text::Neighbours };
 	const float height = Size::kTabs * frame.scale;
 	const float step = width / static_cast<float>(std::size(labels));
 	for (std::size_t n = 0; n < std::size(labels); ++n)
@@ -193,7 +211,7 @@ void Budget::Panel::DrawTabs(Frame& frame, ImVec2 at, float width)
 		if (isOpen) frame.draw->AddRectFilled(from, to, Theme::kOpen);
 		const std::string& label = Get(frame.texts, labels[n]);
 		ImGui::PushID(static_cast<int>(n));
-		if (Theme::HotArea(frame.draw, "tab", from, to)) { page_ = static_cast<Page>(n); confirmsLoan_ = false; }
+		if (Theme::HotArea(frame.draw, "tab", from, to)) { page_ = static_cast<Page>(n); confirmsLoan_ = false; endingDeal_.reset(); }
 		ImGui::PopID();
 		Theme::TextAt(frame.draw, (from.x + to.x - WidthOf(label)) * 0.5f, (from.y + to.y) * 0.5f, isOpen ? Theme::kStrong : Theme::kText, label);
 	}
@@ -252,41 +270,70 @@ void Budget::Panel::DrawDepartments(Frame& frame, ImVec2 at, float width)
 	ImGui::Dummy(ImVec2(width, top - at.y + Size::kPadding * frame.scale));
 }
 
-void Budget::Panel::DrawOrdinances(Frame& frame, ImVec2 at, float width)
+bool Budget::Panel::IsTicked(const Ordinance& ordinance) const
+{
+	const auto waiting = ordinances_.find(ordinance.id);
+	return waiting == ordinances_.end() ? ordinance.isOn : waiting->second;
+}
+
+float Budget::Panel::DrawHeading(Frame& frame, ImVec2 at, float width, Text label, int64_t money)
+{
+	const float row = Size::kRow * frame.scale;
+	const ImVec2 end(at.x + width, at.y + row);
+	frame.draw->AddRectFilled(at, end, Theme::kHeader);
+	Theme::TextAt(frame.draw, at.x + 4.0f * frame.scale, at.y + row * 0.5f, Theme::kAccent, Get(frame.texts, label));
+	TextRight(frame.draw, end.x, at.y + row * 0.5f, ColourOf(money), Money(money, true, frame.style));
+	return end.y;
+}
+
+void Budget::Panel::DrawOrdinance(Frame& frame, ImVec2 at, float width, const Ordinance& ordinance)
 {
 	const float row = Size::kRow * frame.scale;
 	const float box = 16.0f * frame.scale;
 	const float right = at.x + width;
 	const float once = right - 110.0f * frame.scale;
-	float top = at.y;
-	for (const Ordinance& ordinance : frame.data.ordinances)
+	const float middle = at.y + row * 0.5f;
+	const bool isOn = IsTicked(ordinance);
+	ImGui::PushID(static_cast<int>(ordinance.id));
+	if (Theme::HotArea(frame.draw, "ordinance", at, ImVec2(right, at.y + row)))
 	{
-		const float middle = top + row * 0.5f;
-		const auto waiting = ordinances_.find(ordinance.id);
-		const bool isOn = waiting == ordinances_.end() ? ordinance.isOn : waiting->second;
-		ImGui::PushID(static_cast<int>(ordinance.id));
-		if (Theme::HotArea(frame.draw, "ordinance", ImVec2(at.x, top), ImVec2(right, top + row)))
-		{
-			if (!isOn == ordinance.isOn) ordinances_.erase(ordinance.id);
-			else ordinances_[ordinance.id] = !isOn;
-		}
-		ImGui::PopID();
-		if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && !ordinance.description.empty()) Hint(ordinance.description, frame.scale);
+		if (!isOn == ordinance.isOn) ordinances_.erase(ordinance.id);
+		else ordinances_[ordinance.id] = !isOn;
+	}
+	ImGui::PopID();
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && !ordinance.description.empty()) Hint(ordinance.description, frame.scale);
 
-		const ImVec2 corner(at.x + 4.0f * frame.scale, middle - box * 0.5f);
-		const ImVec2 end(corner.x + box, corner.y + box);
-		if (isOn) frame.draw->AddRectFilled(corner, end, Theme::kAccent);
-		frame.draw->AddRect(corner, end, Theme::kQuiet);
-		std::string cost;
-		if (isOn != ordinance.isOn && ordinance.incomeOfSwitching != 0)
-			cost = Get(frame.texts, Text::OneTimeCost) + " " + Money(ordinance.incomeOfSwitching, true, frame.style);
-		const float nameEnd = (cost.empty() ? once : once - WidthOf(cost)) - 12.0f * frame.scale;
-		frame.draw->PushClipRect(ImVec2(end.x, top), ImVec2(nameEnd, top + row), true);
-		Theme::TextAt(frame.draw, end.x + 12.0f * frame.scale, middle, isOn ? Theme::kStrong : Theme::kText, ordinance.name);
-		frame.draw->PopClipRect();
-		TextRight(frame.draw, once, middle, ColourOf(ordinance.incomeOfSwitching), cost);
-		TextRight(frame.draw, right, middle, isOn ? ColourOf(ordinance.income) : Theme::kQuiet, Money(ordinance.income, true, frame.style));
-		top += row;
+	const ImVec2 corner(at.x + 4.0f * frame.scale, middle - box * 0.5f);
+	const ImVec2 end(corner.x + box, corner.y + box);
+	if (isOn) frame.draw->AddRectFilled(corner, end, Theme::kAccent);
+	frame.draw->AddRect(corner, end, Theme::kQuiet);
+	std::string cost;
+	if (isOn != ordinance.isOn && ordinance.incomeOfSwitching != 0)
+		cost = Get(frame.texts, Text::OneTimeCost) + " " + Money(ordinance.incomeOfSwitching, true, frame.style);
+	const float nameEnd = (cost.empty() ? once : once - WidthOf(cost)) - 12.0f * frame.scale;
+	frame.draw->PushClipRect(ImVec2(end.x, at.y), ImVec2(nameEnd, at.y + row), true);
+	Theme::TextAt(frame.draw, end.x + 12.0f * frame.scale, middle, isOn ? Theme::kStrong : Theme::kText, ordinance.name);
+	frame.draw->PopClipRect();
+	TextRight(frame.draw, once, middle, ColourOf(ordinance.incomeOfSwitching), cost);
+	// Coloured when it is off too: the player wants to know what it would do.
+	TextRight(frame.draw, right, middle, ColourOf(ordinance.income), Money(ordinance.income, true, frame.style));
+}
+
+void Budget::Panel::DrawOrdinances(Frame& frame, ImVec2 at, float width)
+{
+	const float right = at.x + width;
+	float top = at.y;
+	for (const bool earns : { true, false })
+	{
+		int64_t money = 0;
+		bool isEmpty = true;
+		for (const Ordinance& ordinance : frame.data.ordinances)
+			if (ordinance.earns == earns) { isEmpty = false; if (IsTicked(ordinance)) money += ordinance.income; }
+		if (isEmpty) continue;
+		top = DrawHeading(frame, ImVec2(at.x, top), width, earns ? Text::Income : Text::Expenses, money);
+		for (const Ordinance& ordinance : frame.data.ordinances)
+			if (ordinance.earns == earns) { DrawOrdinance(frame, ImVec2(at.x, top), width, ordinance); top += Size::kRow * frame.scale; }
+		top += Size::kGap * frame.scale;
 	}
 	if (!frame.data.ordinances.empty())
 	{
@@ -384,4 +431,94 @@ float Budget::Panel::DrawLoanList(Frame& frame, ImVec2 at, float width)
 	for (const Budget::Loan& loan : loans)
 		line(Theme::kStrong, Money(loan.amount, false, frame.style), Money(StillToPay(loan), false, frame.style), std::to_string(loan.months), Money(-loan.payment, true, frame.style));
 	return top;
+}
+
+void Budget::Panel::DrawDeals(Frame& frame, ImVec2 at, float width)
+{
+	if (!frame.data.hasDeals) return;
+	const std::vector<Deal>& deals = frame.data.deals;
+	float top = at.y;
+	if (deals.empty())
+	{
+		ImGui::SetCursorScreenPos(ImVec2(at.x, top + Size::kGap * frame.scale));
+		ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
+		ImGui::PushStyleColor(ImGuiCol_Text, Theme::kQuiet);
+		ImGui::TextUnformatted(Get(frame.texts, Text::NoDeals).c_str());
+		ImGui::PopStyleColor();
+		ImGui::PopTextWrapPos();
+		return;
+	}
+	for (const bool isSale : { true, false })
+	{
+		int64_t money = 0;
+		bool isEmpty = true;
+		for (const Deal& deal : deals) if (IsSale(deal.type) == isSale) { isEmpty = false; money += deal.income; }
+		if (isEmpty) continue;
+		top = DrawHeading(frame, ImVec2(at.x, top), width, isSale ? Text::Income : Text::Expenses, money);
+		for (const Deal& deal : deals)
+			if (IsSale(deal.type) == isSale) { DrawDeal(frame, ImVec2(at.x, top), width, deal); top += Size::kDealRow * frame.scale; }
+		top += Size::kGap * frame.scale;
+	}
+	ImGui::SetCursorScreenPos(at);
+	ImGui::Dummy(ImVec2(width, top - at.y));
+}
+
+void Budget::Panel::DrawDeal(Frame& frame, ImVec2 at, float width, const Deal& deal)
+{
+	const DealKey key(deal.type, deal.city);
+	const auto chosen = amounts_.find(key);
+	int64_t amount = AmountAfterStep(deal, chosen == amounts_.end() ? deal.amount : chosen->second, 0);
+	const bool isEnding = deal.isActive && endingDeal_ == key;
+	const float scale = frame.scale;
+	const float right = at.x + width, middle = at.y + Size::kDealRow * 0.5f * scale, half = Size::kButton * 0.5f * scale;
+	const float buttonLeft = right - 104.0f * scale;
+	const float moneyRight = buttonLeft - 14.0f * scale;
+	const float moreRight = moneyRight - 104.0f * scale;
+	const float lessLeft = moreRight - 176.0f * scale;
+	ImGui::PushID(static_cast<int>(deal.type));
+	ImGui::PushID(static_cast<int>(deal.city));
+
+	frame.draw->PushClipRect(at, ImVec2(lessLeft - 8.0f * scale, at.y + Size::kDealRow * scale), true);
+	Theme::TextAt(frame.draw, at.x + 4.0f * scale, middle - 9.0f * scale, deal.isActive ? Theme::kStrong : Theme::kText, Get(frame.texts, LabelOf(deal.type)));
+	// Red: a deal with a failure ends soon if the player does nothing.
+	frame.draw->AddText(nullptr, Size::kSmallText * scale, ImVec2(at.x + 4.0f * scale, middle + 3.0f * scale), deal.isFixed ? kBad : Theme::kQuiet, deal.neighbour.c_str());
+	frame.draw->PopClipRect();
+	ImGui::SetCursorScreenPos(at);
+	ImGui::Dummy(ImVec2(lessLeft - 8.0f * scale - at.x, Size::kDealRow * scale));
+	if (ImGui::IsItemHovered(deal.isFixed ? ImGuiHoveredFlags_None : ImGuiHoveredFlags_DelayNormal))
+		Hint(deal.isFixed ? deal.neighbour + "\n" + Get(frame.texts, Text::DealAtRisk) : deal.neighbour, scale);
+
+	const auto button = [&](const char* id, float left, float end, const std::string& text, bool enabled = true) {
+		return Button(frame.draw, id, ImVec2(left, middle - half), ImVec2(end, middle + half), text, enabled); };
+	const float square = Size::kButton * scale;
+	if (!isEnding)
+	{
+		const int64_t before = amount;
+		if (button("less", lessLeft, lessLeft + square, "-", !deal.isFixed)) amount = AmountAfterStep(deal, amount, -1);
+		if (button("more", moreRight - square, moreRight, "+", !deal.isFixed)) amount = AmountAfterStep(deal, amount, 1);
+		if (amount != before) amounts_[key] = amount;
+		TextRight(frame.draw, moreRight - square - 8.0f * scale, middle, deal.isActive ? Theme::kStrong : Theme::kText, AmountText(deal, amount, frame.style));
+		const int64_t income = IncomeOf(deal, amount);
+		TextRight(frame.draw, moneyRight, middle, ColourOf(income), Money(income, true, frame.style));
+	}
+
+	const auto apply = [&](int64_t wanted) {
+		frame.change.kind = Change::Kind::Deal;
+		frame.change.id = deal.type;
+		frame.change.city = deal.city;
+		frame.change.amount = wanted;
+		amounts_.erase(key);
+		endingDeal_.reset();
+	};
+	// To end a deal a second button must confirm it, in another place: a double click does nothing.
+	if (isEnding && button("confirm", lessLeft, moneyRight, Get(frame.texts, Text::ConfirmEndDeal))) apply(0);
+	if (!deal.isActive) { if (button("start", buttonLeft, right, Get(frame.texts, Text::StartDeal))) apply(amount); }
+	else if (amount != deal.amount && !isEnding) { if (button("apply", buttonLeft, right, Get(frame.texts, Text::Apply))) apply(amount); }
+	else if (button("end", buttonLeft, right, Get(frame.texts, isEnding ? Text::Cancel : Text::EndDeal)))
+	{
+		if (isEnding) endingDeal_.reset();
+		else endingDeal_ = key;
+	}
+	ImGui::PopID();
+	ImGui::PopID();
 }

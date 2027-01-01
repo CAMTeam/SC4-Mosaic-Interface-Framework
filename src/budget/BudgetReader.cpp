@@ -89,7 +89,7 @@ namespace
 			const cIGZString* const description = ordinance->GetDescription();
 			ordinances.push_back({ id, name ? TextOf(*name) : std::string(), description ? TextOf(*description) : std::string(),
 				ordinance->GetCurrentMonthlyIncome(), ordinance->IsOn() ? ordinance->GetRetracmentIncome() : ordinance->GetEnactmentIncome(),
-				ordinance->IsOn() });
+				ordinance->IsOn(), ordinance->IsIncomeOrdinance() });
 		}
 		std::sort(ordinances.begin(), ordinances.end(), [](const Ordinance& a, const Ordinance& b) { return a.name < b.name; });
 	}
@@ -133,6 +133,7 @@ void Budget::Apply(cISC4City& city, const Change& change)
 		simulator->IssueBond(static_cast<uint32_t>(change.amount));
 		break;
 	case Change::Kind::None:
+	case Change::Kind::Deal:      // see DealReader.cpp
 	case Change::Kind::Details:
 		break;
 	}
