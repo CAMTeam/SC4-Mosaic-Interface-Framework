@@ -120,6 +120,10 @@ namespace
 		Check(!IsLineShown(0x6FB01C57, true, 0) && IsLineShown(0x6FB01C57, true, 5), "a building that is gone, one that is there");
 		Check(!IsLineShown(1, false, 5), "the game hides it");
 
+		Check(IsPermanent(0x6A357B7F, true) && !IsPermanent(0x6A357B7F, false) && !IsPermanent(0x0A5A72D1, true), "departments without money");
+		Check(FundingToSet(120.0f, 1.19999993f) == 1.19999993f, "never above the highest of the game");
+		Check(FundingToSet(85.0f, 1.2f) == 0.85f && FundingToSet(50.0f, 0.0f) == 0.0f, "below it, and nothing allowed");
+
 		std::vector<Department> departments(3);
 		departments[0].group = departments[1].group = 7;
 		departments[0].expenses = 300;

@@ -100,7 +100,7 @@ std::string Budget::AmountText(const Deal& deal, int64_t amount, Population::Num
 }
 
 // One without funding has no expenses, but the player must be able to open it again.
-bool Budget::IsShown(const Department& department) { return department.expenses != 0 || department.income != 0 || department.canChange; }
+bool Budget::IsShown(const Department& department) { return department.isPermanent || department.expenses != 0 || department.income != 0 || department.canChange; }
 
 bool Budget::IsLineShown(uint32_t id, bool isVisible, int64_t money)
 {
@@ -114,3 +114,11 @@ int64_t Budget::BalanceOf(const std::vector<Department>& departments, uint32_t g
 	for (const Department& department : departments) if (department.group == group) balance += department.income - department.expenses;
 	return balance;
 }
+
+bool Budget::IsPermanent(uint32_t group, bool hasLines)
+{
+	constexpr uint32_t kBeautification = 0x6A357B96, kGovernment = 0xEA597195, kBusinessDeals = 0x0A5A72D1;
+	return hasLines && group != kBeautification && group != kGovernment && group != kBusinessDeals;
+}
+
+float Budget::FundingToSet(float percent, float highestFunding) { return std::clamp(percent / 100.0f, 0.0f, std::max(highestFunding, 0.0f)); }

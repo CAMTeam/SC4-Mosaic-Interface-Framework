@@ -99,6 +99,15 @@ namespace
 		ImGui::PopStyleVar();
 	}
 
+	// One line in a row. When it does not fit, the mouse shows all of it.
+	void ClippedText(ImDrawList* draw, ImVec2 from, ImVec2 to, float indent, ImU32 colour, const std::string& text, float scale)
+	{
+		draw->PushClipRect(from, to, true);
+		Theme::TextAt(draw, from.x + indent, (from.y + to.y) * 0.5f, colour, text);
+		draw->PopClipRect();
+		if (from.x + indent + WidthOf(text) > to.x && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(from, to)) Hint(text, scale);
+	}
+
 	// A flat button with a text in the middle.
 	bool Button(ImDrawList* draw, const char* id, ImVec2 from, ImVec2 to, const std::string& text, bool enabled = true)
 	{
@@ -305,12 +314,10 @@ float Budget::Panel::DrawDepartment(Frame& frame, ImVec2 at, float width, const 
 	{
 		// As the eye of the original window.
 		if (Theme::HotArea(frame.draw, "department", at, ImVec2(nameEnd, at.y + row))) departmentWithBuildings_ = showsBuildings ? 0 : department.id;
-		if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) Hint(Get(frame.texts, Text::EachBuilding), frame.scale);
+		if (!showsBuildings && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) Hint(Get(frame.texts, Text::EachBuilding), frame.scale);
 		Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), showsBuildings, Theme::kText, frame.scale);
 	}
-	frame.draw->PushClipRect(at, ImVec2(nameEnd, at.y + row), true);
-	Theme::TextAt(frame.draw, at.x + Size::kIndent * frame.scale, middle, Theme::kStrong, department.name);
-	frame.draw->PopClipRect();
+	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * frame.scale, Theme::kStrong, department.name, frame.scale);
 	if (department.canChange)
 		if (const auto funding = DrawFunding(frame, at, width, department.funding, department.highestFunding))
 		{
@@ -333,9 +340,7 @@ float Budget::Panel::DrawLine(Frame& frame, ImVec2 at, float width, const Line& 
 	const float row = Size::kLine * frame.scale;
 	const float middle = at.y + row * 0.5f;
 	const float count = at.x + width - Size::kFundingEnd * frame.scale;
-	frame.draw->PushClipRect(at, ImVec2(count - 70.0f * frame.scale, at.y + row), true);
-	Theme::TextAt(frame.draw, at.x + Size::kIndent * 1.6f * frame.scale, middle, Theme::kQuiet, line.name);
-	frame.draw->PopClipRect();
+	ClippedText(frame.draw, at, ImVec2(count - 70.0f * frame.scale, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::kQuiet, line.name, frame.scale);
 	if (line.count) TextRight(frame.draw, count, middle, Theme::kQuiet, Population::FormatNumber(*line.count, frame.style));
 	// Darker than the sum of the department.
 	TextRight(frame.draw, at.x + width, middle, line.income > 0 ? kGood : Theme::kQuiet, Money(line.income, true, frame.style));
@@ -348,17 +353,12 @@ float Budget::Panel::DrawBuilding(Frame& frame, ImVec2 at, float width, const De
 	const float middle = at.y + row * 0.5f;
 	const float usageEnd = at.x + width - (Size::kFundingEnd + Size::kFunding + 12.0f) * frame.scale;
 	const float nameEnd = building.usage.empty() ? usageEnd : usageEnd - WidthOf(building.usage) - 10.0f * frame.scale;
-	const float nameBegin = at.x + Size::kIndent * 1.6f * frame.scale;
 	ImGui::PushID(reinterpret_cast<const void*>(static_cast<uintptr_t>(building.id)));
 	ImGui::PushID(static_cast<int>(building.purpose));
-	frame.draw->PushClipRect(at, ImVec2(nameEnd, at.y + row), true);
-	Theme::TextAt(frame.draw, nameBegin, middle, Theme::kText, building.name);
-	frame.draw->PopClipRect();
-	ImGui::SetCursorScreenPos(at);
-	ImGui::Dummy(ImVec2(nameEnd - at.x, row));
-	if (ImGui::IsItemHovered() && nameBegin + WidthOf(building.name) > nameEnd) Hint(building.name, frame.scale);
+	ClippedText(frame.draw, at, ImVec2(nameEnd, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::kText, building.name, frame.scale);
 	TextRight(frame.draw, usageEnd, middle, Theme::kQuiet, building.usage);
-	if (const auto funding = DrawFunding(frame, at, width, building.funding, department.highestFunding))
+	const auto funding = department.highestFunding > 0.0f ? DrawFunding(frame, at, width, building.funding, department.highestFunding) : std::nullopt;
+	if (funding)
 	{
 		frame.change.kind = Change::Kind::BuildingFunding;
 		frame.change.id = department.id;

@@ -56,19 +56,24 @@ namespace
 	};
 	constexpr uint32_t kPurposes[] = { kPolice, kFire, kPowerPlant, kSchoolStaff, kSchoolBuses, kHospitalStaff, kAmbulances };
 
+	static_assert(offsetof(cISC4BudgetSimulator::BudgetItem, cost) == 0x10 && sizeof(cISC4BudgetSimulator::BudgetItem) == 0x20);
+
 	using BuildingList = SC4List<cISCPropertyHolder*>;
 
 	std::string TextOf(const cIGZString& text) { return Catalogue::ToUtf8({ text.ToChar(), text.Strlen() }); }
 
 	uint64_t IdOf(const cISCPropertyHolder* building) { return reinterpret_cast<uintptr_t>(building); }
 
-	void ReadLines(cISC4DepartmentBudget& budget, std::vector<Line>& lines)
+	// False when the department has no lines at all, not even hidden ones.
+	bool ReadLines(cISC4DepartmentBudget& budget, std::vector<Line>& lines)
 	{
+		bool hasLines = false;
 		SC4Vector<cISC4LineItem*> items;
 		budget.GetAllLineItems(items);
 		for (cISC4LineItem* const item : items)
 		{
 			if (!item) continue;
+			hasLines = true;
 			const bool isIncome = item->GetType() == cISC4LineItem::Type::Income;
 			const uint32_t flags = static_cast<uint32_t>(item->GetDisplayFlags());
 			const bool isVisible = (flags & static_cast<uint32_t>(cISC4LineItem::DisplayFlag::ShowLineItem)) != 0;
@@ -83,6 +88,7 @@ namespace
 			if (flags & static_cast<uint32_t>(cISC4LineItem::DisplayFlag::ShowSecondaryInfoField)) line.count = item->GetSecondaryInfoField();
 			lines.push_back(std::move(line));
 		}
+		return hasLines;
 	}
 
 	// Pupils of a school or patients of a hospital, and how many it can have with its funding. As 0x00785740.
@@ -152,7 +158,7 @@ namespace
 		if (highest) department.highestFunding = highest->percentage;
 		department.canChange = funding && highest && highest->percentage > 0.0f && !budget.GetIsFixedFunding() && budget.GetIdealMonthlyFunding() != 0;
 		department.hasBuildings = std::any_of(std::begin(kPurposes), std::end(kPurposes), [&](uint32_t purpose) { return budget.HasLocallyFundedItemsByPurpose(purpose); });
-		ReadLines(budget, department.lines);
+		department.isPermanent = IsPermanent(group, ReadLines(budget, department.lines));
 		return department;
 	}
 
@@ -213,7 +219,8 @@ void Budget::ApplyBuildingFunding(cISC4City& city, const Change& change)
 	for (cISCPropertyHolder* const building : list)
 	{
 		if (!building || IdOf(building) != change.building) continue;
-		SC4Percentage funding{ change.value / 100.0f };
+		const SC4Percentage* const highest = budget->GetMaxAllowedFundingPercentage();
+		SC4Percentage funding{ FundingToSet(change.value, highest ? highest->percentage : 1.0f) };
 		if (change.purpose == kPolice || change.purpose == kFire || change.purpose == kPowerPlant) budget->SetLocalFundingPercent(building, &funding, change.purpose);
 		else ApplyToResidents(city, *simulator, *building, change.purpose, funding.percentage);
 		return;

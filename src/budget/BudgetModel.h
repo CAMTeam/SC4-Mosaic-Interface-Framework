@@ -51,6 +51,7 @@ namespace Budget
 		float funding = 1.0f;      // 1: all it needs
 		float highestFunding = 1.2f;
 		bool canChange = false;    // the player can set the funding
+		bool isPermanent = false;  // shown without money too, see IsPermanent
 		bool hasBuildings = false; // with a funding of their own
 		std::vector<Line> lines;
 		std::vector<Building> buildings;   // only for the department that the window asks for
@@ -188,6 +189,11 @@ namespace Budget
 	// What all departments of a group earn or cost together.
 	int64_t BalanceOf(const std::vector<Department>& departments, uint32_t group);
 
-	// Departments without any money are not shown.
+	// The original window leaves out departments without money only in the groups of beautification, government and
+	// business deals (0x007898A0). `hasLines`: the game has lines for it, shown or not.
+	bool IsPermanent(uint32_t group, bool hasLines);
+	// What to ask for so that the game accepts it: it ignores the funding of a building above the highest, and its 120 percent
+	// can be a little less than 1.2.
+	float FundingToSet(float percent, float highestFunding);
 	bool IsShown(const Department& department);
 }

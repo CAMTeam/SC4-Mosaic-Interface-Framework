@@ -23,7 +23,7 @@ namespace Budget
 		// The amount that the player is thinking of.
 		int64_t Loan() const { return loan_; }
 		// The department whose buildings the player wants to see. 0: none.
-		uint32_t DepartmentWithBuildings() const { return page_ == Page::Departments ? departmentWithBuildings_ : 0; }
+		uint32_t DepartmentWithBuildings() const { return departmentWithBuildings_; }
 
 		// `reserved`: what the small map takes at the right. `bottom`: the window ends above it.
 		Change Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);
