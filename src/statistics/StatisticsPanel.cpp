@@ -44,12 +44,10 @@ namespace
 		return IM_COL32(light >> 16 & 0xFF, light >> 8 & 0xFF, light & 0xFF, 255);
 	}
 
-	// Red, yellow, green.
 	ImU32 ColourOfScore(float score)
 	{
-		const ImVec4 bad(0.91f, 0.36f, 0.31f, 1.0f), middle(0.93f, 0.78f, 0.34f, 1.0f), good(0.44f, 0.82f, 0.49f, 1.0f);
-		const ImVec4& from = score < 0.5f ? bad : middle;
-		const ImVec4& to = score < 0.5f ? middle : good;
+		const ImVec4 from = ImGui::ColorConvertU32ToFloat4(Theme::palette.scores[score < 0.5f ? 0 : 1]);
+		const ImVec4 to = ImGui::ColorConvertU32ToFloat4(Theme::palette.scores[score < 0.5f ? 1 : 2]);
 		const float part = score < 0.5f ? score * 2.0f : score * 2.0f - 1.0f;
 		return ImGui::ColorConvertFloat4ToU32(ImVec4(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part, from.z + (to.z - from.z) * part, 1.0f));
 	}
@@ -66,7 +64,7 @@ namespace
 		draw->PushClipRect(from, to, true);
 		Theme::TextAt(draw, from.x, (from.y + to.y) * 0.5f, colour, text);
 		draw->PopClipRect();
-		if (from.x + WidthOf(text) > to.x && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(from, to)) ImGui::SetTooltip("%s", text.c_str());
+		if (from.x + WidthOf(text) > to.x && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(from, to)) Theme::WholeTextTip(text);
 	}
 
 	std::string NameOf(const Moment& moment)
@@ -88,9 +86,7 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 	ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, IM_COL32(0, 0, 0, 0));
-	ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::kEdge);
-	ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0, 0, 0, 0));
+	const Theme::ImGuiColours colours;
 
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
@@ -103,10 +99,10 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 		frame.draw = ImGui::GetWindowDrawList();
 		const ImVec2 end(at.x + size.x, at.y + size.y);
 		const float list = Size::kList * scale, header = Size::kHeader * scale, padding = Size::kPadding * scale;
-		frame.draw->AddRectFilled(at, end, Theme::kPanel);
+		frame.draw->AddRectFilled(at, end, Theme::palette.panel);
 		DrawHeader(frame, at, size.x);
-		frame.draw->AddLine(ImVec2(at.x + list, at.y + header), ImVec2(at.x + list, end.y), Theme::kLine);
-		frame.draw->AddRect(at, end, Theme::kEdge);
+		frame.draw->AddLine(ImVec2(at.x + list, at.y + header), ImVec2(at.x + list, end.y), Theme::palette.line);
+		frame.draw->AddRect(at, end, Theme::palette.edge);
 		DrawList(frame, ImVec2(at.x, at.y + header), ImVec2(list, size.y - header));
 
 		const ImVec2 page(at.x + list + padding, at.y + header + padding);
@@ -116,7 +112,6 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 		else DrawPolls(frame, page, room);
 	}
 	ImGui::End();
-	ImGui::PopStyleColor(3);
 	ImGui::PopStyleVar(5);
 	ImGui::PopFont();
 }
@@ -125,8 +120,8 @@ void Statistics::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
 {
 	const float header = Size::kHeader * frame.scale;
 	const ImVec2 end(at.x + width, at.y + header);
-	frame.draw->AddRectFilled(at, end, Theme::kHeader);
-	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::kAccent, Get(frame.texts, page_ == kPollsPage ? Text::Polls : Text::Graphs));
+	frame.draw->AddRectFilled(at, end, Theme::palette.header);
+	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::palette.accent, Get(frame.texts, page_ == kPollsPage ? Text::Polls : Text::Graphs));
 	if (Theme::HotArea(frame.draw, "close", ImVec2(end.x - header, at.y), end)) Close();
 	Theme::Cross(frame.draw, ImVec2(end.x - header * 0.5f, at.y + header * 0.5f), header * 0.15f, frame.scale);
 }
@@ -157,12 +152,12 @@ void Statistics::Panel::DrawList(Frame& frame, ImVec2 at, ImVec2 size)
 bool Statistics::Panel::DrawEntry(Frame& frame, ImVec2 from, ImVec2 to, uint32_t page, const std::string& name)
 {
 	const bool isOpen = page == page_;
-	if (isOpen) frame.draw->AddRectFilled(from, to, Theme::kOpen);
+	if (isOpen) frame.draw->AddRectFilled(from, to, Theme::palette.open);
 	ImGui::PushID(static_cast<int>(page));
 	const bool isClicked = Theme::HotArea(frame.draw, "page", from, to);
 	ImGui::PopID();
 	const float margin = Size::kPadding * frame.scale;
-	ClippedText(frame.draw, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin, to.y), isOpen ? Theme::kStrong : Theme::kText, name);
+	ClippedText(frame.draw, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin, to.y), isOpen ? Theme::palette.strong : Theme::palette.text, name);
 	return isClicked;
 }
 
@@ -181,11 +176,11 @@ void Statistics::Panel::DrawPolls(Frame& frame, ImVec2 at, ImVec2 size)
 void Statistics::Panel::DrawPoll(Frame& frame, ImVec2 from, ImVec2 to, const Poll& poll)
 {
 	const float scale = frame.scale, padding = Size::kPadding * scale;
-	frame.draw->AddRectFilled(from, to, Theme::kCard);
+	frame.draw->AddRectFilled(from, to, Theme::palette.card);
 	const float left = from.x + padding, right = to.x - padding, title = from.y + 20.0f * scale;
-	Theme::TextAt(frame.draw, left, title, Theme::kStrong, poll.name);
+	Theme::TextAt(frame.draw, left, title, Theme::palette.strong, poll.name);
 	const float top = from.y + 38.0f * scale, bottom = top + 8.0f * scale;
-	frame.draw->AddRectFilled(ImVec2(left, top), ImVec2(right, bottom), Theme::kLine);
+	frame.draw->AddRectFilled(ImVec2(left, top), ImVec2(right, bottom), Theme::palette.line);
 	if (poll.score)
 	{
 		const ImU32 colour = ColourOfScore(*poll.score);
@@ -193,7 +188,7 @@ void Statistics::Panel::DrawPoll(Frame& frame, ImVec2 from, ImVec2 to, const Pol
 		TextRight(frame.draw, right, title, colour, Format(*poll.score * 100.0f, 1.0f, frame.style) + " %");
 		const float change = poll.monthAgo ? (*poll.score - *poll.monthAgo) * 100.0f : 0.0f;
 		if (std::fabs(change) >= 0.5f)
-			TextRight(frame.draw, right - 62.0f * scale, title, Theme::kQuiet, (change > 0.0f ? "+" : "") + Format(change, 1.0f, frame.style));
+			TextRight(frame.draw, right - 62.0f * scale, title, Theme::palette.quiet, (change > 0.0f ? "+" : "") + Format(change, 1.0f, frame.style));
 	}
 	// Smaller until all of it fits.
 	constexpr float kSmallest = 11.0f;
@@ -201,7 +196,7 @@ void Statistics::Panel::DrawPoll(Frame& frame, ImVec2 from, ImVec2 to, const Pol
 	float text = Size::kSmallText;
 	while (text > kSmallest && ImGui::GetFont()->CalcTextSizeA(text * scale, FLT_MAX, room, poll.advice.c_str()).y > height) text -= 0.5f;
 	frame.draw->PushClipRect(from, to, true);
-	frame.draw->AddText(nullptr, text * scale, ImVec2(left, bottom + 8.0f * scale), Theme::kQuiet, poll.advice.c_str(), nullptr, room);
+	frame.draw->AddText(nullptr, text * scale, ImVec2(left, bottom + 8.0f * scale), Theme::palette.quiet, poll.advice.c_str(), nullptr, room);
 	frame.draw->PopClipRect();
 }
 
@@ -250,11 +245,11 @@ void Statistics::Panel::DrawPeriods(Frame& frame, ImVec2 at, float width)
 	{
 		const ImVec2 from(at.x + each * static_cast<float>(n), at.y), to(from.x + each, at.y + height);
 		const std::string& name = frame.data.periods[n];
-		frame.draw->AddRectFilled(from, to, n == period_ ? Theme::kOpen : Theme::kCard);
+		frame.draw->AddRectFilled(from, to, n == period_ ? Theme::palette.open : Theme::palette.card);
 		ImGui::PushID(static_cast<int>(n));
 		if (Theme::HotArea(frame.draw, "period", from, to)) period_ = n;
 		ImGui::PopID();
-		ClippedText(frame.draw, ImVec2(std::max(from.x + 4.0f * frame.scale, (from.x + to.x - WidthOf(name)) * 0.5f), from.y), to, n == period_ ? Theme::kStrong : Theme::kText, name);
+		ClippedText(frame.draw, ImVec2(std::max(from.x + 4.0f * frame.scale, (from.x + to.x - WidthOf(name)) * 0.5f), from.y), to, n == period_ ? Theme::palette.strong : Theme::palette.text, name);
 	}
 }
 
@@ -271,8 +266,8 @@ void Statistics::Panel::DrawLines(Frame& frame, ImVec2 from, ImVec2 to, const Gr
 	{
 		const float value = axis.lowest + axis.step * static_cast<float>(n);
 		const float y = yOf(value);
-		frame.draw->AddLine(ImVec2(from.x, y), ImVec2(to.x, y), Theme::kLine);
-		TextRight(frame.draw, from.x - 8.0f * scale, y, Theme::kQuiet, Format(value, axis.step, frame.style));
+		frame.draw->AddLine(ImVec2(from.x, y), ImVec2(to.x, y), Theme::palette.line);
+		TextRight(frame.draw, from.x - 8.0f * scale, y, Theme::palette.quiet, Format(value, axis.step, frame.style));
 	}
 	constexpr std::size_t kMoments = 5;
 	const float below = to.y + Size::kMoments * 0.6f * scale;
@@ -282,7 +277,7 @@ void Statistics::Panel::DrawLines(Frame& frame, ImVec2 from, ImVec2 to, const Gr
 			const std::size_t moment = (values.moments.size() - 1) * n / (kMoments - 1);
 			const std::string name = NameOf(values.moments[moment]);
 			const float width = WidthOf(name);
-			Theme::TextAt(frame.draw, std::min(xOf(moment) - width * 0.5f, to.x - width), below, Theme::kQuiet, name);
+			Theme::TextAt(frame.draw, std::min(xOf(moment) - width * 0.5f, to.x - width), below, Theme::palette.quiet, name);
 		}
 	ImGui::PopFont();
 
@@ -297,13 +292,13 @@ void Statistics::Panel::DrawLines(Frame& frame, ImVec2 from, ImVec2 to, const Gr
 		hasPoints = hasPoints || points.size() > 1;
 		if (shown[plot]) frame.draw->AddPolyline(points.data(), static_cast<int>(points.size()), ColourOf(graph.plots[plot].colour), std::max(2.0f * scale, 1.0f));
 	}
-	if (!hasPoints) Theme::TextAt(frame.draw, from.x + Size::kPadding * scale, (from.y + to.y) * 0.5f, Theme::kQuiet, Get(frame.texts, Text::NoHistory));
+	if (!hasPoints) Theme::TextAt(frame.draw, from.x + Size::kPadding * scale, (from.y + to.y) * 0.5f, Theme::palette.quiet, Get(frame.texts, Text::NoHistory));
 
 	if (!pointed) return;
 	const float x = xOf(*pointed);
 	const std::string name = NameOf(values.moments[*pointed]);
-	frame.draw->AddLine(ImVec2(x, from.y), ImVec2(x, to.y), Theme::kAccent);
-	Theme::TextAt(frame.draw, std::clamp(x - WidthOf(name) * 0.5f, from.x, to.x - WidthOf(name)), below, Theme::kAccent, name);
+	frame.draw->AddLine(ImVec2(x, from.y), ImVec2(x, to.y), Theme::palette.accent);
+	Theme::TextAt(frame.draw, std::clamp(x - WidthOf(name) * 0.5f, from.x, to.x - WidthOf(name)), below, Theme::palette.accent, name);
 }
 
 // The names with the values of the moment under the mouse, or else of today. A click hides a line.
@@ -330,11 +325,11 @@ void Statistics::Panel::DrawLegend(Frame& frame, ImVec2 at, ImVec2 size, const G
 			ImGui::PopID();
 			const ImVec2 corner(from.x + 2.0f * scale, middle - half), end(corner.x + half * 2.0f, middle + half);
 			if (shown[n]) frame.draw->AddRectFilled(corner, end, ColourOf(plot.colour));
-			else frame.draw->AddRect(corner, end, Theme::kQuiet);
+			else frame.draw->AddRect(corner, end, Theme::palette.quiet);
 			const std::optional<float> value = pointed && *pointed < values.size() ? values[*pointed] : LastOf(values);
 			const std::string number = value ? Format(*value, axis.step >= 10.0f ? 1.0f : axis.step * 0.1f, frame.style) : "-";
-			TextRight(frame.draw, right, middle, shown[n] ? Theme::kStrong : Theme::kQuiet, number);
-			ClippedText(frame.draw, ImVec2(end.x + 6.0f * scale, from.y), ImVec2(right - WidthOf(number) - 6.0f * scale, to.y), shown[n] ? Theme::kText : Theme::kQuiet, plot.name);
+			TextRight(frame.draw, right, middle, shown[n] ? Theme::palette.strong : Theme::palette.quiet, number);
+			ClippedText(frame.draw, ImVec2(end.x + 6.0f * scale, from.y), ImVec2(right - WidthOf(number) - 6.0f * scale, to.y), shown[n] ? Theme::palette.text : Theme::palette.quiet, plot.name);
 			from.y += row;
 		}
 		ImGui::SetCursorScreenPos(from);
@@ -357,12 +352,12 @@ void Statistics::Panel::DrawBars(Frame& frame, ImVec2 at, ImVec2 size, const Gra
 	{
 		const Plot& plot = graph.plots[n];
 		const float top = at.y + row * static_cast<float>(n), middle = top + row * 0.5f, half = row * 0.32f;
-		ClippedText(frame.draw, ImVec2(at.x, top), ImVec2(left - 10.0f * scale, top + row), Theme::kText, plot.name);
-		frame.draw->AddRectFilled(ImVec2(left, middle - half), ImVec2(right, middle + half), Theme::kCard);
+		ClippedText(frame.draw, ImVec2(at.x, top), ImVec2(left - 10.0f * scale, top + row), Theme::palette.text, plot.name);
+		frame.draw->AddRectFilled(ImVec2(left, middle - half), ImVec2(right, middle + half), Theme::palette.card);
 		const std::optional<float> value = LastOf(frame.data.values.plots[n]);
 		if (!value) continue;
 		const float zero = xOf(plot, 0.0f), end = xOf(plot, *value);
 		frame.draw->AddRectFilled(ImVec2(std::min(zero, end), middle - half), ImVec2(std::max(zero, end), middle + half), ColourOf(plot.colour));
-		TextRight(frame.draw, at.x + size.x, middle, Theme::kStrong, Format(*value, axis.step >= 10.0f ? 1.0f : axis.step * 0.1f, frame.style));
+		TextRight(frame.draw, at.x + size.x, middle, Theme::palette.strong, Format(*value, axis.step >= 10.0f ? 1.0f : axis.step * 0.1f, frame.style));
 	}
 }

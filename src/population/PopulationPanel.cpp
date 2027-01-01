@@ -2,6 +2,7 @@
 // changes it for good, every push has its pop.
 
 #include "population/PopulationPanel.h"
+#include "core/Theme.h"
 
 #include "imgui.h"
 
@@ -10,23 +11,6 @@
 namespace
 {
 	using namespace Population;
-
-	namespace Colour
-	{
-		constexpr ImU32 kPanel = IM_COL32(18, 19, 22, 214);
-		constexpr ImU32 kHeader = IM_COL32(34, 36, 42, 240);
-		constexpr ImU32 kEdge = IM_COL32(96, 98, 106, 120);
-		constexpr ImU32 kLine = IM_COL32(255, 255, 255, 28);
-		constexpr ImU32 kTitle = IM_COL32(104, 196, 236, 255);
-		constexpr ImU32 kStrong = IM_COL32(255, 255, 255, 255);
-		constexpr ImU32 kText = IM_COL32(206, 208, 214, 255);
-		constexpr ImU32 kGood = IM_COL32(112, 214, 130, 255);
-		constexpr ImU32 kBad = IM_COL32(255, 138, 124, 255);
-		constexpr ImU32 kHover = IM_COL32(255, 255, 255, 40);
-		constexpr ImU32 kAges[] = {
-			IM_COL32(64, 146, 208, 255), IM_COL32(150, 200, 232, 255), IM_COL32(96, 186, 74, 255), IM_COL32(172, 184, 74, 255)
-		};
-	}
 
 	// Sizes at scale 1, for a game window 1080 pixels high.
 	namespace Size
@@ -56,10 +40,10 @@ namespace
 	{
 		switch (tone)
 		{
-		case Tone::Strong: return Colour::kStrong;
-		case Tone::Good: return Colour::kGood;
-		case Tone::Bad: return Colour::kBad;
-		default: return Colour::kText;
+		case Tone::Strong: return Theme::palette.strong;
+		case Tone::Good: return Theme::palette.good;
+		case Tone::Bad: return Theme::palette.bad;
+		default: return Theme::palette.text;
 		}
 	}
 
@@ -98,7 +82,7 @@ namespace
 			if (sweep > kSpace * 2.0f)
 			{
 				draw->PathArcTo(centre, radius, start + kSpace * 0.5f, start + sweep - kSpace * 0.5f, kSegments);
-				draw->PathStroke(Colour::kAges[n], thickness);
+				draw->PathStroke(Theme::palette.ages[n], thickness);
 			}
 			start += sweep;
 		}
@@ -107,12 +91,12 @@ namespace
 	float DrawAges(ImDrawList* draw, const View& view, const Texts& texts, float left, float right, float top, float scale)
 	{
 		const float row = Size::kRow * scale;
-		TextAt(draw, left, top + row * 0.5f, Colour::kStrong, Get(texts, Text::AgeDistribution));
+		TextAt(draw, left, top + row * 0.5f, Theme::palette.strong, Get(texts, Text::AgeDistribution));
 		top += row + Size::kGap * 0.5f * scale;
 
 		if (view.ages.empty())
 		{
-			TextAt(draw, left, top + row * 0.5f, Colour::kText, Get(texts, Text::NoAges));
+			TextAt(draw, left, top + row * 0.5f, Theme::palette.text, Get(texts, Text::NoAges));
 			return top + row;
 		}
 
@@ -125,9 +109,9 @@ namespace
 		float middle = top + chart * 0.5f - row * (static_cast<float>(view.ages.size()) - 1.0f) * 0.5f;
 		for (std::size_t n = 0; n < view.ages.size(); ++n)
 		{
-			draw->AddRectFilled(ImVec2(legend, middle - swatch * 0.5f), ImVec2(legend + swatch, middle + swatch * 0.5f), Colour::kAges[n]);
-			TextAt(draw, legend + swatch * 1.6f, middle, Colour::kText, Get(texts, view.ages[n].label));
-			TextRight(draw, right, middle, Colour::kText, view.ages[n].percent);
+			draw->AddRectFilled(ImVec2(legend, middle - swatch * 0.5f), ImVec2(legend + swatch, middle + swatch * 0.5f), Theme::palette.ages[n]);
+			TextAt(draw, legend + swatch * 1.6f, middle, Theme::palette.text, Get(texts, view.ages[n].label));
+			TextRight(draw, right, middle, Theme::palette.text, view.ages[n].percent);
 			middle += row;
 		}
 		return top + chart;
@@ -165,10 +149,10 @@ void Population::Panel::DrawOpenButton(float scale)
 		const ImVec2 end(at.x + size, at.y + size);
 		if (ImGui::InvisibleButton("open", ImVec2(size, size))) open_ = true;
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
-		draw->AddRectFilled(at, end, Colour::kPanel);
-		if (ImGui::IsItemHovered()) draw->AddRectFilled(at, end, Colour::kHover);
-		draw->AddRect(at, end, Colour::kEdge);
-		DrawPeopleIcon(draw, ImVec2(at.x + size * 0.5f, at.y + size * 0.5f), size * 0.8f, Colour::kTitle);
+		draw->AddRectFilled(at, end, Theme::palette.panel);
+		if (ImGui::IsItemHovered()) draw->AddRectFilled(at, end, Theme::palette.hover);
+		draw->AddRect(at, end, Theme::palette.edge);
+		DrawPeopleIcon(draw, ImVec2(at.x + size * 0.5f, at.y + size * 0.5f), size * 0.8f, Theme::palette.accent);
 	}
 	ImGui::End();
 }
@@ -188,29 +172,29 @@ void Population::Panel::DrawWindow(const View& view, const Texts& texts, float s
 		const float middle = at.y + header * 0.5f;
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
 
-		draw->AddRectFilled(at, end, Colour::kPanel);
-		draw->AddRectFilled(at, ImVec2(end.x, at.y + header), Colour::kHeader);
-		draw->AddRect(at, end, Colour::kEdge);
-		DrawPeopleIcon(draw, ImVec2(left + header * 0.25f, middle), header * 0.7f, Colour::kText);
+		draw->AddRectFilled(at, end, Theme::palette.panel);
+		draw->AddRectFilled(at, ImVec2(end.x, at.y + header), Theme::palette.header);
+		draw->AddRect(at, end, Theme::palette.edge);
+		DrawPeopleIcon(draw, ImVec2(left + header * 0.25f, middle), header * 0.7f, Theme::palette.text);
 		const std::string& title = Get(texts, Text::Title);
-		TextAt(draw, at.x + (size.x - ImGui::CalcTextSize(title.c_str()).x) * 0.5f, middle, Colour::kTitle, title);
+		TextAt(draw, at.x + (size.x - ImGui::CalcTextSize(title.c_str()).x) * 0.5f, middle, Theme::palette.accent, title);
 
 		ImGui::SetCursorScreenPos(ImVec2(end.x - header, at.y));
 		if (ImGui::InvisibleButton("close", ImVec2(header, header))) open_ = false;
-		if (ImGui::IsItemHovered()) draw->AddRectFilled(ImVec2(end.x - header, at.y), ImVec2(end.x, at.y + header), Colour::kHover);
-		DrawCross(draw, ImVec2(end.x - header * 0.5f, middle), header * 0.16f, std::max(2.0f * scale, 1.0f), Colour::kStrong);
+		if (ImGui::IsItemHovered()) draw->AddRectFilled(ImVec2(end.x - header, at.y), ImVec2(end.x, at.y + header), Theme::palette.hover);
+		DrawCross(draw, ImVec2(end.x - header * 0.5f, middle), header * 0.16f, std::max(2.0f * scale, 1.0f), Theme::palette.strong);
 
 		const float row = Size::kRow * scale;
 		float y = at.y + header + Size::kGap * scale;
 		for (const Row& item : view.rows)
 		{
 			const bool strong = item.tone == Tone::Strong;
-			TextAt(draw, left, y + row * 0.5f, strong ? Colour::kStrong : Colour::kText, Get(texts, item.label));
+			TextAt(draw, left, y + row * 0.5f, strong ? Theme::palette.strong : Theme::palette.text, Get(texts, item.label));
 			TextRight(draw, right, y + row * 0.5f, ToneColour(item.tone), item.value);
 			y += row;
 		}
 		y += Size::kGap * scale;
-		draw->AddLine(ImVec2(at.x, y), ImVec2(end.x, y), Colour::kLine);
+		draw->AddLine(ImVec2(at.x, y), ImVec2(end.x, y), Theme::palette.line);
 		DrawAges(draw, view, texts, left, right, y + Size::kGap * scale, scale);
 	}
 	ImGui::End();

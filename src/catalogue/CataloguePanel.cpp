@@ -47,24 +47,17 @@ namespace
 			ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
 			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
 			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f * scale, 4.0f * scale));
-			ImGui::PushStyleColor(ImGuiCol_Text, Theme::kStrong);
-			ImGui::PushStyleColor(ImGuiCol_TextDisabled, Theme::kQuiet);
-			ImGui::PushStyleColor(ImGuiCol_FrameBg, Theme::kCard);
-			ImGui::PushStyleColor(ImGuiCol_Border, Theme::kEdge);
-			ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(0, 0, 0, 0));
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, IM_COL32(0, 0, 0, 0));
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, Theme::kEdge);
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, Theme::kQuiet);
-			ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, Theme::kAccent);
 		}
 		~StyleScope()
 		{
-			ImGui::PopStyleColor(9);
 			ImGui::PopStyleVar(9);
 			ImGui::PopFont();
 		}
 		StyleScope(const StyleScope&) = delete;
 		StyleScope& operator=(const StyleScope&) = delete;
+
+	private:
+		const Theme::ImGuiColours colours_;
 	};
 
 	std::string Price(const Item& item, const City::Texts& texts, Population::NumberStyle style)
@@ -79,18 +72,16 @@ namespace
 	void DrawDescription(const std::string& name, const std::string& description, float scale)
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Size::kPadding * scale, Size::kPadding * scale));
-		ImGui::PushStyleColor(ImGuiCol_PopupBg, Theme::kHeader);
 		if (ImGui::BeginTooltip())
 		{
 			ImGui::PushTextWrapPos(380.0f * scale);
 			ImGui::TextUnformatted(name.c_str());
-			ImGui::PushStyleColor(ImGuiCol_Text, Theme::kText);
+			ImGui::PushStyleColor(ImGuiCol_Text, Theme::palette.text);
 			ImGui::TextUnformatted(description.c_str());
 			ImGui::PopStyleColor();
 			ImGui::PopTextWrapPos();
 			ImGui::EndTooltip();
 		}
-		ImGui::PopStyleColor();
 		ImGui::PopStyleVar();
 	}
 
@@ -109,7 +100,7 @@ namespace
 	bool DrawCard(const Card& card, const IconSet& icons, ImVec2 from, ImVec2 to, float scale)
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
-		draw->AddRectFilled(from, to, card.isSubmenu ? Theme::kFolder : Theme::kCard);
+		draw->AddRectFilled(from, to, card.isSubmenu ? Theme::palette.folder : Theme::palette.card);
 		const bool clicked = Theme::HotArea(draw, "card", from, to);
 		if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) DrawDescription(card.name, card.description, scale);
 
@@ -118,7 +109,7 @@ namespace
 		const ImVec2 corner(from.x + margin, from.y + margin);
 		const ImVec2 end(corner.x + size, corner.y + size);
 		if (card.picture)
-			draw->AddImage(card.picture, corner, end, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), card.enabled ? IM_COL32_WHITE : IM_COL32(255, 255, 255, 90));
+			draw->AddImage(card.picture, corner, end, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), card.enabled ? Theme::kWholePicture : Theme::kFadedPicture);
 		else icons.Draw(draw, card.placeholder, ImVec2((corner.x + end.x) * 0.5f, (corner.y + end.y) * 0.5f), size * 0.6f, 0.4f);
 
 		const float left = end.x + margin;
@@ -126,9 +117,9 @@ namespace
 		const float smaller = Size::kSmallText * scale;
 		const float top = from.y + 4.0f * scale;
 		draw->PushClipRect(ImVec2(left, top), ImVec2(to.x - margin * 0.5f, top + smaller * (card.note.empty() ? 3.0f : 2.0f)), true);   // whole lines
-		draw->AddText(nullptr, smaller, ImVec2(left, top), card.enabled ? Theme::kStrong : Theme::kQuiet, card.name.c_str(), nullptr, width);
+		draw->AddText(nullptr, smaller, ImVec2(left, top), card.enabled ? Theme::palette.strong : Theme::palette.quiet, card.name.c_str(), nullptr, width);
 		draw->PopClipRect();
-		draw->AddText(nullptr, smaller, ImVec2(left, to.y - smaller * 1.2f - 2.0f * scale), card.enabled ? Theme::kAccent : Theme::kQuiet, card.note.c_str());
+		draw->AddText(nullptr, smaller, ImVec2(left, to.y - smaller * 1.2f - 2.0f * scale), card.enabled ? Theme::palette.accent : Theme::palette.quiet, card.note.c_str());
 		if (card.isSubmenu) Theme::Chevron(draw, ImVec2(to.x - margin, to.y - margin), 5.0f * scale, scale);
 		return clicked && card.enabled;
 	}
@@ -184,9 +175,9 @@ std::optional<Catalogue::Panel::Choice> Catalogue::Panel::Draw(const Content& co
 		const ImVec2 end(at.x + size.x, at.y + size.y);
 		const float header = Size::kHeader * scale;
 		const float categories = Size::kCategories * scale;
-		draw->AddRectFilled(at, end, Theme::kPanel);
-		draw->AddRectFilled(at, ImVec2(end.x, at.y + header), Theme::kHeader);
-		draw->AddRect(at, end, Theme::kEdge);
+		draw->AddRectFilled(at, end, Theme::palette.panel);
+		draw->AddRectFilled(at, ImVec2(end.x, at.y + header), Theme::palette.header);
+		draw->AddRect(at, end, Theme::palette.edge);
 		DrawHeader(texts, at, size.x, scale);
 		DrawCategories(texts, icons, ImVec2(at.x, at.y + header), size.y - header, scale);
 		const ImVec2 inside(at.x + categories, at.y + header);
@@ -203,7 +194,7 @@ void Catalogue::Panel::DrawHeader(const City::Texts& texts, ImVec2 at, float wid
 	ImDrawList* const draw = ImGui::GetWindowDrawList();
 	const float header = Size::kHeader * scale;
 	const float middle = at.y + header * 0.5f;
-	Theme::TextAt(draw, at.x + Size::kPadding * scale, middle, Theme::kAccent, Get(texts, TitleOf(InfoOf(category_).shelf)));
+	Theme::TextAt(draw, at.x + Size::kPadding * scale, middle, Theme::palette.accent, Get(texts, TitleOf(InfoOf(category_).shelf)));
 
 	const ImVec2 cross(at.x + width - header, at.y);
 	if (Theme::HotArea(draw, "close", cross, ImVec2(at.x + width, at.y + header))) Close();
@@ -221,19 +212,19 @@ void Catalogue::Panel::DrawCategories(const City::Texts& texts, const IconSet& i
 	const Shelf shelf = InfoOf(category_).shelf;
 	const auto count = std::count_if(Categories().begin(), Categories().end(), [&](const CategoryInfo& info) { return info.shelf == shelf; });
 	const float row = std::min(height / static_cast<float>(count), Size::kLargestCategory * scale);
-	draw->AddLine(ImVec2(at.x + width, at.y), ImVec2(at.x + width, at.y + height), Theme::kLine);
+	draw->AddLine(ImVec2(at.x + width, at.y), ImVec2(at.x + width, at.y + height), Theme::palette.line);
 	float y = at.y;
 	for (const CategoryInfo& info : Categories())
 	{
 		if (info.shelf != shelf) continue;
 		const ImVec2 from(at.x, y), to(at.x + width, y + row);
-		if (info.category == category_) draw->AddRectFilled(from, to, Theme::kOpen);
+		if (info.category == category_) draw->AddRectFilled(from, to, Theme::palette.open);
 		ImGui::PushID(static_cast<int>(info.category));
 		if (Theme::HotArea(draw, "category", from, to)) Show(info.category, 0);
 		ImGui::PopID();
 		const float icon = std::min(Size::kIcon * scale, row * 0.8f);
 		icons.Draw(draw, info.icon, ImVec2(at.x + Size::kPadding * scale + icon * 0.5f, y + row * 0.5f), icon);
-		Theme::TextAt(draw, at.x + Size::kPadding * 1.8f * scale + icon, y + row * 0.5f, Theme::kText, Get(texts, info.label));
+		Theme::TextAt(draw, at.x + Size::kPadding * 1.8f * scale + icon, y + row * 0.5f, Theme::palette.text, Get(texts, info.label));
 		y += row;
 	}
 }
@@ -262,13 +253,13 @@ float Catalogue::Panel::DrawPath(const Content& content, const City::Texts& text
 		ImGui::PushID(static_cast<int>(submenu));
 		if (Theme::HotArea(draw, "step", ImVec2(x, at.y), ImVec2(x + step, at.y + height)) && !isLast) Show(category_, submenu);
 		ImGui::PopID();
-		Theme::TextAt(draw, x + Size::kPadding * scale, middle, isLast ? Theme::kStrong : Theme::kAccent, name);
+		Theme::TextAt(draw, x + Size::kPadding * scale, middle, isLast ? Theme::palette.strong : Theme::palette.accent, name);
 		x += step;
 		if (!isLast) Theme::Chevron(draw, ImVec2(x, middle), 4.0f * scale, scale);
 	};
 	step(Get(texts, LabelOf(category_)), 0, false);
 	for (const Submenu* const menu : path) step(menu->name, menu->id, menu == path.back());
-	draw->AddLine(ImVec2(at.x, at.y + height), ImVec2(at.x + width, at.y + height), Theme::kLine);
+	draw->AddLine(ImVec2(at.x, at.y + height), ImVec2(at.x + width, at.y + height), Theme::palette.line);
 	return height;
 }
 
@@ -303,7 +294,7 @@ std::optional<Catalogue::Panel::Choice> Catalogue::Panel::DrawContent(const Cont
 		const float usable = size.x - gap - ImGui::GetStyle().ScrollbarSize;
 		const float width = usable / static_cast<float>(Size::kColumns) - gap;
 		if (cards == 0)
-			Theme::TextAt(ImGui::GetWindowDrawList(), at.x + Size::kPadding * scale, at.y + height * 0.5f, Theme::kQuiet,
+			Theme::TextAt(ImGui::GetWindowDrawList(), at.x + Size::kPadding * scale, at.y + height * 0.5f, Theme::palette.quiet,
 				Get(texts, complete ? Text::NothingFound : Text::Loading));
 
 		const int rows = (static_cast<int>(cards) + Size::kColumns - 1) / Size::kColumns;
