@@ -13,6 +13,16 @@ Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 	return Tone::Other;
 }
 
+std::string Dialogs::HintOf(const std::string& tip)
+{
+	const std::size_t bar = tip.find('|');
+	if (bar == std::string::npos) return tip;
+	std::size_t text = bar + 1;
+	while (text < tip.size() && tip[text] == ' ') ++text;
+	if (bar == 0) return tip.substr(text);
+	return text == tip.size() ? tip.substr(0, bar) : tip.substr(0, bar) + "\n" + tip.substr(text);
+}
+
 bool Dialogs::IsBackground(const Area& picture, const Area& dialog)
 {
 	const int64_t size = int64_t(picture.Width()) * picture.Height();

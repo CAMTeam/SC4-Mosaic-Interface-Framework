@@ -8,10 +8,12 @@
 //  * A slider tells its dialog about a change in SetValue (0x009C3153) and, when the mouse lets go, with 0x887113A4
 //    (0x009C2EC9).
 //  * Alignment of a text: 0 to 8, three for left, centre and right each (0x009C1E82 and the script names at 0x0095C5D0).
-//  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF): without a new reference.
+//  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF) and EnumChildren: without a new reference.
+//  * A control without a private buffer is painted into the one around it (0x0099C6F8).
 // Confidence: probable. Not yet tested in game.
 
 #include "dialogs/DialogReader.h"
+#include "dialogs/PictureControl.h"
 #include "catalogue/CatalogueModel.h"
 
 #include "cIGZBuffer.h"
@@ -34,12 +36,10 @@ namespace
 	using namespace Dialogs;
 	using Message = cIGZWin::tWinProcMessageTypes;
 
-	// Interfaces without a header: the numbers of GZWinFlatRect and GZWinBMP in the table at 0x00B16FB0.
-	constexpr uint32_t kFlatRect = 0xC2AFA76F, kBitmap = 0xC12CEA13;
+	constexpr uint32_t kFlatRect = 0xC2AFA76F;   // the interface of GZWinFlatRect, in the table at 0x00B16FB0
 	constexpr uint32_t kSliderReleased = 0x887113A4;
 	constexpr long kWrappedText = 2;
 	constexpr int kMostLevels = 3;       // a dialog is a child of the main window, of the one of the city or of the view
-	constexpr int32_t kFrames = 4;       // of the image of a button: disabled, normal, pressed, highlighted
 
 	uint64_t IdOf(const cIGZWin* window) { return reinterpret_cast<uintptr_t>(window); }
 
@@ -50,7 +50,8 @@ namespace
 	{
 		std::vector<cRZAutoRefCount<cIGZWin>> children;
 		window.EnumChildren(GZIID_cIGZWin, [](cIGZWin*, uint32_t, void* child, void* context) {
-			static_cast<std::vector<cRZAutoRefCount<cIGZWin>>*>(context)->emplace_back(static_cast<cIGZWin*>(child));
+			static_cast<std::vector<cRZAutoRefCount<cIGZWin>>*>(context)->emplace_back(static_cast<cIGZWin*>(child),
+				cRZAutoRefCount<cIGZWin>::kAddRef);   // the game gives none of its own here (0x0099D751)
 			return true; }, &children);
 		return children;
 	}
@@ -102,12 +103,22 @@ namespace
 		return result;
 	}
 
+	bool HasVisibleChildren(cIGZWin& window)
+	{
+		const auto children = ChildrenOf(window);
+		return std::any_of(children.begin(), children.end(), [](const auto& child) { return child->IsVisible(); });
+	}
+
 	void ReadText(const cIGZWin& window, cIGZWinText& text, Control& control)
 	{
 		control.kind = Kind::Text;
 		control.text = TextOf(window.GetCaption());
 		uint32_t alignment = 0;
-		if (text.GetAlignment(alignment)) control.align = alignment >= 6 ? Align::Right : alignment >= 3 ? Align::Centre : Align::Left;
+		if (text.GetAlignment(alignment))
+		{
+			control.align = alignment >= 6 ? Align::Right : alignment >= 3 ? Align::Centre : Align::Left;
+			control.isInMiddle = alignment % 3 == 1;
+		}
 		text.GetTextColor(control.colour);
 		control.isWrapped = text.GetWinTextFlag(kWrappedText);
 	}
@@ -123,6 +134,7 @@ namespace
 		control.text = TextOf(&text);
 		control.kind = edit.IsFlagSet(cIGZWinTextEdit::TextEditFlag_Editable) ? Kind::Edit : Kind::Text;
 		control.isWrapped = !isSingle;
+		control.longest = edit.GetMaximumTextToAllow();
 		edit.GetFontColor(cIGZWinTextEdit::ColorIndex::ColorFontNormal, control.colour);
 		return true;
 	}
@@ -135,7 +147,7 @@ namespace
 		{
 			cRZBaseString tip;
 			button.GetTipText(tip);
-			control.hint = TextOf(&tip);
+			control.hint = HintOf(TextOf(&tip));
 		}
 		control.isOn = button.IsOn();
 	}
@@ -170,10 +182,11 @@ namespace
 				isShown = false;
 			}
 			else if (As<cIGZUnknown>(source, kFlatRect)) isShown = false;
-			else if (As<cIGZUnknown>(source, kBitmap))
+			else if (As<cIGZWinBMP>(source, GZIID_cIGZWinBMP))
 			{
 				control.kind = Kind::Picture;
-				isShown = !IsBackground(control.area, { 0, 0, dialog.Width(), dialog.Height() });
+				// With something in it, it is the panel behind that. Its own pixels have the texts of the original too.
+				isShown = !HasVisibleChildren(source) && !IsBackground(control.area, { 0, 0, dialog.Width(), dialog.Height() });
 			}
 			else return false;
 			if (isShown) controls.push_back(std::move(control));
@@ -227,24 +240,35 @@ void Dialogs::Do(cIGZWinMgr& manager, const Action& action)
 	}
 }
 
-cIGZBuffer* Dialogs::ImageOf(cIGZWinMgr& manager, uint64_t dialog, const Control& control, Area& part)
+cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWinMgr& manager, uint64_t dialog, const Control& control, Area& part)
 {
+	using Image = cRZAutoRefCount<cIGZBuffer>;
 	const auto window = OpenDialog(manager);
-	if (!window || IdOf(window) != dialog) return nullptr;
+	if (!window || IdOf(window) != dialog) return {};
 	const auto source = FindControl(*window, control.id);
-	if (!source) return nullptr;
-	if (control.kind == Kind::Picture)
+	if (!source) return {};
+	cRZRect area{};
+	if (const auto picture = As<cIGZWinBMP>(*source, GZIID_cIGZWinBMP))
 	{
-		cIGZBuffer* const image = reinterpret_cast<cIGZBuffer*>(source->GetPrivateBuffer());
-		if (image) part = { 0, 0, std::min(image->Width(), control.area.Width()), std::min(image->Height(), control.area.Height()) };
+		// What the game has painted, such as the stars of a query window (0x004C5040), or else the image itself.
+		if (cIGZBuffer* const painted = reinterpret_cast<cIGZBuffer*>(source->GetPrivateBuffer()))
+		{
+			part = { 0, 0, std::min(painted->Width(), control.area.Width()), std::min(painted->Height(), control.area.Height()) };
+			return Image(painted, Image::kAddRef);
+		}
+		Image image;
+		if (!picture->GetImageAs(GZIID_cIGZBuffer, image.AsPPVoid())) return {};
+		picture->GetImageArea(area);
+		part = { area.nX, area.nY, std::min(area.nWidth, area.nX + control.area.Width()), std::min(area.nHeight, area.nY + control.area.Height()) };
+		if (part.Width() <= 0 || part.Height() <= 0) part = { 0, 0, std::min(image->Width(), control.area.Width()), std::min(image->Height(), control.area.Height()) };
 		return image;
 	}
 	const auto button = As<cIGZWinBtn>(*source, GZIID_cIGZWinBtn);
 	cIGZBuffer* image = nullptr;
-	cRZRect area{};
-	if (!button || !button->GetBuffer(image) || !image || !button->GetImageArea(area)) return nullptr;
+	if (!button || !button->GetBuffer(image) || !image || !button->GetImageArea(area)) return {};
+	// The area is the first of the frames: disabled, normal, pressed, highlighted (0x009B1207).
 	const int32_t frame = !control.isEnabled ? 0 : control.isOn ? 2 : 1;
-	const int32_t width = (area.nWidth - area.nX) / kFrames;
+	const int32_t width = area.nWidth - area.nX;
 	part = { area.nX + width * frame, area.nY, area.nX + width * (frame + 1), area.nHeight };
-	return image;
+	return Image(image, Image::kAddRef);
 }

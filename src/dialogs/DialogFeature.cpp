@@ -32,11 +32,13 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager)
 	nextRead_ = isOpen ? now + kReadMilliseconds : 0;
 	dialog_ = Read(manager);
 	if (dialog_) pictures_.Read(manager, *dialog_);
+	else panel_.Reset();
 }
 
 void Dialogs::Feature::Forget()
 {
 	dialog_.reset();
+	panel_.Reset();
 	actions_.clear();
 	nextRead_ = 0;
 	open_ = 0;

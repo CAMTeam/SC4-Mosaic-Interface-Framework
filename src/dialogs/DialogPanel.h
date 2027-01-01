@@ -8,13 +8,21 @@
 
 namespace Dialogs
 {
-	// The picture of a control. Null while there is none.
-	using PictureOf = std::function<ImTextureID(uint64_t control)>;
+	// The picture of a control, with its size in pixels of the original. Null while there is none.
+	struct Picture
+	{
+		ImTextureID texture{};
+		float width = 0.0f;
+		float height = 0.0f;
+	};
+	using PictureOf = std::function<Picture(uint64_t control)>;
 
 	class Panel
 	{
 	public:
 		Action Draw(const Dialog& dialog, const PictureOf& pictureOf, float scale);
+		// The dialog closed. The next one can have the same address.
+		void Reset() { dialog_ = writing_ = 0; }
 
 	private:
 		struct Frame;

@@ -4,6 +4,8 @@
 //  * Buildings (src/catalogue): every building the player can place, with a search.
 //  * Small map (src/map).
 //  * Population panel (src/population).
+//  * Budget (src/budget) and city ordinances.
+//  * Query windows and simple dialogs (src/dialogs).
 //
 // All are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
 

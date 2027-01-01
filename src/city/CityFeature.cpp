@@ -77,9 +77,10 @@ void City::Feature::Render()
 	// In the corner, or over the toolbar when that reaches the corner.
 	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
 	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
-	budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
-	if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
-	dialogs_.Render(scale);   // over everything else
+	// Not during a dialog: nothing in them works then, and a click would bring them over it.
+	if (!dialogs_.IsShown()) budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
+	if (dialogs_.IsShown()) dialogs_.Render(scale);
+	else if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
 	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
 	AskForWork();
 }

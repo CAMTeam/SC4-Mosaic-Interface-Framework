@@ -21,7 +21,7 @@ namespace Dialogs
 		// Reads the pictures again. Call outside of drawing.
 		void Read(cIGZWinMgr& manager, const Dialog& dialog);
 		// Call while drawing.
-		ImTextureID Get(uint64_t control);
+		Picture Get(uint64_t control);
 		// Call while ImGui still exists.
 		void Clear();
 
