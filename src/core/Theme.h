@@ -7,7 +7,8 @@
 
 namespace Theme
 {
-	// Every colour of the windows. Only the pictures and colours that come from the game, the zones and the icons have their own.
+	// Every colour of the windows, and what a theme can change (ThemeFile.h). Only the pictures and colours that come from the
+	// game, the zones and the coloured parts of the icons have their own.
 	// The last number is how solid a colour is: 255 lets nothing through.
 	struct Palette
 	{
@@ -24,6 +25,7 @@ namespace Theme
 		ImU32 accent = IM_COL32(104, 196, 236, 255);      // what is chosen or can be moved
 		ImU32 hover = IM_COL32(255, 255, 255, 40);        // over the thing below the mouse
 		ImU32 open = IM_COL32(104, 196, 236, 70);         // a button that is down or has its menu open
+		ImU32 icon = IM_COL32(232, 234, 240, 255);        // the light parts of the icons
 		ImU32 good = IM_COL32(112, 214, 130, 255);        // income, and values that rise
 		ImU32 bad = IM_COL32(255, 138, 124, 255);         // expenses, debts and problems
 		ImU32 scores[3] = { IM_COL32(232, 92, 79, 255), IM_COL32(237, 199, 87, 255), IM_COL32(112, 209, 125, 255) };   // of a poll: low, middle, high
@@ -37,8 +39,16 @@ namespace Theme
 	constexpr ImU32 kWholePicture = IM_COL32(255, 255, 255, 255);
 	constexpr ImU32 kFadedPicture = IM_COL32(255, 255, 255, 90);
 
+	constexpr ImU32 kLightPartOfIcons = IM_COL32(0xE8, 0xEA, 0xF0, 0);   // #E8EAF0 in the files of icons/
+
 	// For a window over one of the original, which must not be seen.
 	constexpr ImU32 Opaque(ImU32 colour) { return colour | IM_COL32_A_MASK; }
+
+	// A ground that needs dark texts.
+	constexpr bool IsLight(ImU32 ground)
+	{
+		return (ground >> IM_COL32_R_SHIFT & 0xFF) * 3 + (ground >> IM_COL32_G_SHIFT & 0xFF) * 6 + (ground >> IM_COL32_B_SHIFT & 0xFF) > 1275;   // half of 2550
+	}
 
 	// Text with its middle at `middle`: the line height is not the height of the letters.
 	inline void TextAt(ImDrawList* draw, float x, float middle, ImU32 colour, const std::string& text)

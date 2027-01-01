@@ -1,0 +1,49 @@
+; A theme for MOSAIC, the SC4 Mosaic Interface Framework. Every line can be left out: MOSAIC keeps its own value then.
+; A colour is #RRGGBB. Two more digits say how solid it is, from 00 (not seen) to FF: #RRGGBBAA.
+
+name = Light
+
+; A font file of Windows, from its folder Fonts.
+font = segoeui.ttf
+
+; Windows and bars
+panel = #F5F6F8F4
+status = #E8EBF0F6
+header = #D6DEEAFA
+card = #0000000E
+edge = #787E8CA0
+line = #00000028
+
+; Texts
+strong = #10141E
+text = #343A48
+quiet = #5E6472
+
+; What is chosen, a card that opens more cards, a button that is down, and what is below the mouse
+accent = #0A62A0
+folder = #0A62A022
+open = #0A62A046
+hover = #0000001E
+
+; The light parts of the icons
+icon = #3C4250
+
+; Income and expenses, good and bad values
+good = #147A32
+bad = #B41E1E
+
+; The bars of the opinion polls
+score-low = #D0402F
+score-middle = #D9A21B
+score-high = #3A9A4C
+
+; The demand for homes, shops and offices, and industry
+demand-r = #2F8A24
+demand-c = #2A62C8
+demand-i = #A07A00
+
+; The ages in the population panel
+age-children = #2A78B4
+age-teens = #7CB4DC
+age-adults = #4A9A34
+age-seniors = #98A030

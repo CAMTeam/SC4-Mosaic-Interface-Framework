@@ -52,11 +52,16 @@ namespace
 		page[3] = ink; page[7] = blue; page[9] = nothing;
 		Check(IsPaper(page), "a page of text");
 		Check(!IsPaper({ green, green, paper }) && !IsPaper({ nothing }) && !IsPaper({}), "a map, and nothing at all");
-		Darken(page);
+		const std::vector<uint32_t> original = page;
+		Recolour(page, 0xFF161312, 0xFFFFFFFF);
 		Check((page[0] & 0xFF) < 40 && (page[0] >> 24) == 0xFF, "dark paper");
 		Check((page[3] & 0xFF) > 220, "light letters");
 		Check((page[7] >> 16 & 0xFF) > (page[7] & 0xFF) + 60, "a blue link stays blue");
 		Check(page[9] == nothing, "what is transparent stays so");
+		page = original;
+		Recolour(page, 0xFFF8F6F5, 0xFF1E1410);
+		Check((page[0] & 0xFF) > 235 && (page[0] >> 16 & 0xFF) > 235, "paper on the light window of a theme");
+		Check((page[3] & 0xFF) < 30 && (page[7] >> 16 & 0xFF) > (page[7] & 0xFF) + 60, "dark letters and a blue link there");
 	}
 
 	void TestArt()

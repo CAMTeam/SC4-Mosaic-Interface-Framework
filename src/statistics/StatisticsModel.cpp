@@ -102,14 +102,16 @@ float Statistics::LengthOf(const Plot& plot, const Axis& axis, float value)
 	return std::clamp((value - axis.lowest) / (axis.highest - axis.lowest), 0.0f, 1.0f);
 }
 
-uint32_t Statistics::OnDark(uint32_t colour)
+uint32_t Statistics::EasyToSee(uint32_t colour, bool onLight)
 {
-	constexpr float kLeast = 110.0f;   // brightness of a line that is easy to see on the panel
+	constexpr float kLeast = 110.0f, kMost = 150.0f;   // brightness of a line that is easy to see on a dark and on a light window
 	const float red = static_cast<float>(colour >> 16 & 0xFF), green = static_cast<float>(colour >> 8 & 0xFF), blue = static_cast<float>(colour & 0xFF);
 	const float brightness = red * 0.299f + green * 0.587f + blue * 0.114f;
-	if (brightness >= kLeast) return colour;
-	const float white = (kLeast - brightness) / (255.0f - brightness);   // mixed with so much of it
-	const auto mixed = [&](float part) { return static_cast<uint32_t>(std::lround(part + (255.0f - part) * white)); };
+	if (onLight ? brightness <= kMost : brightness >= kLeast) return colour;
+	// Mixed with so much white or black.
+	const float other = onLight ? 0.0f : 255.0f;
+	const float share = onLight ? 1.0f - kMost / brightness : (kLeast - brightness) / (255.0f - brightness);
+	const auto mixed = [&](float part) { return static_cast<uint32_t>(std::lround(part + (other - part) * share)); };
 	return mixed(red) << 16 | mixed(green) << 8 | mixed(blue);
 }
 

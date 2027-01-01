@@ -1,0 +1,54 @@
+# How to make a theme
+
+A theme is one text in a `.dat`. No code and no tools other than a `.dat` editor such as *Reader* are needed.
+
+1. Copy `SC4Mosaic_Theme_Light.dat` and give the copy a name of your own.
+2. Open it in the editor and open its only entry (LTEXT, Type `0x2026960B`, Group `0xDFA10FE8`, Instance `0x6E66DCCA`).
+   **Keep these three numbers**: MOSAIC finds the theme by them.
+3. Change the text, save, and put the file into the Plugins folder without another theme. Restart the game.
+
+`SC4Mosaic.log`, next to `SC4Mosaic.dll`, says which theme was found and lists the lines with a mistake. A mistake only affects
+its own line.
+
+## The text
+
+One value in a line. Lines that begin with `;` are notes. Leave out what you do not want to change. This is a whole theme:
+
+```
+name = Orange
+accent = #FF8800
+```
+
+A colour is `#RRGGBB`. Two more digits say how solid it is, from `00` (not seen) to `FF` (nothing shines through): `#121316E8`.
+Without them it stays as solid as in MOSAIC.
+
+| Name | What it colours | MOSAIC |
+|---|---|---|
+| `panel` | the ground of windows, bars and menus | `#121316E8` |
+| `status` | the ground of the bar at the bottom | `#0C0D0FEC` |
+| `header` | the title of a window, and tips | `#22242AF4` |
+| `card` | buttons, fields and rows in a window | `#FFFFFF0C` |
+| `edge` | the frame of windows and buttons | `#60626A78` |
+| `line` | lines between rows, the ground of bars and sliders | `#FFFFFF24` |
+| `strong` | titles and values | `#FFFFFF` |
+| `text` | other texts | `#CED0D6` |
+| `quiet` | notes, and what cannot be used | `#9699A1` |
+| `accent` | what is chosen or can be moved, names of windows | `#68C4EC` |
+| `open` | a button that is down or has its menu open | the accent, `46` |
+| `folder` | a card that opens more cards | the accent, `22` |
+| `hover` | the thing below the mouse | `#FFFFFF28` |
+| `icon` | the light parts of the icons | `#E8EAF0` |
+| `good`, `bad` | income and expenses, values that rise and fall | `#70D682`, `#FF8A7C` |
+| `score-low`, `score-middle`, `score-high` | the bars of the opinion polls | `#E85C4F`, `#EDC757`, `#70D17D` |
+| `demand-r`, `demand-c`, `demand-i` | the demand in the bar at the bottom | `#60C854`, `#5C94F0`, `#E8C840` |
+| `age-children`, `age-teens`, `age-adults`, `age-seniors` | the ages in the population panel | `#4092D0`, `#96C8E8`, `#60BA4A`, `#ACB84A` |
+
+`font` is the name of a font file of Windows, from `C:\Windows\Fonts`, such as `verdana.ttf`. When the player does not have it,
+MOSAIC uses Segoe UI. `name` is for the log.
+
+## Good to know
+
+- Query windows and dialogs are never transparent: the original window is below them.
+- On a light `panel` the lists, texts and graphs of the game become dark by themselves. Choose dark colours for `strong`, `text`,
+  `quiet` and `icon`.
+- The colours of the zones, of the data views and of the graphs belong to the game. The coloured parts of the icons cannot be changed yet.

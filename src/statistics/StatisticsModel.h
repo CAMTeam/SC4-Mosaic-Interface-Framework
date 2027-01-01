@@ -74,8 +74,9 @@ namespace Statistics
 	// Where the end of a bar is between the two ends of the axis: 0 to 1.
 	float LengthOf(const Plot& plot, const Axis& axis, float value);
 
-	// The lines of the original are on light grey, those of MOSAIC on black: dark colours become lighter.
-	uint32_t OnDark(uint32_t colour);
+	// The lines of the original are on light grey, those of MOSAIC on black: dark colours become lighter. On the light window of
+	// a theme light colours become darker.
+	uint32_t EasyToSee(uint32_t colour, bool onLight);
 
 	std::string Format(float value, float step, Population::NumberStyle style);
 
