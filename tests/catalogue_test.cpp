@@ -67,6 +67,8 @@ namespace
 		Conditions earned;
 		earned.needsToBeEarned = earned.earned = true;
 		Check(AvailabilityOf(earned) == Availability::Available, "earned");
+		earned.secret = true;
+		Check(AvailabilityOf(earned) == Availability::Hidden, "secret comes before earned");
 		Conditions nuclear;
 		nuclear.forbidden = nuclear.everythingUnlocked = true;
 		Check(AvailabilityOf(nuclear) == Availability::Hidden, "the nuclear free zone");

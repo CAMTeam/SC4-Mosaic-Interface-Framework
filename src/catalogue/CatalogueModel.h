@@ -38,7 +38,7 @@ namespace Catalogue
 		bool alreadyBuilt = false;          // and allowed only once
 		bool needsToBeEarned = false;
 		bool earned = false;
-		bool secret = false;                // not shown until it is earned
+		bool secret = false;                // not shown, even when it is earned
 		bool everythingUnlocked = false;    // the cheat of the game
 	};
 	// The rules of the original menus.

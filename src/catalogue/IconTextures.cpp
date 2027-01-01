@@ -33,19 +33,21 @@ namespace
 		if (width >= height * (kFrames - 1)) left = width /= kFrames;
 		pixels.clear();
 		pixels.reserve(static_cast<std::size_t>(width) * height);
-		uint32_t anyAlpha = 0;
+		uint32_t highestAlpha = 0;
 		for (uint32_t y = 0; y < height; ++y)
 			for (uint32_t x = 0; x < width; ++x)
 			{
 				uint8_t red = 0, green = 0, blue = 0, alpha = 0;
 				image.ConvertNativeValueToRGBA(image.GetPixel(left + x, y), red, green, blue, alpha);
 				if (red >= 248 && green < 8 && blue >= 248) { pixels.push_back(kNothing); continue; }   // 16-bit images round the colours
-				anyAlpha |= alpha;
+				highestAlpha = std::max<uint32_t>(highestAlpha, alpha);
 				pixels.push_back(red | green << 8 | blue << 16 | static_cast<uint32_t>(alpha) << 24);
 			}
 		image.Unlock(kReadLock);
-		// An image without alpha.
-		if (anyAlpha == 0) for (uint32_t& pixel : pixels) if (pixel != kNothing) pixel |= 0xFF000000u;
+		// Some formats have no alpha, and those with one bit of it give 0x84 for opaque (0x008260C0).
+		if (highestAlpha < 255)
+			for (uint32_t& pixel : pixels)
+				if (pixel != kNothing && (highestAlpha == 0 || pixel >> 24 != 0)) pixel |= 0xFF000000u;
 		return true;
 	}
 }
@@ -57,7 +59,7 @@ ImTextureID Catalogue::IconTextures::Get(uint32_t icon)
 {
 	Entry& entry = entries_[icon];
 	entry.used = true;
-	if (entry.texture && !entry.texture->GetID())   // the graphics device lost it
+	if (entry.texture && entry.generation != service_.GetDeviceGeneration())   // the graphics device lost it
 	{
 		entry.texture.reset();
 		entry.loaded = false;
@@ -73,6 +75,7 @@ ImTextureID Catalogue::IconTextures::Get(uint32_t icon)
 		auto texture = std::make_unique<ImGuiTexture>();
 		if (!texture->Create(&service_, entry.width, entry.height, entry.pixels.data())) return {};
 		entry.texture = std::move(texture);
+		entry.generation = service_.GetDeviceGeneration();
 		entry.pixels = {};
 	}
 	return (ImTextureID)(intptr_t)entry.texture->GetID();
@@ -81,7 +84,11 @@ ImTextureID Catalogue::IconTextures::Get(uint32_t icon)
 // The game is a 32-bit program: with thousands of plugins not every icon can stay in memory.
 void Catalogue::IconTextures::RemoveUnused()
 {
-	if (entries_.size() > kMostIcons) std::erase_if(entries_, [](const auto& entry) { return !entry.second.used; });
+	if (entries_.size() > kMostIcons)
+	{
+		std::erase_if(entries_, [](const auto& entry) { return !entry.second.used; });
+		std::erase_if(wanted_, [this](uint32_t icon) { return !entries_.contains(icon); });
+	}
 	for (auto& [icon, entry] : entries_) entry.used = false;
 }
 

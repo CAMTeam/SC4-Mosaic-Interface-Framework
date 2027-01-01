@@ -34,6 +34,7 @@ namespace Catalogue
 			bool loaded = false;
 			bool used = false;                       // since the last LoadWanted
 			std::unique_ptr<ImGuiTexture> texture;
+			uint32_t generation = 0;                 // of the graphics device, when the texture was made
 		};
 
 		void RemoveUnused();
