@@ -24,6 +24,8 @@ namespace City
 		Direct,          // a button of a menu of the original that needs nothing of its menu
 		Map,             // show or hide the small map
 		Budget,          // show or hide the budget
+		Graphs,          // the same for the graphs
+		Polls,           // the same for the opinion polls
 		News,            // show or hide the news of the game
 	};
 

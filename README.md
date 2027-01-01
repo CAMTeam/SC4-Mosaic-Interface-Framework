@@ -14,6 +14,9 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   puts the buildings into them by the same rules. Install that mod to have them: its files contain the submenus.
 - **God and emergency tools**: mountains, valleys, animals and disasters in windows of their own; the ground, signs and labels,
   police and fire engines from the toolbar.
+- **Graphs and opinion polls**: all graphs of the game in one window with the polls, those of
+  [SC4SIM](https://github.com/CAMTeam/SC4-System-Integration-Module) and of other plugins with a *Graph Button Cell* too. The mouse shows
+  the values of every month; a click on a name hides its line.
 - **Small map**: terrain, water, zones and networks. A click moves the view. The button in the toolbar hides it.
 - **Budget**: taxes, departments, ordinances, loans and the deals with neighbour cities in one window. The ordinances
   that bring money and the ones that cost money are in two lists. The departments have all their lines, as in the
@@ -28,8 +31,8 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   the population opens it.
 
 All are drawn by `SC4Mosaic.dll`. The original toolbars are hidden, not removed: *Original interface* in the game menu
-of the toolbar brings them back. These parts are still the original ones: the windows of the news, advisors, data views, graphs, polls and
-building styles, the dialogs with lists and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
+of the toolbar brings them back. These parts are still the original ones: the windows of the news, advisors, data views and building
+styles, the dialogs with lists and the region view. The My Sim mode is only in the original interface. Tutorials point at the original
 buttons: play them with the original interface.
 
 ## Installing

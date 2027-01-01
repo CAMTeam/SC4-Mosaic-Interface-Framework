@@ -1,4 +1,5 @@
 #include "core/Locale.h"
+#include "catalogue/CatalogueModel.h"
 
 #include "cIGZString.h"
 #include "cRZAutoRefCount.h"
@@ -11,6 +12,14 @@ namespace
 {
 	// Group of the LTEXT of data/SC4Mosaic_Locale_*. The game adds the offset of its language.
 	constexpr uint32_t kTextGroup = 0x55B8C902;
+	constexpr uint32_t kGameTextGroup = 0x6A231EAA;
+
+	void Load(uint32_t group, uint32_t instance, std::string& text)
+	{
+		cRZAutoRefCount<cIGZString> found;
+		if (StringResourceManager::GetLocalizedString(StringResourceKey(group, instance), found) && found && found->Strlen() > 0)
+			text.assign(found->ToChar(), found->Strlen());
+	}
 
 	wchar_t WindowsSeparator(LCTYPE type)
 	{
@@ -37,9 +46,11 @@ std::string Locale::FormatDate(uint32_t year, uint32_t month, uint32_t day)
 	return text;
 }
 
-void Locale::LoadText(uint32_t instance, std::string& text)
+void Locale::LoadText(uint32_t instance, std::string& text) { Load(kTextGroup, instance, text); }
+
+std::string Locale::GameText(uint32_t instance)
 {
-	cRZAutoRefCount<cIGZString> found;
-	if (StringResourceManager::GetLocalizedString(StringResourceKey(kTextGroup, instance), found) && found && found->Strlen() > 0)
-		text.assign(found->ToChar(), found->Strlen());
+	std::string text;
+	Load(kGameTextGroup, instance, text);
+	return Catalogue::ToUtf8(text);
 }

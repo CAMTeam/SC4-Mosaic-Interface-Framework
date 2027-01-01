@@ -7,6 +7,7 @@
 #include "core/Ui.h"
 #include "dialogs/DialogFeature.h"
 #include "map/MapFeature.h"
+#include "statistics/StatisticsFeature.h"
 
 #include <functional>
 
@@ -33,6 +34,8 @@ namespace City
 	private:
 		void Refresh(cISC4City& city);
 		void AskForWork();
+		// The windows over the toolbar: they are all in the same place.
+		void CloseWindows();
 		void Do(const Action& action);
 
 		Ui& ui_;
@@ -43,6 +46,7 @@ namespace City
 		Catalogue::Feature catalogue_;
 		Map::Feature map_;
 		Budget::Feature budget_;
+		Statistics::Feature statistics_;
 		Dialogs::Feature dialogs_;
 		GameInterface game_;
 		Texts texts_ = EnglishTexts();

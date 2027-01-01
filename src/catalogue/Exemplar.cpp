@@ -51,12 +51,29 @@ std::vector<uint32_t> Catalogue::Exemplar::Numbers(uint32_t property) const
 	return numbers ? std::vector<uint32_t>(numbers, numbers + value->GetCount()) : std::vector<uint32_t>();
 }
 
+std::vector<uint8_t> Catalogue::Exemplar::Bytes(uint32_t property) const
+{
+	const cIGZVariant* const value = ValueOf(*properties_, property);
+	if (!value || value->GetType() != cIGZVariant::Uint8Array) return {};
+	const uint8_t* const bytes = value->RefUint8();
+	return bytes ? std::vector<uint8_t>(bytes, bytes + value->GetCount()) : std::vector<uint8_t>();
+}
+
 std::vector<float> Catalogue::Exemplar::Decimals(uint32_t property) const
 {
 	const cIGZVariant* const value = ValueOf(*properties_, property);
 	if (!value || value->GetType() != cIGZVariant::Float32Array) return {};
 	const float* const numbers = value->RefFloat32();
 	return numbers ? std::vector<float>(numbers, numbers + value->GetCount()) : std::vector<float>();
+}
+
+float Catalogue::Exemplar::Decimal(uint32_t property) const
+{
+	const std::vector<float> list = Decimals(property);
+	if (!list.empty()) return list.front();
+	float number = 0.0f;
+	const cIGZVariant* const value = ValueOf(*properties_, property);
+	return value && value->GetValFloat32(number) ? number : 0.0f;
 }
 
 bool Catalogue::Exemplar::Flag(uint32_t property) const

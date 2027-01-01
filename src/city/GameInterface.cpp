@@ -238,6 +238,8 @@ void City::GameInterface::Run(const Action& action)
 	case ActionKind::None:
 	case ActionKind::Original:
 	case ActionKind::Budget:
+	case ActionKind::Graphs:
+	case ActionKind::Polls:
 	case ActionKind::Catalogue:
 	case ActionKind::Map:
 		break;
