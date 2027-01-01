@@ -5,6 +5,7 @@
 #include "city/Tools.h"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 class cIGZWin;
@@ -35,6 +36,8 @@ namespace City
 		void Run(const Action& action);
 		// Closes the window of the dashboard that is open, if any.
 		void CloseOpenPanel();
+		// The button of the original budget that a link of an advisor presses, if there was one. Its window stays closed.
+		std::optional<uint32_t> TakeBudgetLink();
 		// The mode with the toolbar of the sims that the player has moved in.
 		void ToggleMySims();
 		// Shows a data view on the city, without the window of the original. 0: none.

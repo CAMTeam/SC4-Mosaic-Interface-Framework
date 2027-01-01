@@ -27,6 +27,7 @@ set(MOSAIC_SOURCES
   src/catalogue/Exemplar.cpp
   src/catalogue/IconTextures.cpp
   src/catalogue/Submenus.cpp
+  src/city/BudgetLinks.cpp
   src/city/CityBar.cpp
   src/city/CityFeature.cpp
   src/city/GameInterface.cpp

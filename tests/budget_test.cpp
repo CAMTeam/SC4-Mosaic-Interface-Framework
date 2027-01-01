@@ -144,6 +144,32 @@ namespace
 		department.expenses = 10;
 		Check(IsShown(department), "with expenses");
 	}
+
+	void TestTotals()
+	{
+		Data data;
+		for (std::size_t n = 0; n < kTaxes; ++n) data.taxes[n].income = int64_t(1) << n;
+		Check(TaxIncomeOf(data, kResidentialTaxes) == 7 && TaxIncomeOf(data, kCommercialTaxes) == 0xF8 && TaxIncomeOf(data, kIndustrialTaxes) == 0xF00, "homes, offices and shops, industry");
+		data.funds = 1000;
+		data.income = 300;
+		data.expenses = 450;
+		Check(MonthEndCash(data) == 850, "after this month");
+		// In October: nine months are in the funds already.
+		data.year = { 3600, 5400, 2700, 4050 };
+		Check(YearEndCash(data) == 550, "after the three months that are left");
+	}
+
+	void TestLinks()
+	{
+		const auto isTo = [](uint32_t button, Page page, uint32_t group = 0) { const auto target = TargetOf(button); return target && target->page == page && target->group == group; };
+		Check(isTo(0xAA3AC400, Page::Taxes) && isTo(0xAA3AC500, Page::Taxes), "taxes");
+		Check(isTo(0xAA3AC401, Page::Ordinances) && isTo(0xAA3AC509, Page::Ordinances) && isTo(0xAA3AC40A, Page::Neighbours), "ordinances and deals are in the original twice");
+		Check(isTo(0xAA3AC404, Page::Departments, 0xAA369059) && isTo(0xAA3AC405, Page::Departments, 0xAA369059), "transportation too");
+		Check(isTo(0xAA3AC407, Page::Departments, 0x6A357B7F) && isTo(0xAA3AC50C, Page::Departments, 0xEA597195), "departments");
+		Check(isTo(0xAA3AC40D, Page::Loans), "loans");
+		Check(TargetOf(0xAA3AC40E) && !TargetOf(0xAA3AC40E)->page && TargetOf(0xAA3AC40F) && TargetOf(0x4A8879CB), "the whole budget, on the page of the last time");
+		Check(!TargetOf(0xAA4C353B) && !TargetOf(0) && !TargetOf(0xAA3AC410) && !TargetOf(0xAA3AC4FF), "other buttons of the original, such as Accept");
+	}
 }
 
 int main()
@@ -156,6 +182,8 @@ int main()
 	TestTaxNames();
 	TestLines();
 	TestDepartments();
+	TestTotals();
+	TestLinks();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
 	return failures ? 1 : 0;
 }

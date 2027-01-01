@@ -25,7 +25,8 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   original; a click on the name of one with an arrow sets the funding of each school, hospital, station or power plant.
   The departments that plugins add with
   [sc4-custom-budget-departments](https://github.com/0xC0000054/sc4-custom-budget-departments) are shown too.
-  *Original interface* in the game menu brings the original window back.
+  All amounts can be seen for a month or for a year. The links to the budget in the messages of the advisors open this
+  window on the right page. *Original interface* in the game menu brings the original window back.
 - **Query windows and dialogs**: the query windows of the game and of plugins, its questions and its simple option windows,
   in the same style. The original stays below and does the work. Lists and long texts are drawn by the game and
   shown in dark colours.

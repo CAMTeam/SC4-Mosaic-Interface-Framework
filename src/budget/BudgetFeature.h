@@ -12,6 +12,7 @@ namespace Budget
 		// nullptr when no city is open.
 		void SetCity(cISC4City* city);
 		void Toggle() { panel_.Toggle(); }
+		void Show(const Target& target) { panel_.Show(target); }
 		void Close() { panel_.Close(); }
 		bool IsOpen() const { return panel_.IsOpen(); }
 		void Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);

@@ -13,7 +13,7 @@ namespace
 	namespace Size
 	{
 		constexpr float kWidth = 640.0f;
-		constexpr float kHeight = 560.0f;
+		constexpr float kHeight = 576.0f;
 		constexpr float kHeader = 44.0f;
 		constexpr float kSummary = 66.0f;
 		constexpr float kTabs = 36.0f;
@@ -22,6 +22,8 @@ namespace
 		constexpr float kText = 17.0f;
 		constexpr float kSmallText = 14.0f;
 		constexpr float kSlider = 200.0f;
+		constexpr float kTax = 26.0f;            // rows of the taxes: all of them fit without a scroll bar
+		constexpr float kPeriod = 84.0f;        // the buttons for the month and the year
 		constexpr float kButton = 26.0f;
 		constexpr float kDealRow = 46.0f;
 		constexpr float kGap = 8.0f;
@@ -54,6 +56,9 @@ namespace
 		default: return Text::TakeGarbage;
 		}
 	}
+
+	Text IncomeLabel(bool isYear) { return isYear ? Text::YearIncome : Text::Income; }
+	Text ExpensesLabel(bool isYear) { return isYear ? Text::YearExpenses : Text::Expenses; }
 
 	ImU32 ColourOf(int64_t amount) { return amount < 0 ? Theme::palette.bad : amount > 0 ? Theme::palette.good : Theme::palette.quiet; }
 
@@ -113,7 +118,20 @@ void Budget::Panel::Close()
 	ordinances_.clear();
 	amounts_.clear();
 	endingDeal_.reset();
+	wantedGroup_ = 0;
 }
+
+void Budget::Panel::Show(const Target& target)
+{
+	const Page page = target.page.value_or(page_);
+	if (page != page_) { confirmsLoan_ = false; endingDeal_.reset(); }
+	Show(page);
+	closedGroups_.erase(target.group);
+	wantedGroup_ = target.group;
+}
+
+// The amounts of the game are for a month. Its own estimate of a year is twelve of them.
+std::string Budget::Panel::MoneyOf(const Frame& frame, int64_t amountOfMonth) const { return Money(amountOfMonth * frame.months, true, frame.style); }
 
 Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
 {
@@ -129,7 +147,7 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
 	const ImVec2 at((screen.x - size.x) * 0.5f, bottom - size.y);
-	Frame frame{ data, texts, style, scale, nullptr, {} };
+	Frame frame{ data, texts, style, scale, nullptr, {}, showsYear_ ? 12 : 1 };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
 	if (ImGui::Begin("##SC4MosaicBudget", nullptr, kWindowFlags))
@@ -180,14 +198,32 @@ void Budget::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
 	const ImVec2 cross(end.x - height, at.y);
 	if (Theme::HotArea(frame.draw, "close", cross, end)) Close();
 	Theme::Cross(frame.draw, ImVec2(cross.x + height * 0.5f, middle), height * 0.15f, frame.scale);
+	DrawPeriods(frame, cross.x, middle);
+}
+
+// Whether the amounts are for a month or for a year.
+void Budget::Panel::DrawPeriods(Frame& frame, float right, float middle)
+{
+	const float half = Size::kButton * 0.5f * frame.scale, width = Size::kPeriod * frame.scale;
+	float x = right - width * 2.0f;
+	for (const bool isYear : { false, true })
+	{
+		const ImVec2 from(x, middle - half), to(x + width, middle + half);
+		if (isYear == showsYear_) frame.draw->AddRectFilled(from, to, Theme::palette.open);
+		if (Button(frame.draw, isYear ? "year" : "month", from, to, Get(frame.texts, isYear ? Text::Annual : Text::Monthly))) showsYear_ = isYear;
+		x += width;
+	}
 }
 
 void Budget::Panel::DrawSummary(Frame& frame, ImVec2 at, float width)
 {
 	struct Column { Text label; int64_t amount; bool withSign; };
 	const Data& data = frame.data;
-	const Column columns[] = { { Text::Funds, data.funds, false }, { Text::Income, data.income, true }, { Text::Expenses, -data.expenses, true },
-		{ Text::Balance, data.income - data.expenses, true } };
+	const bool isYear = frame.months > 1;
+	const int64_t income = isYear ? data.year.income : data.income, expenses = isYear ? data.year.expenses : data.expenses;
+	const Column columns[] = { { Text::Funds, data.funds, false }, { IncomeLabel(isYear), income, true }, { ExpensesLabel(isYear), -expenses, true },
+		{ isYear ? Text::YearBalance : Text::Balance, income - expenses, true },
+		{ isYear ? Text::YearEndCash : Text::MonthEndCash, isYear ? YearEndCash(data) : MonthEndCash(data), false } };
 	const float step = width / static_cast<float>(std::size(columns));
 	float x = at.x + Size::kPadding * frame.scale;
 	for (const Column& column : columns)
@@ -211,7 +247,7 @@ void Budget::Panel::DrawTabs(Frame& frame, ImVec2 at, float width)
 		if (isOpen) frame.draw->AddRectFilled(from, to, Theme::palette.open);
 		const std::string& label = Get(frame.texts, labels[n]);
 		ImGui::PushID(static_cast<int>(n));
-		if (Theme::HotArea(frame.draw, "tab", from, to)) { page_ = static_cast<Page>(n); confirmsLoan_ = false; endingDeal_.reset(); }
+		if (Theme::HotArea(frame.draw, "tab", from, to)) { page_ = static_cast<Page>(n); confirmsLoan_ = false; endingDeal_.reset(); wantedGroup_ = 0; }
 		ImGui::PopID();
 		Theme::TextAt(frame.draw, (from.x + to.x - WidthOf(label)) * 0.5f, (from.y + to.y) * 0.5f, isOpen ? Theme::palette.strong : Theme::palette.text, label);
 	}
@@ -220,23 +256,36 @@ void Budget::Panel::DrawTabs(Frame& frame, ImVec2 at, float width)
 
 void Budget::Panel::DrawTaxes(Frame& frame, ImVec2 at, float width)
 {
-	const float row = Size::kRow * frame.scale;
-	const float slider = at.x + 90.0f * frame.scale, sliderEnd = slider + Size::kSlider * 1.4f * frame.scale;
-	for (std::size_t n = 0; n < kTaxes; ++n)
+	constexpr struct { Text label; TaxClass taxes; } classes[] = {
+		{ Text::TaxesResidential, kResidentialTaxes }, { Text::TaxesCommercial, kCommercialTaxes }, { Text::TaxesIndustrial, kIndustrialTaxes } };
+	float top = at.y;
+	int64_t total = 0;
+	for (const auto& [label, taxes] : classes)
 	{
-		const Tax& tax = frame.data.taxes[n];
-		const float top = at.y + row * static_cast<float>(n), middle = top + row * 0.5f;
-		Theme::TextAt(frame.draw, at.x, middle, Theme::palette.text, TaxName(n));
-		float value = tax.rate / kHighestTax;
-		ImGui::PushID(static_cast<int>(n));
-		if (Slider(frame.draw, "rate", ImVec2(slider, top), ImVec2(sliderEnd, top + row), value, frame.scale))
-			if (const auto rate = TaxAt(value, tax.rate)) frame.change = { Change::Kind::Tax, static_cast<uint32_t>(n), *rate, 0, {} };
-		ImGui::PopID();
-		TextRight(frame.draw, sliderEnd + 80.0f * frame.scale, middle, Theme::palette.strong, Percent(tax.rate, 1, frame.style));
-		TextRight(frame.draw, at.x + width, middle, ColourOf(tax.income), Money(tax.income, true, frame.style));
+		const int64_t sum = TaxIncomeOf(frame.data, taxes);
+		total += sum;
+		top = DrawHeading(frame, ImVec2(at.x, top), width, label, sum, Size::kLine);
+		for (std::size_t n = taxes.first; n < taxes.first + taxes.count; ++n) top = DrawTax(frame, ImVec2(at.x, top), width, n);
 	}
+	top = DrawHeading(frame, ImVec2(at.x, top), width, Text::Taxes, total, Size::kLine);
 	ImGui::SetCursorScreenPos(at);
-	ImGui::Dummy(ImVec2(width, row * static_cast<float>(kTaxes)));
+	ImGui::Dummy(ImVec2(width, top - at.y));
+}
+
+float Budget::Panel::DrawTax(Frame& frame, ImVec2 at, float width, std::size_t group)
+{
+	const Tax& tax = frame.data.taxes[group];
+	const float bottom = at.y + Size::kTax * frame.scale, middle = (at.y + bottom) * 0.5f;
+	const float slider = at.x + 90.0f * frame.scale, sliderEnd = slider + Size::kSlider * 1.4f * frame.scale;
+	Theme::TextAt(frame.draw, at.x + 4.0f * frame.scale, middle, Theme::palette.text, TaxName(group));
+	float value = tax.rate / kHighestTax;
+	ImGui::PushID(static_cast<int>(group));
+	if (Slider(frame.draw, "rate", ImVec2(slider, at.y), ImVec2(sliderEnd, bottom), value, frame.scale))
+		if (const auto rate = TaxAt(value, tax.rate)) frame.change = { Change::Kind::Tax, static_cast<uint32_t>(group), *rate, 0, {} };
+	ImGui::PopID();
+	TextRight(frame.draw, sliderEnd + 80.0f * frame.scale, middle, Theme::palette.strong, Percent(tax.rate, 1, frame.style));
+	TextRight(frame.draw, at.x + width, middle, ColourOf(tax.income), MoneyOf(frame, tax.income));
+	return bottom;
 }
 
 void Budget::Panel::DrawDepartments(Frame& frame, ImVec2 at, float width)
@@ -264,7 +313,12 @@ float Budget::Panel::DrawGroup(Frame& frame, ImVec2 at, float width, const Group
 	const bool isOpen = closedGroups_.count(group.id) == 0;
 	Arrow(frame.draw, ImVec2(at.x + 12.0f * frame.scale, middle), isOpen, Theme::palette.accent, frame.scale);
 	Theme::TextAt(frame.draw, at.x + Size::kIndent * frame.scale, middle, Theme::palette.accent, group.name);
-	TextRight(frame.draw, end.x, middle, ColourOf(balance), Money(balance, true, frame.style));
+	TextRight(frame.draw, end.x, middle, ColourOf(balance), MoneyOf(frame, balance));
+	if (wantedGroup_ == group.id)
+	{
+		ImGui::SetScrollFromPosY(at.y - ImGui::GetWindowPos().y, 0.0f);
+		wantedGroup_ = 0;
+	}
 
 	ImVec2 next(at.x, end.y);
 	if (isOpen)
@@ -305,7 +359,7 @@ float Budget::Panel::DrawDepartment(Frame& frame, ImVec2 at, float width, const 
 			frame.change.value = *funding;
 		}
 	const int64_t balance = department.income - department.expenses;
-	TextRight(frame.draw, at.x + width, middle, ColourOf(balance), Money(balance, true, frame.style));
+	TextRight(frame.draw, at.x + width, middle, ColourOf(balance), MoneyOf(frame, balance));
 
 	ImVec2 next(at.x, at.y + row);
 	for (const Line& line : department.lines) next.y = DrawLine(frame, next, width, line);
@@ -322,7 +376,7 @@ float Budget::Panel::DrawLine(Frame& frame, ImVec2 at, float width, const Line& 
 	ClippedText(frame.draw, at, ImVec2(count - 70.0f * frame.scale, at.y + row), Size::kIndent * 1.6f * frame.scale, Theme::palette.quiet, line.name, frame.scale);
 	if (line.count) TextRight(frame.draw, count, middle, Theme::palette.quiet, Population::FormatNumber(*line.count, frame.style));
 	// Darker than the sum of the department.
-	TextRight(frame.draw, at.x + width, middle, line.income > 0 ? Theme::palette.good : Theme::palette.quiet, Money(line.income, true, frame.style));
+	TextRight(frame.draw, at.x + width, middle, line.income > 0 ? Theme::palette.good : Theme::palette.quiet, MoneyOf(frame, line.income));
 	return at.y + row;
 }
 
@@ -345,7 +399,7 @@ float Budget::Panel::DrawBuilding(Frame& frame, ImVec2 at, float width, const De
 		frame.change.building = building.id;
 		frame.change.purpose = building.purpose;
 	}
-	TextRight(frame.draw, at.x + width, middle, ColourOf(-building.expenses), Money(-building.expenses, true, frame.style));
+	TextRight(frame.draw, at.x + width, middle, ColourOf(-building.expenses), MoneyOf(frame, -building.expenses));
 	ImGui::PopID();
 	ImGui::PopID();
 	return at.y + row;
@@ -357,13 +411,13 @@ bool Budget::Panel::IsTicked(const Ordinance& ordinance) const
 	return waiting == ordinances_.end() ? ordinance.isOn : waiting->second;
 }
 
-float Budget::Panel::DrawHeading(Frame& frame, ImVec2 at, float width, Text label, int64_t money)
+float Budget::Panel::DrawHeading(Frame& frame, ImVec2 at, float width, Text label, int64_t money, float height)
 {
-	const float row = Size::kRow * frame.scale;
+	const float row = height * frame.scale;
 	const ImVec2 end(at.x + width, at.y + row);
 	frame.draw->AddRectFilled(at, end, Theme::palette.header);
 	Theme::TextAt(frame.draw, at.x + 4.0f * frame.scale, at.y + row * 0.5f, Theme::palette.accent, Get(frame.texts, label));
-	TextRight(frame.draw, end.x, at.y + row * 0.5f, ColourOf(money), Money(money, true, frame.style));
+	TextRight(frame.draw, end.x, at.y + row * 0.5f, ColourOf(money), MoneyOf(frame, money));
 	return end.y;
 }
 
@@ -397,7 +451,7 @@ void Budget::Panel::DrawOrdinance(Frame& frame, ImVec2 at, float width, const Or
 	frame.draw->PopClipRect();
 	TextRight(frame.draw, once, middle, ColourOf(ordinance.incomeOfSwitching), cost);
 	// Coloured when it is off too: the player wants to know what it would do.
-	TextRight(frame.draw, right, middle, ColourOf(ordinance.income), Money(ordinance.income, true, frame.style));
+	TextRight(frame.draw, right, middle, ColourOf(ordinance.income), MoneyOf(frame, ordinance.income));
 }
 
 void Budget::Panel::DrawOrdinances(Frame& frame, ImVec2 at, float width)
@@ -411,7 +465,7 @@ void Budget::Panel::DrawOrdinances(Frame& frame, ImVec2 at, float width)
 		for (const Ordinance& ordinance : frame.data.ordinances)
 			if (ordinance.earns == earns) { isEmpty = false; if (IsTicked(ordinance)) money += ordinance.income; }
 		if (isEmpty) continue;
-		top = DrawHeading(frame, ImVec2(at.x, top), width, earns ? Text::Income : Text::Expenses, money);
+		top = DrawHeading(frame, ImVec2(at.x, top), width, earns ? IncomeLabel(frame.months > 1) : ExpensesLabel(frame.months > 1), money, Size::kRow);
 		for (const Ordinance& ordinance : frame.data.ordinances)
 			if (ordinance.earns == earns) { DrawOrdinance(frame, ImVec2(at.x, top), width, ordinance); top += Size::kRow * frame.scale; }
 		top += Size::kGap * frame.scale;
@@ -489,6 +543,7 @@ float Budget::Panel::DrawNewLoan(Frame& frame, ImVec2 at, float width)
 
 	if (possible && data.offer.amount == loan_)
 		Theme::TextAt(frame.draw, at.x, below + button * 0.5f, Theme::palette.quiet, Get(frame.texts, Text::LoanPayment) + " " + Money(-data.offer.payment, true, frame.style) +
+			"    " + Get(frame.texts, Text::LoanTerm) + " " + std::to_string(data.offer.months) +
 			"    " + Get(frame.texts, Text::LoanTotal) + " " + Money(-data.offer.total, true, frame.style));
 	return below + button + gap;
 }
@@ -535,7 +590,7 @@ void Budget::Panel::DrawDeals(Frame& frame, ImVec2 at, float width)
 		bool isEmpty = true;
 		for (const Deal& deal : deals) if (IsSale(deal.type) == isSale) { isEmpty = false; money += deal.income; }
 		if (isEmpty) continue;
-		top = DrawHeading(frame, ImVec2(at.x, top), width, isSale ? Text::Income : Text::Expenses, money);
+		top = DrawHeading(frame, ImVec2(at.x, top), width, isSale ? IncomeLabel(frame.months > 1) : ExpensesLabel(frame.months > 1), money, Size::kRow);
 		for (const Deal& deal : deals)
 			if (IsSale(deal.type) == isSale) { DrawDeal(frame, ImVec2(at.x, top), width, deal); top += Size::kDealRow * frame.scale; }
 		top += Size::kGap * frame.scale;
@@ -580,7 +635,7 @@ void Budget::Panel::DrawDeal(Frame& frame, ImVec2 at, float width, const Deal& d
 		if (amount != before) amounts_[key] = amount;
 		TextRight(frame.draw, moreRight - square - 8.0f * scale, middle, deal.isActive ? Theme::palette.strong : Theme::palette.text, AmountText(deal, amount, frame.style));
 		const int64_t income = IncomeOf(deal, amount);
-		TextRight(frame.draw, moneyRight, middle, ColourOf(income), Money(income, true, frame.style));
+		TextRight(frame.draw, moneyRight, middle, ColourOf(income), MoneyOf(frame, income));
 	}
 
 	const auto apply = [&](int64_t wanted) {

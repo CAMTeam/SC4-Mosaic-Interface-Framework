@@ -9,8 +9,6 @@
 
 namespace Budget
 {
-	enum class Page { Taxes, Departments, Ordinances, Loans, Neighbours };
-
 	class Panel
 	{
 	public:
@@ -19,6 +17,8 @@ namespace Budget
 		void Close();
 		bool IsOpen() const { return open_; }
 		void Show(Page page) { page_ = page; open_ = true; }
+		// Also makes the group of departments visible.
+		void Show(const Target& target);
 		Page CurrentPage() const { return page_; }
 		// The amount that the player is thinking of.
 		int64_t Loan() const { return loan_; }
@@ -38,14 +38,18 @@ namespace Budget
 			float scale;
 			ImDrawList* draw;
 			Change change;
+			int64_t months;       // that an amount of a month is shown for: 1, or 12 for a year
 		};
 
 		void DrawHeader(Frame& frame, ImVec2 at, float width);
 		void DrawSummary(Frame& frame, ImVec2 at, float width);
 		void DrawTabs(Frame& frame, ImVec2 at, float width);
 		// The name of a part of a page with its money in a month. Returns where its first row begins.
-		float DrawHeading(Frame& frame, ImVec2 at, float width, City::Text label, int64_t money);
+		float DrawHeading(Frame& frame, ImVec2 at, float width, City::Text label, int64_t money, float height);
+		std::string MoneyOf(const Frame& frame, int64_t amountOfMonth) const;
+		void DrawPeriods(Frame& frame, float right, float middle);
 		void DrawTaxes(Frame& frame, ImVec2 at, float width);
+		float DrawTax(Frame& frame, ImVec2 at, float width, std::size_t group);   // returns where the next one begins
 		void DrawDepartments(Frame& frame, ImVec2 at, float width);
 		// These draw a part of the page of departments and return where the next one begins.
 		float DrawGroup(Frame& frame, ImVec2 at, float width, const Group& group);
@@ -65,6 +69,8 @@ namespace Budget
 		float DrawLoanList(Frame& frame, ImVec2 at, float width);
 
 		bool open_ = false;
+		bool showsYear_ = false;
+		uint32_t wantedGroup_ = 0;   // to scroll to, 0 for none
 		Page page_ = Page::Taxes;
 		std::set<uint32_t> closedGroups_;
 		uint32_t departmentWithBuildings_ = 0;
