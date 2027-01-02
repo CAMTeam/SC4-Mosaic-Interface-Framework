@@ -20,7 +20,7 @@ namespace Catalogue
 		void Close() { panel_.Close(); }
 		bool IsOpen() const { return panel_.IsOpen(); }
 		std::optional<Panel::Choice> Render(const City::Texts& texts, const IconSet& icons, Population::NumberStyle style,
-			float reserved, float bottom, float scale);
+			const City::Room& room, float scale);
 		// Reads buildings and images. Call outside of drawing. `everythingUnlocked`: the cheat of the game is on.
 		void Work(cISC4City& city, bool everythingUnlocked);
 		// Asks the game again: the window can be older than the last building that was placed.

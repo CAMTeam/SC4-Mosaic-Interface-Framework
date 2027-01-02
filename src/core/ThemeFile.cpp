@@ -47,6 +47,45 @@ namespace
 		{ "age-seniors", [](Palette& p) -> ImU32& { return p.ages[3]; } },
 	};
 
+	struct Choice
+	{
+		std::string_view name, value;
+		void (*use)(Theme::Layout& layout);
+	};
+
+	using Theme::Layout;
+	using Theme::Side;
+	constexpr Choice kChoices[] = {
+		{ "status-bar", "bottom", [](Layout& l) { l.isStatusOnTop = false; } },
+		{ "status-bar", "top", [](Layout& l) { l.isStatusOnTop = true; } },
+		{ "toolbar", "bottom", [](Layout& l) { l.toolbar = { false, Side::Middle }; } },
+		{ "toolbar", "bottom-left", [](Layout& l) { l.toolbar = { false, Side::Left }; } },
+		{ "toolbar", "bottom-right", [](Layout& l) { l.toolbar = { false, Side::Right }; } },
+		{ "toolbar", "top", [](Layout& l) { l.toolbar = { true, Side::Middle }; } },
+		{ "toolbar", "top-left", [](Layout& l) { l.toolbar = { true, Side::Left }; } },
+		{ "toolbar", "top-right", [](Layout& l) { l.toolbar = { true, Side::Right }; } },
+		// Not at the bottom left: the game opens windows of its own there.
+		{ "map", "bottom-right", [](Layout& l) { l.map = { false, Side::Right }; } },
+		{ "map", "top-left", [](Layout& l) { l.map = { true, Side::Left }; } },
+		{ "map", "top-right", [](Layout& l) { l.map = { true, Side::Right }; } },
+		{ "population", "left", [](Layout& l) { l.population = Side::Left; } },
+		{ "population", "right", [](Layout& l) { l.population = Side::Right; } },
+	};
+
+	// Nothing when no part of the layout has this name. Otherwise what is wrong with the value, or an empty text.
+	std::optional<std::string> UseChoice(std::string_view name, const std::string& value, Layout& layout)
+	{
+		std::string possible;
+		for (const Choice& choice : kChoices)
+		{
+			if (choice.name != name) continue;
+			if (choice.value == value) { choice.use(layout); return std::string(); }
+			possible += (possible.empty() ? "" : ", ") + std::string(choice.value);
+		}
+		if (possible.empty()) return {};
+		return "not one of " + possible;
+	}
+
 	std::string_view Trim(std::string_view text)
 	{
 		constexpr std::string_view kSpace(" \t\0", 3);   // some editors end a text with a zero
@@ -100,7 +139,7 @@ Theme::File Theme::Parse(std::string_view text)
 		const std::string_view line = Trim(text.substr(0, end));
 		text.remove_prefix(std::min(end + (text.substr(end).starts_with("\r\n") ? 2 : 1), text.size()));
 		if (line.empty() || line[0] == ';') continue;
-		const auto report = [&](const char* what) {
+		const auto report = [&](const std::string& what) {
 			if (file.problems.size() < kMostProblems) file.problems.push_back("line " + std::to_string(number) + ": " + what + ": " + std::string(line.substr(0, kLongestQuote))); };
 		const std::size_t equal = line.find('=');
 		if (equal == std::string_view::npos) { report("no ="); continue; }
@@ -111,6 +150,11 @@ Theme::File Theme::Parse(std::string_view text)
 		{
 			if (IsFontFile(value)) file.font = value;
 			else report("not the name of a font file");
+			continue;
+		}
+		if (const auto mistake = UseChoice(name, Lower(value), file.layout))
+		{
+			if (!mistake->empty()) report(*mistake);
 			continue;
 		}
 		const Entry* const entry = std::find_if(std::begin(kEntries), std::end(kEntries), [&](const Entry& one) { return one.name == name; });
@@ -134,5 +178,12 @@ std::vector<std::string_view> Theme::ColourNames()
 {
 	std::vector<std::string_view> names;
 	for (const Entry& entry : kEntries) names.push_back(entry.name);
+	return names;
+}
+
+std::vector<std::string_view> Theme::LayoutNames()
+{
+	std::vector<std::string_view> names;
+	for (const Choice& choice : kChoices) if (names.empty() || names.back() != choice.name) names.push_back(choice.name);
 	return names;
 }

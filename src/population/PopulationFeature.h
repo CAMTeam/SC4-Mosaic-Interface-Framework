@@ -13,7 +13,8 @@ namespace Population
 
 		// nullptr when no city is open.
 		void SetCity(cISC4City* city);
-		void Render();
+		// `places`: null while the bars of MOSAIC are not on the screen.
+		void Render(const City::Places* places);
 		void Toggle() { panel_.Toggle(); }
 		// The status bar opens the panel too: then the panel's own button is not needed.
 		void ShowOwnButton(bool show) { ownButton_ = show; }

@@ -77,7 +77,7 @@ namespace
 	std::optional<float> LastOf(const std::vector<std::optional<float>>& values) { return values.empty() ? std::nullopt : values.back(); }
 }
 
-void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
+void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale)
 {
 	if (!open_) return;
 	ImGui::PushFont(nullptr, Size::kText * scale);
@@ -88,9 +88,8 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
 	const Theme::ImGuiColours colours;
 
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
-	const ImVec2 at((screen.x - size.x) * 0.5f, bottom - size.y);
+	const City::Box place = room.Place(Size::kWidth * scale, Size::kHeight * scale);
+	const ImVec2 at(place.left, place.top), size(place.width, place.height);
 	Frame frame{ data, texts, style, scale, nullptr };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
@@ -106,10 +105,10 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 		DrawList(frame, ImVec2(at.x, at.y + header), ImVec2(list, size.y - header));
 
 		const ImVec2 page(at.x + list + padding, at.y + header + padding);
-		const ImVec2 room(size.x - list - padding * 2.0f, size.y - header - padding * 2.0f);
+		const ImVec2 area(size.x - list - padding * 2.0f, size.y - header - padding * 2.0f);
 		const auto graph = std::find_if(data.graphs.begin(), data.graphs.end(), [this](const Graph& one) { return one.id == page_; });
-		if (graph != data.graphs.end()) DrawGraph(frame, page, room, *graph);
-		else DrawPolls(frame, page, room);
+		if (graph != data.graphs.end()) DrawGraph(frame, page, area, *graph);
+		else DrawPolls(frame, page, area);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(5);

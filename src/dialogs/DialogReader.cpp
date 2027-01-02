@@ -411,6 +411,13 @@ void Dialogs::Corner(const cIGZWin& window, int32_t& left, int32_t& top)
 	top = area.top;
 }
 
+Area Dialogs::SeenPart(cIGZWin& window)
+{
+	const Area whole = AreaOf(window), part = BackgroundOf(window);
+	if (part.Width() <= 0 || part.Height() <= 0) return whole;
+	return { whole.left + part.left, whole.top + part.top, whole.left + part.right, whole.top + part.bottom };
+}
+
 uint64_t Dialogs::IdOf(const cIGZWin& window) { return reinterpret_cast<uintptr_t>(&window); }
 
 namespace

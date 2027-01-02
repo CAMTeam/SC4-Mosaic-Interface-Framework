@@ -7,13 +7,13 @@
 #include "imgui.h"
 
 #include <Windows.h>
+#include <cmath>
 #include <utility>
 
 namespace
 {
 	constexpr uint64_t kRefreshMilliseconds = 250;   // days go by quickly at the highest speed
 	constexpr float kBothWindows = 1612.0f;          // width for the widest window in the middle and the data views beside it
-	constexpr float kGap = 6.0f;                     // between the toolbar and the windows over it, at scale 1
 
 	City::Action ActionFor(const Catalogue::Panel::Choice& choice)
 	{
@@ -74,29 +74,26 @@ void City::Feature::Render()
 		if (bar_.DrawReturnButton(scale)) original_ = false;
 		return;
 	}
-	const Click click = bar_.Draw(status_, texts_, scale, map_.Reserved(scale));
+	const ImVec2 screen = ImGui::GetIO().DisplaySize;
+	places_ = PlacesFor(Theme::layout, { screen.x, screen.y, scale }, Bar::ToolbarWidth(status_.founded, scale), Map::Panel::Size(scale), map_.IsOpen());
+	barSpace_ = { static_cast<int32_t>(std::ceil(places_.top)), static_cast<int32_t>(screen.y - places_.bottom), Theme::layout.toolbar.isTop };
+	const Click click = bar_.Draw(status_, texts_, scale, places_);
 	if (click.population) togglePopulation_();
 	if (click.action.kind != ActionKind::None) clicked_ = click.action;
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const float barTop = screen.y - Bar::Height(scale);
-	const float gap = kGap * scale;
 	if (bar_.IsOpen()) CloseWindows();   // its menu is in the same place
-	// In the corner, or over the toolbar when that reaches the corner.
-	const bool cornerIsFree = bar_.ToolbarRight() <= screen.x - map_.Reserved(scale);
-	map_.Render((cornerIsFree ? screen.y - Bar::StatusHeight(scale) : barTop) - gap, scale);
+	map_.Render(ImVec2(places_.map.left, places_.map.top), scale);
 	// Not during a dialog: nothing in them works then, and a click would bring them over it.
-	dialogs_.RenderWindows(scale, barTop - gap);
+	dialogs_.RenderWindows(scale, places_.top, places_.windows.bottom);
 	if (!dialogs_.IsDialogOpen())
 	{
-		budget_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
-		statistics_.Render(texts_, style_, map_.Reserved(scale), barTop - gap, scale);
-		// Over the small map, which is as wide as it is high. On a narrow screen another window takes its place for a while.
+		budget_.Render(texts_, style_, places_.windows, scale);
+		statistics_.Render(texts_, style_, places_.windows, scale);
+		// On a narrow screen another window takes its place for a while.
 		const bool isCovered = screen.x < kBothWindows * scale && (budget_.IsOpen() || statistics_.IsOpen() || catalogue_.IsOpen());
-		if (!isCovered) dataViews_.Render(texts_, barTop - map_.Reserved(scale) - gap, scale);
+		if (!isCovered) dataViews_.Render(texts_, places_.dataViews, scale);
 	}
 	if (dialogs_.IsDialogOpen()) dialogs_.RenderDialogs(scale);
-	else if (const auto choice = catalogue_.Render(texts_, icons_, style_, map_.Reserved(scale), barTop - gap, scale)) clicked_ = ActionFor(*choice);
-	bottomSpace_ = static_cast<int32_t>(Bar::Height(scale));
+	else if (const auto choice = catalogue_.Render(texts_, icons_, style_, places_.windows, scale)) clicked_ = ActionFor(*choice);
 	AskForWork();
 }
 
@@ -133,7 +130,7 @@ void City::Feature::Work()
 	{
 		if (const auto button = game_.TakeBudgetLink())
 			if (const auto target = Budget::TargetOf(*button)) { CloseWindows(); bar_.Open(nullptr); budget_.Show(*target); }
-		game_.KeepHidden(bottomSpace_);
+		game_.KeepHidden(barSpace_);
 		catalogue_.Work(*city_, game_.IsEverythingUnlocked());
 		map_.Work(*city_, *game_.View());
 		budget_.Work(*city_);

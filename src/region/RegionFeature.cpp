@@ -41,7 +41,7 @@ void Region::Feature::Render()
 	if (now - askedAt_ > kAnswerMilliseconds) return;
 	const FontScope font(ui_);
 	const float scale = ui_.Scale();
-	windows_.RenderWindows(scale, ImGui::GetIO().DisplaySize.y);
+	windows_.RenderWindows(scale, 0.0f, ImGui::GetIO().DisplaySize.y);
 	windows_.RenderDialogs(scale);
 	if (asked_) return;
 	asked_ = true;

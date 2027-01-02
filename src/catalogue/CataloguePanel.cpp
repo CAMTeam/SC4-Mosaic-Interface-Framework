@@ -154,7 +154,7 @@ void Catalogue::Panel::Show(Category category, uint32_t submenu)
 }
 
 std::optional<Catalogue::Panel::Choice> Catalogue::Panel::Draw(const Content& content, bool complete, const City::Texts& texts, const IconSet& icons,
-	const PictureOf& pictureOf, Population::NumberStyle style, float reserved, float bottom, float scale)
+	const PictureOf& pictureOf, Population::NumberStyle style, const City::Room& room, float scale)
 {
 	if (!open_) return std::nullopt;
 	if (stale_)
@@ -163,9 +163,8 @@ std::optional<Catalogue::Panel::Choice> Catalogue::Panel::Draw(const Content& co
 		stale_ = false;
 	}
 	const StyleScope scope(scale);
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
-	const ImVec2 at((screen.x - size.x) * 0.5f, bottom - size.y);
+	const City::Box place = room.Place(Size::kWidth * scale, Size::kHeight * scale);
+	const ImVec2 at(place.left, place.top), size(place.width, place.height);
 	std::optional<Choice> chosen;
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);

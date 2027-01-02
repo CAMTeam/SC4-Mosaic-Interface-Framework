@@ -21,8 +21,8 @@ namespace Dialogs
 		explicit Feature(cIGZImGuiService& service);
 
 		// Call while drawing: the windows before the other ones of MOSAIC, the dialogs after them.
-		// `bottom`: the windows beside the city end above it.
-		void RenderWindows(float scale, float bottom);
+		// The windows beside the city stay between `top` and `bottom`.
+		void RenderWindows(float scale, float top, float bottom);
 		void RenderDialogs(float scale);
 		// Passes on what the player did and reads the windows again: the dialogs that wait, and the others inside `parent`.
 		// Call outside of drawing, also while a dialog is open.
@@ -47,7 +47,7 @@ namespace Dialogs
 		using Originals = std::vector<cRZAutoRefCount<cIGZWin>>;
 
 		bool IsOriginalInFront() const;
-		void RenderMirror(uint64_t id, float scale, float bottom, bool isBehind);
+		void RenderMirror(uint64_t id, float scale, float top, float bottom, bool isBehind);
 		void PassOn(cIGZWinMgr& manager, const Originals& originals);
 		void Follow(const Originals& originals);
 		void ReadAll(const Originals& originals);

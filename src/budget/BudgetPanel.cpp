@@ -133,7 +133,7 @@ void Budget::Panel::Show(const Target& target)
 // The amounts of the game are for a month. The original shows twelve of them for the year of a single line.
 std::string Budget::Panel::MoneyOf(const Frame& frame, int64_t amountOfMonth) const { return Money(amountOfMonth * frame.months, true, frame.style); }
 
-Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
+Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale)
 {
 	if (!open_) return {};
 	ImGui::PushFont(nullptr, Size::kText * scale);
@@ -144,9 +144,8 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
 	const Theme::ImGuiColours colours;
 
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
-	const ImVec2 at((screen.x - size.x) * 0.5f, bottom - size.y);
+	const City::Box place = room.Place(Size::kWidth * scale, Size::kHeight * scale);
+	const ImVec2 at(place.left, place.top), size(place.width, place.height);
 	Frame frame{ data, texts, style, scale, nullptr, {}, showsYear_ ? 12 : 1 };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);

@@ -20,8 +20,8 @@ namespace Map
 		// nullptr when no city is open.
 		void SetCity(cISC4City* city);
 		void Toggle() { panel_.Toggle(); }
-		float Reserved(float scale) const { return panel_.Reserved(scale); }
-		void Render(float bottom, float scale);
+		bool IsOpen() const { return panel_.IsOpen(); }
+		void Render(ImVec2 at, float scale);
 		// Reads the city and moves the view. Call outside of drawing.
 		void Work(cISC4City& city, cISC4View3DWin& view);
 		// Call while ImGui still exists.

@@ -14,6 +14,13 @@ class cISC4View3DWin;
 
 namespace City
 {
+	// What the bars take at the edges of the screen, in pixels.
+	struct BarSpace
+	{
+		int32_t top = 0, bottom = 0;
+		bool isToolbarAtTop = false;   // the headlines are at the other edge
+	};
+
 	// Never call these while the screen is drawn: they change windows, and a command can open a dialog.
 	class GameInterface
 	{
@@ -29,9 +36,9 @@ namespace City
 		// The window of the city, with all others in it. Null when no city is open.
 		cIGZWin* Window() const { return window_; }
 		void ShowOriginal();
-		// Hides the original toolbars again if the game has shown them, and lifts its other windows, such as the budget, above
-		// the lowest `bottomSpace` pixels of the screen.
-		void KeepHidden(int32_t bottomSpace);
+		// Hides the original toolbars again if the game has shown them, and moves its other windows, such as the advisors, out
+		// of the space of the bars.
+		void KeepHidden(const BarSpace& space);
 
 		void Run(const Action& action);
 		// Closes the window of the dashboard that is open, if any.
@@ -53,7 +60,7 @@ namespace City
 		cISC4View3DWin* View() const { return view_; }
 
 	private:
-		// A window of the game that was moved up, to put it back later.
+		// A window of the game that was moved up, or down when `distance` is below zero, to put it back later.
 		struct Lifted
 		{
 			const cIGZWin* window;   // only compared: the window may be gone
@@ -61,7 +68,7 @@ namespace City
 			int32_t distance;
 		};
 
-		static bool LiftAbove(cIGZWin* view, uint32_t id, void* child, void* context);
+		static bool MoveOutOfBars(cIGZWin* view, uint32_t id, void* child, void* context);
 		void PutBack();
 		void HideEverything();
 		bool IsOnScreen(uint32_t id) const;
@@ -81,7 +88,8 @@ namespace City
 		cISC4View3DWin* view_ = nullptr;
 		cIGZWin* window_ = nullptr;   // the window of view_
 		std::vector<Lifted> lifted_;
-		int32_t bottomSpace_ = 0;
+		BarSpace space_;
+		int32_t headlinesTop_ = -1;   // where MoveHeadlines left them
 		bool wantsDataViewMap_ = false;
 		uint32_t openPanel_ = 0;      // the button of the last panel opened
 	};

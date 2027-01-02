@@ -77,7 +77,7 @@ void Map::Feature::SetCity(cISC4City* city)
 
 void Map::Feature::Clear() { texture_->Release(); }
 
-void Map::Feature::Render(float bottom, float scale)
+void Map::Feature::Render(ImVec2 at, float scale)
 {
 	if (!panel_.IsOpen()) return;
 	if (pictureComplete_)
@@ -87,7 +87,7 @@ void Map::Feature::Render(float bottom, float scale)
 		pictureChanged_ = false;
 		view_.picture = (ImTextureID)(intptr_t)id;
 	}
-	if (const std::optional<Point> target = panel_.Draw(view_, bottom, scale)) target_ = target;
+	if (const std::optional<Point> target = panel_.Draw(view_, at, scale)) target_ = target;
 }
 
 void Map::Feature::Work(cISC4City& city, cISC4View3DWin& view)

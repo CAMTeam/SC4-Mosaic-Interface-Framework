@@ -2,6 +2,7 @@
 // without one.
 #pragma once
 #include "city/CityTexts.h"
+#include "city/Places.h"
 #include "imgui.h"
 #include "statistics/StatisticsModel.h"
 
@@ -32,8 +33,7 @@ namespace Statistics
 		uint32_t Page() const { return page_; }
 		std::size_t Period() const { return period_; }
 
-		// `reserved`: what the small map takes at the right. `bottom`: the window ends above it.
-		void Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);
+		void Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale);
 
 	private:
 		// What the functions below share during one Draw.

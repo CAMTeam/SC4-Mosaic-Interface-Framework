@@ -148,7 +148,7 @@ private:
 	void RenderPopulation()
 	{
 		population_->ShowOwnButton(!city_ || !city_->IsShown());
-		population_->Render();
+		population_->Render(city_ && city_->IsShown() ? &city_->Places() : nullptr);
 	}
 
 	void SetCity(cISC4City* city)

@@ -1,6 +1,7 @@
 // Draws the window of the budget with ImGui. It knows nothing of the game: tests/preview.cpp draws it without one.
 #pragma once
 #include "budget/BudgetModel.h"
+#include "city/Places.h"
 #include "city/CityTexts.h"
 #include "imgui.h"
 
@@ -25,8 +26,7 @@ namespace Budget
 		// The department whose buildings the player wants to see. 0: none.
 		uint32_t DepartmentWithBuildings() const { return departmentWithBuildings_; }
 
-		// `reserved`: what the small map takes at the right. `bottom`: the window ends above it.
-		Change Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);
+		Change Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale);
 
 	private:
 		// What the functions below share during one Draw.

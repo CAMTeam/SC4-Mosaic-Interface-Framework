@@ -20,8 +20,8 @@ namespace Dialogs
 	class Panel
 	{
 	public:
-		// `bottom`: the window ends above it, as far as it still covers the original. `isBehind`: another dialog waits for the player.
-		Action Draw(const Dialog& dialog, const PictureOf& pictureOf, float scale, float bottom, bool isBehind = false);
+		// The window stays between `top` and `bottom`, as far as it still covers the original. `isBehind`: another dialog waits for the player.
+		Action Draw(const Dialog& dialog, const PictureOf& pictureOf, float scale, float top, float bottom, bool isBehind = false);
 		// The dialog closed. The next one can have the same address.
 		void Reset() { dialog_ = writing_ = 0; }
 

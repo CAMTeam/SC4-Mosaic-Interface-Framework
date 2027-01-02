@@ -12,7 +12,7 @@ namespace DataViews
 		// Call when a city opens or closes.
 		void Reset();
 		void Toggle() { panel_.Toggle(); }
-		void Render(const City::Texts& texts, float bottom, float scale);
+		void Render(const City::Texts& texts, const City::Column& column, float scale);
 		// Shows what the player chose on the city. Call outside of drawing.
 		void Work(City::GameInterface& game);
 

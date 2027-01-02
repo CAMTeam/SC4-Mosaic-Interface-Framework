@@ -13,10 +13,9 @@ namespace
 	// Sizes at scale 1, for a game window 1080 pixels high.
 	namespace Size
 	{
-		constexpr float kStatus = 40.0f;
 		constexpr float kTool = 48.0f;
 		constexpr float kToolbarPadding = 4.0f;
-		constexpr float kToolbarGap = 6.0f;
+		static_assert(kTool + kToolbarPadding * 2.0f == BarSize::kToolbar);
 		constexpr float kGroupSpace = 13.0f;
 		constexpr float kToolIcon = 30.0f;
 		constexpr float kItem = 34.0f;
@@ -58,11 +57,11 @@ namespace
 		StyleScope& operator=(const StyleScope&) = delete;
 	};
 
-	bool BeginAt(const char* name, ImVec2 position, ImVec2 size)
+	bool BeginAt(const char* name, ImVec2 position, ImVec2 size, ImGuiWindowFlags flags = kWindowFlags)
 	{
 		ImGui::SetNextWindowPos(position);
 		ImGui::SetNextWindowSize(size);
-		return ImGui::Begin(name, nullptr, kWindowFlags);
+		return ImGui::Begin(name, nullptr, flags);
 	}
 
 	float TextWidth(const std::string& text) { return ImGui::CalcTextSize(text.c_str()).x; }
@@ -83,15 +82,15 @@ namespace
 		return clicked;
 	}
 
-	// A label over the thing the mouse is on. ImGui's own tooltip would use the colours of other plugins.
-	void Hint(const std::string& text, float x, float bottom, float scale)
+	// A label beside the thing the mouse is on, from `edge` up, or down when the bar is at the top. ImGui's own tooltip would use the colours of other plugins.
+	void Hint(const std::string& text, float x, float edge, bool isBelow, float scale)
 	{
 		ImDrawList* const draw = ImGui::GetForegroundDrawList();
 		const ImVec2 pad(10.0f * scale, 5.0f * scale);
 		const float width = TextWidth(text) + pad.x * 2.0f;
 		const float left = std::clamp(x - width * 0.5f, 0.0f, std::max(ImGui::GetIO().DisplaySize.x - width, 0.0f));
-		const ImVec2 from(left, bottom - ImGui::GetTextLineHeight() - pad.y * 2.0f);
-		const ImVec2 to(left + width, bottom);
+		const float height = ImGui::GetTextLineHeight() + pad.y * 2.0f, top = isBelow ? edge : edge - height;
+		const ImVec2 from(left, top), to(left + width, top + height);
 		draw->AddRectFilled(from, to, Theme::palette.status);
 		draw->AddRect(from, to, Theme::palette.edge);
 		draw->AddText(ImVec2(from.x + pad.x, from.y + pad.y), Theme::palette.strong, text.c_str());
@@ -123,13 +122,6 @@ namespace
 		draw->AddLine(ImVec2(centre, middle - half * 1.6f), ImVec2(centre, middle + half * 1.6f), Theme::palette.text);
 	}
 
-	float ToolbarWidth(std::span<const Tool> tools, float scale)
-	{
-		float width = Size::kToolbarPadding * 2.0f;
-		for (const Tool& tool : tools) width += Size::kTool + (tool.startsGroup ? Size::kGroupSpace : 0.0f);
-		return width * scale;
-	}
-
 	float ItemWidth(const Item& item, const Texts& texts, float scale)
 	{
 		return TextWidth(Get(texts, item.label)) + (Size::kItemPadding * 2.0f + (item.colour ? Size::kSwatch * 1.5f : item.icon.empty() ? 0.0f : Size::kItemIcon * 1.35f)) * scale;
@@ -138,16 +130,19 @@ namespace
 	ImU32 Opaque(uint32_t rgb) { return IM_COL32((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255); }
 }
 
-float City::Bar::StatusHeight(float scale) { return Size::kStatus * scale; }
+float City::Bar::ToolbarWidth(bool founded, float scale)
+{
+	float width = Size::kToolbarPadding * 2.0f;
+	for (const Tool& tool : Toolbar(founded)) width += Size::kTool + (tool.startsGroup ? Size::kGroupSpace : 0.0f);
+	return width * scale;
+}
 
-float City::Bar::Height(float scale) { return (Size::kStatus + Size::kToolbarGap + Size::kTool + Size::kToolbarPadding * 2.0f) * scale; }
-
-Click City::Bar::Draw(const Status& status, const Texts& texts, float scale, float reserved)
+Click City::Bar::Draw(const Status& status, const Texts& texts, float scale, const Places& places)
 {
 	const StyleScope style(scale);
 	Click click;
-	DrawStatus(status, texts, scale, click);
-	DrawToolbar(status, texts, scale, reserved, click);
+	DrawStatus(status, texts, scale, places.status, click);
+	DrawToolbar(status, texts, scale, places, click);
 	return click;
 }
 
@@ -170,19 +165,20 @@ bool City::Bar::DrawReturnButton(float scale)
 	return clicked;
 }
 
-void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale, Click& click)
+void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale, const Box& place, Click& click)
 {
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const float height = Size::kStatus * scale;
-	if (BeginAt("##SC4MosaicStatus", ImVec2(0.0f, screen.y - height), ImVec2(screen.x, height)))
+	const float height = place.height;
+	if (BeginAt("##SC4MosaicStatus", ImVec2(place.left, place.top), ImVec2(place.width, height)))
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
-		const float top = screen.y - height;
+		const float top = place.top, end = place.Bottom(), right = place.Right();
+		const bool isAtTop = top <= 0.0f;
+		const float line = isAtTop ? end - 1.0f : top;   // beside the city
 		const float middle = top + height * 0.5f;
 		const float pad = Size::kPadding * scale;
 		const float icon = Size::kStatusIcon * scale;
-		draw->AddRectFilled(ImVec2(0.0f, top), screen, Theme::palette.status);
-		draw->AddLine(ImVec2(0.0f, top), ImVec2(screen.x, top), Theme::palette.edge);
+		draw->AddRectFilled(ImVec2(0.0f, top), ImVec2(right, end), Theme::palette.status);
+		draw->AddLine(ImVec2(0.0f, line), ImVec2(right, line), Theme::palette.edge);
 
 		// Left: speed, date and city.
 		float x = pad * 0.5f;
@@ -190,8 +186,8 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 		for (const SpeedButton& button : kSpeeds)
 		{
 			const bool active = button.speed == status.speed;
-			if (active) draw->AddRectFilled(ImVec2(x, top), ImVec2(x + speed, screen.y), Theme::palette.open);
-			if (HotArea(draw, button.icon, ImVec2(x, top), ImVec2(x + speed, screen.y))) click.action = { ActionKind::Command, button.command };
+			if (active) draw->AddRectFilled(ImVec2(x, top), ImVec2(x + speed, end), Theme::palette.open);
+			if (HotArea(draw, button.icon, ImVec2(x, top), ImVec2(x + speed, end))) click.action = { ActionKind::Command, button.command };
 			icons_.Draw(draw, button.icon, ImVec2(x + speed * 0.5f, middle), icon, active ? 1.0f : 0.6f);
 			x += speed;
 		}
@@ -199,13 +195,13 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 		TextAt(draw, x + pad * 1.5f, middle, Theme::palette.accent, status.cityName);
 
 		// Right, from the edge: population, funds and balance, rating.
-		x = screen.x - pad;
+		x = right - pad;
 		const float populationEnd = x;
 		x -= TextWidth(status.population);
 		TextAt(draw, x, middle, Theme::palette.strong, status.population);
 		x -= icon + pad * 0.5f;
 		const float populationStart = x - pad * 0.5f;
-		if (HotArea(draw, "population", ImVec2(populationStart, top), ImVec2(populationEnd + pad * 0.5f, screen.y))) click.population = true;
+		if (HotArea(draw, "population", ImVec2(populationStart, top), ImVec2(populationEnd + pad * 0.5f, end))) click.population = true;
 		icons_.Draw(draw, "people", ImVec2(x + icon * 0.5f, middle), icon);
 
 		const std::string balance = status.balance + " " + Get(texts, Text::MonthlyBalance);
@@ -224,31 +220,27 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 		// Middle: demand.
 		const char* const letters[] = { "R", "C", "I" };
 		const float step = (Size::kDemandBar + 34.0f) * scale;
-		x = (screen.x - step * 3.0f) * 0.5f;
+		x = (right - step * 3.0f) * 0.5f;
 		for (std::size_t n = 0; n < 3; ++n, x += step)
 		{
 			TextAt(draw, x, middle, Theme::palette.demands[n], letters[n]);
 			DrawDemand(draw, status, n, x + 16.0f * scale, middle, scale);
 			ImGui::SetCursorScreenPos(ImVec2(x, top));
 			ImGui::InvisibleButton(letters[n], ImVec2(step - 8.0f * scale, height));
-			if (ImGui::IsItemHovered()) Hint(std::string(letters[n]) + "  " + status.demands[n], x + step * 0.5f, top - 4.0f * scale, scale);
+			if (ImGui::IsItemHovered()) Hint(std::string(letters[n]) + "  " + status.demands[n], x + step * 0.5f, isAtTop ? end + 4.0f * scale : top - 4.0f * scale, isAtTop, scale);
 		}
 	}
 	ImGui::End();
 }
 
-void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scale, float reserved, Click& click)
+void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scale, const Places& places, Click& click)
 {
 	const std::span<const Tool> tools = Toolbar(status.founded);
 	const bool openIsHere = std::any_of(tools.begin(), tools.end(), [&](const Tool& tool) { return &tool == open_; });
 	if (!openIsHere) open_ = nullptr;
 
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	// A narrow window gets smaller buttons rather than buttons outside of it.
-	const float toolScale = std::min(scale, scale * screen.x / std::max(ToolbarWidth(tools, scale), 1.0f));
-	const ImVec2 size(ToolbarWidth(tools, toolScale), (Size::kTool + Size::kToolbarPadding * 2.0f) * toolScale);
-	const ImVec2 at((screen.x - size.x) * 0.5f, screen.y - (Size::kStatus + Size::kToolbarGap) * scale - size.y);
-	toolbarRight_ = at.x + size.x;
+	const float toolScale = places.toolbar.height / BarSize::kToolbar;
+	const ImVec2 at(places.toolbar.left, places.toolbar.top), size(places.toolbar.width, places.toolbar.height);
 	if (BeginAt("##SC4MosaicToolbar", at, size))
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
@@ -272,21 +264,20 @@ void City::Bar::DrawToolbar(const Status& status, const Texts& texts, float scal
 				if (tool.items.empty()) { click.action = tool.action; open_ = nullptr; }
 				else open_ = &tool == open_ ? nullptr : &tool;
 			}
-			if (ImGui::IsItemHovered() && !open_) Hint(Get(texts, tool.label), x + button * 0.5f, at.y - 6.0f * scale, scale);
+			if (ImGui::IsItemHovered() && !open_) Hint(Get(texts, tool.label), x + button * 0.5f, places.items.hangs ? places.items.top : places.items.bottom, places.items.hangs, scale);
 			icons_.Draw(draw, tool.icon, ImVec2(x + button * 0.5f, top + button * 0.5f), Size::kToolIcon * toolScale);
 			x += button;
 		}
 	}
 	ImGui::End();
-	if (open_) DrawItems(texts, at.y - Size::kToolbarGap * scale, scale, reserved, click);
+	if (open_) DrawItems(texts, scale, places.items, click);
+	shown_ = open_;
 }
 
-void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, float reserved, Click& click)
+void City::Bar::DrawItems(const Texts& texts, float scale, const Room& room, Click& click)
 {
-	const float screen = ImGui::GetIO().DisplaySize.x;
 	const float row = Size::kItem * scale;
-	// In the middle of the screen, so what is taken at the right is missing at the left too.
-	const float limit = std::min(screen * 0.9f, screen - reserved * 2.0f);
+	const float limit = std::min(ImGui::GetIO().DisplaySize.x * 0.9f, room.right - room.left);
 	// Count the rows first: the window needs its size before anything is drawn.
 	float width = 0.0f, line = 0.0f;
 	int rows = 1;
@@ -298,13 +289,15 @@ void City::Bar::DrawItems(const Texts& texts, float bottom, float scale, float r
 		width = std::max(width, line);
 	}
 
-	const ImVec2 size(width, row * static_cast<float>(rows + 1));
-	const ImVec2 at((screen - width) * 0.5f, bottom - size.y);
-	if (BeginAt("##SC4MosaicItems", at, size))
+	const Box place = room.Place(width, row * static_cast<float>(rows + 1));
+	const ImVec2 at(place.left, place.top), size(place.width, place.height);
+	// Under a toolbar at the top there can be other windows: the menu lies over them.
+	if (room.hangs && open_ != shown_) ImGui::SetNextWindowFocus();
+	if (BeginAt("##SC4MosaicItems", at, size, room.hangs ? kWindowFlags & ~ImGuiWindowFlags_NoBringToFrontOnFocus : kWindowFlags))
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
 		const ImVec2 end(at.x + size.x, at.y + size.y);
-		draw->AddRectFilled(at, end, Theme::palette.panel);
+		draw->AddRectFilled(at, end, room.hangs ? Theme::Opaque(Theme::palette.panel) : Theme::palette.panel);
 		draw->AddRect(at, end, Theme::palette.edge);
 		TextAt(draw, at.x + Size::kItemPadding * scale, at.y + row * 0.5f, Theme::palette.accent, Get(texts, open_->label));
 		draw->AddLine(ImVec2(at.x, at.y + row), ImVec2(end.x, at.y + row), Theme::palette.line);

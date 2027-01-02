@@ -33,28 +33,28 @@ namespace
 
 Dialogs::Feature::Feature(cIGZImGuiService& service) : service_(service), stackNumber_(NewStackNumber()) {}
 
-void Dialogs::Feature::RenderWindows(float scale, float bottom)
+void Dialogs::Feature::RenderWindows(float scale, float top, float bottom)
 {
 	if (IsOriginalInFront()) return;
 	// ImGui puts each new one behind all others: the front one goes first. See Stack.
-	for (const uint64_t id : std::views::reverse(windows_)) RenderMirror(id, scale, bottom, !dialogs_.empty());
+	for (const uint64_t id : std::views::reverse(windows_)) RenderMirror(id, scale, top, bottom, !dialogs_.empty());
 }
 
 void Dialogs::Feature::RenderDialogs(float scale)
 {
 	if (IsOriginalInFront()) return;
-	for (const uint64_t id : dialogs_) RenderMirror(id, scale, ImGui::GetIO().DisplaySize.y, id != dialogs_.back());
+	for (const uint64_t id : dialogs_) RenderMirror(id, scale, 0.0f, ImGui::GetIO().DisplaySize.y, id != dialogs_.back());
 }
 
 // A dialog that MOSAIC cannot draw must not be covered by the windows behind it.
 bool Dialogs::Feature::IsOriginalInFront() const { return !dialogs_.empty() && !mirrors_.contains(dialogs_.back()); }
 
-void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float bottom, bool isBehind)
+void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float top, float bottom, bool isBehind)
 {
 	const auto found = mirrors_.find(id);
 	if (found == mirrors_.end()) return;
 	Mirror& mirror = found->second;
-	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, bottom, isBehind);
+	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, top, bottom, isBehind);
 	if (action.kind == Action::Kind::Press || action.kind == Action::Kind::Drag) held_ = action;
 	if (action.kind == Action::Kind::Drop) held_.reset();
 	if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));

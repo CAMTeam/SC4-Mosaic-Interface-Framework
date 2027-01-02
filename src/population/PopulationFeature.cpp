@@ -19,13 +19,15 @@ void Population::Feature::SetCity(cISC4City* city)
 	if (city) texts_ = LoadTexts();
 }
 
-void Population::Feature::Render()
+void Population::Feature::Render(const City::Places* places)
 {
 	if (!city_) return;
 	Refresh(*city_);
 	if (!ready_) return;
 	const FontScope font(ui_);
-	panel_.Draw(view_, texts_, ui_.Scale(), ownButton_);
+	const float scale = ui_.Scale();
+	const City::Column standard{ Theme::layout.population, Panel::StandardTop(scale), 0.0f };
+	panel_.Draw(view_, texts_, scale, ownButton_, places ? places->population : standard, places ? places->top : 0.0f);
 }
 
 void Population::Feature::Refresh(cISC4City& city)

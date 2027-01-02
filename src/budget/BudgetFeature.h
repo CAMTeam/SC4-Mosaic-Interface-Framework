@@ -15,7 +15,7 @@ namespace Budget
 		void Show(const Target& target) { panel_.Show(target); }
 		void Close() { panel_.Close(); }
 		bool IsOpen() const { return panel_.IsOpen(); }
-		void Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);
+		void Render(const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale);
 		// Drops what the player changed but was not applied yet.
 		void Forget() { change_ = {}; }
 		// Applies what the player changed and reads the budget. Call outside of drawing.

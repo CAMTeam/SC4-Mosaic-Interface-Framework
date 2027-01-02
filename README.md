@@ -57,7 +57,7 @@ buttons: play them with the original interface.
 
 ### Themes
 
-A theme is a `.dat` that changes the colours, the transparency, the font and the icons of MOSAIC. Copy one into the Plugins folder and restart
+A theme is a `.dat` that changes the colours, the transparency, the font, the icons and the layout of MOSAIC. Copy one into the Plugins folder and restart
 the game; without it MOSAIC looks as usual. With more than one, the game uses the one it loads last. `SC4Mosaic_Theme_Light.dat`
 is an example. [How to make a theme](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/themes.md), and
 [icons for it](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/theme-icons.md).
