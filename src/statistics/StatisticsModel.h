@@ -89,6 +89,8 @@ namespace Statistics
 		std::optional<float> monthAgo;
 	};
 	using Polls = std::array<Poll, kPolls>;
+	// The texts of the game have a title and the advice, with a bar between them.
+	std::string AdviceOf(const std::string& text);
 
 	// The score of a value: lines between the points x, y, x, y... of the exemplar (0x005F4250).
 	std::optional<float> ScoreOf(std::span<const float> curve, std::optional<float> value);

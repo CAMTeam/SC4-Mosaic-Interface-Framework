@@ -126,7 +126,7 @@ void Statistics::Reader::Load(Data& data)
 	for (std::size_t n = 0; n < kPolls; ++n)
 	{
 		data.polls[n].name = Locale::GameText(kPollTexts[n].name);
-		data.polls[n].advice = Locale::GameText(kPollTexts[n].advice);
+		data.polls[n].advice = AdviceOf(Locale::GameText(kPollTexts[n].advice));
 		polls_[n] = {};
 		const Exemplar exemplar(cGZPersistResourceKey(kExemplarType, kPollGroup, kPollTexts[n].bar));
 		if (!exemplar.IsValid()) continue;

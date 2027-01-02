@@ -130,6 +130,13 @@ std::string Statistics::Format(float value, float step, Population::NumberStyle 
 	return text + style.decimal + digits;
 }
 
+std::string Statistics::AdviceOf(const std::string& text)
+{
+	const std::size_t bar = text.find('|');
+	const std::size_t from = bar == std::string::npos ? 0 : text.find_first_not_of(' ', bar + 1);
+	return from == std::string::npos ? std::string() : text.substr(from);
+}
+
 std::optional<float> Statistics::ScoreOf(std::span<const float> curve, std::optional<float> value)
 {
 	const std::size_t points = curve.size() / 2;

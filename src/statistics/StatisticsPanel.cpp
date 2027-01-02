@@ -16,6 +16,8 @@ namespace
 	{
 		constexpr float kWidth = 980.0f;
 		constexpr float kHeight = 540.0f;
+		constexpr float kPollsWidth = 760.0f;
+		constexpr float kPollsHeight = 470.0f;
 		constexpr float kHeader = 44.0f;
 		constexpr float kList = 220.0f;
 		constexpr float kRow = 27.0f;
@@ -88,31 +90,38 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
 	const Theme::ImGuiColours colours;
 
-	const City::Box place = room.Place(Size::kWidth * scale, Size::kHeight * scale);
+	const City::Box place = room.Place((IsPolls() ? Size::kPollsWidth : Size::kWidth) * scale, (IsPolls() ? Size::kPollsHeight : Size::kHeight) * scale);
 	const ImVec2 at(place.left, place.top), size(place.width, place.height);
 	Frame frame{ data, texts, style, scale, nullptr };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
-	if (ImGui::Begin("##SC4MosaicStatistics", nullptr, kWindowFlags))
+	if (ImGui::Begin(IsPolls() ? "##SC4MosaicPolls" : "##SC4MosaicStatistics", nullptr, kWindowFlags))
 	{
 		frame.draw = ImGui::GetWindowDrawList();
 		const ImVec2 end(at.x + size.x, at.y + size.y);
-		const float list = Size::kList * scale, header = Size::kHeader * scale, padding = Size::kPadding * scale;
+		const float header = Size::kHeader * scale, padding = Size::kPadding * scale;
 		frame.draw->AddRectFilled(at, end, Theme::palette.panel);
 		DrawHeader(frame, at, size.x);
-		frame.draw->AddLine(ImVec2(at.x + list, at.y + header), ImVec2(at.x + list, end.y), Theme::palette.line);
 		frame.draw->AddRect(at, end, Theme::palette.edge);
-		DrawList(frame, ImVec2(at.x, at.y + header), ImVec2(list, size.y - header));
-
-		const ImVec2 page(at.x + list + padding, at.y + header + padding);
-		const ImVec2 area(size.x - list - padding * 2.0f, size.y - header - padding * 2.0f);
-		const auto graph = std::find_if(data.graphs.begin(), data.graphs.end(), [this](const Graph& one) { return one.id == page_; });
-		if (graph != data.graphs.end()) DrawGraph(frame, page, area, *graph);
-		else DrawPolls(frame, page, area);
+		if (IsPolls()) DrawPolls(frame, ImVec2(at.x + padding, at.y + header + padding), ImVec2(size.x - padding * 2.0f, size.y - header - padding * 2.0f));
+		else DrawGraphs(frame, at, size);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(5);
 	ImGui::PopFont();
+}
+
+void Statistics::Panel::DrawGraphs(Frame& frame, ImVec2 at, ImVec2 size)
+{
+	const float list = Size::kList * frame.scale, header = Size::kHeader * frame.scale, padding = Size::kPadding * frame.scale;
+	frame.draw->AddLine(ImVec2(at.x + list, at.y + header), ImVec2(at.x + list, at.y + size.y), Theme::palette.line);
+	DrawList(frame, ImVec2(at.x, at.y + header), ImVec2(list, size.y - header));
+
+	const ImVec2 page(at.x + list + padding, at.y + header + padding);
+	const ImVec2 area(size.x - list - padding * 2.0f, size.y - header - padding * 2.0f);
+	const std::vector<Graph>& graphs = frame.data.graphs;
+	const auto graph = std::find_if(graphs.begin(), graphs.end(), [this](const Graph& one) { return one.id == page_; });
+	if (graph != graphs.end()) DrawGraph(frame, page, area, *graph);
 }
 
 void Statistics::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
@@ -120,7 +129,7 @@ void Statistics::Panel::DrawHeader(Frame& frame, ImVec2 at, float width)
 	const float header = Size::kHeader * frame.scale;
 	const ImVec2 end(at.x + width, at.y + header);
 	frame.draw->AddRectFilled(at, end, Theme::palette.header);
-	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::palette.accent, Get(frame.texts, page_ == kPollsPage ? Text::Polls : Text::Graphs));
+	Theme::TextAt(frame.draw, at.x + Size::kPadding * frame.scale, at.y + header * 0.5f, Theme::palette.accent, !IsPolls() ? Get(frame.texts, Text::Graphs) : frame.data.pollsTitle.empty() ? Get(frame.texts, Text::Polls) : frame.data.pollsTitle);
 	if (Theme::HotArea(frame.draw, "close", ImVec2(end.x - header, at.y), end)) Close();
 	Theme::Cross(frame.draw, ImVec2(end.x - header * 0.5f, at.y + header * 0.5f), header * 0.15f, frame.scale);
 }
@@ -139,7 +148,6 @@ void Statistics::Panel::DrawList(Frame& frame, ImVec2 at, ImVec2 size)
 			if (DrawEntry(frame, from, ImVec2(from.x + size.x, from.y + row), page, name)) page_ = page;
 			from.y += row;
 		};
-		entry(kPollsPage, frame.data.pollsTitle.empty() ? Get(frame.texts, Text::Polls) : frame.data.pollsTitle);
 		for (const Graph& graph : frame.data.graphs) entry(graph.id, graph.title);
 		ImGui::SetCursorScreenPos(from);
 		ImGui::Dummy(ImVec2(1.0f, 1.0f));
