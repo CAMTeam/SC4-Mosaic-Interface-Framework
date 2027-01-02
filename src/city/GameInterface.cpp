@@ -186,7 +186,8 @@ void City::GameInterface::HideEverything()
 // As the game does for the modes without news (0x007E8C73).
 void City::GameInterface::HideHeadlines()
 {
-	if (IsOnScreen(kNewsStrip)) CallNews(*view_, kNewsOffset, kHideNewsSlot);
+	// It needs both windows (0x00772A24).
+	if (IsOnScreen(kNewsStrip) && window_->GetChildWindowFromID(kNewsWindow)) CallNews(*view_, kNewsOffset, kHideNewsSlot);
 }
 
 // The strip with the headlines goes to the edge without the toolbar of MOSAIC, which would be over it.
