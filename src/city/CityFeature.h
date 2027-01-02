@@ -4,6 +4,8 @@
 #include "catalogue/CatalogueFeature.h"
 #include "city/CityBar.h"
 #include "city/GameInterface.h"
+#include "core/Pace.h"
+#include "core/Taskbar.h"
 #include "core/Ui.h"
 #include "dataviews/DataViewFeature.h"
 #include "dialogs/DialogFeature.h"
@@ -26,7 +28,7 @@ namespace City
 		// nullptr when no city is open.
 		void SetCity(cISC4City* city);
 		void Render();
-		// Hides the original interface and does what the player clicked.
+		// Hides the original interface and does what the player clicked. Call right before the game draws.
 		void Work();
 		// True while the bars are on the screen.
 		bool IsShown() const { return ready_ && !original_; }
@@ -39,6 +41,9 @@ namespace City
 		void ReleaseTextures();
 
 	private:
+		static constexpr uint64_t kRefreshMilliseconds = 250;   // days go by quickly at the highest speed
+
+		void Act();
 		void Refresh(cISC4City& city);
 		void AskForWork();
 		// The windows over the toolbar: they are all in the same place.
@@ -62,7 +67,7 @@ namespace City
 		Status status_;
 		Population::NumberStyle style_;
 		cISC4City* city_ = nullptr;
-		uint64_t nextRefresh_ = 0;
+		Pace refreshing_{ kRefreshMilliseconds };
 		Action clicked_;
 		City::Places places_;
 		BarSpace barSpace_;

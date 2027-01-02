@@ -1,6 +1,7 @@
 // The windows of the game in the style of MOSAIC: query windows, questions, options and lists, and those that stay open beside
 // the city, such as the advisors.
 #pragma once
+#include "core/Pace.h"
 #include "dialogs/DialogPanel.h"
 #include "dialogs/DialogPictures.h"
 
@@ -64,7 +65,8 @@ namespace Dialogs
 		uint32_t stackNumber_;
 		std::vector<Action> actions_;
 		std::optional<Action> held_;           // the canvas that the mouse holds
-		uint64_t nextRead_ = 0;
+		static constexpr uint64_t kReadMilliseconds = 250;
+		Pace reading_{ kReadMilliseconds };
 		uint64_t nextPaint_ = 0;
 	};
 }

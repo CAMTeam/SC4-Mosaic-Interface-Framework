@@ -11,6 +11,7 @@ namespace City
 		constexpr float kStatus = 40.0f;
 		constexpr float kToolbar = 56.0f;   // its height
 		constexpr float kGap = 6.0f;        // between two things
+		constexpr float kTaskbar = 48.0f;   // kept free at least, also for one that hides by itself
 	}
 
 	struct Box
@@ -41,6 +42,7 @@ namespace City
 	struct Screen
 	{
 		float width = 0.0f, height = 0.0f, scale = 1.0f;
+		float taskbar = 0.0f;   // its height at the lower edge. It follows the scaling of Windows, not the one of MOSAIC
 	};
 
 	struct Places

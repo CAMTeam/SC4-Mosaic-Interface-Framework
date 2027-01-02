@@ -71,15 +71,16 @@ namespace
 	ImU32 Solid(uint32_t rgb) { return IM_COL32(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, 255); }
 }
 
-City::Box Region::PlaceCity(const City::Box& original, float width, float height, float screenWidth, float top)
+City::Box Region::PlaceCity(const City::Box& original, float width, float height, float screenWidth, float top, float bottom)
 {
 	constexpr float kMargin = 1.0f;   // nothing of the original may be seen at the edge
 	const float w = std::max(width, original.width + kMargin * 2.0f), h = std::max(height, original.height + kMargin * 2.0f);
 	const float left = std::floor(Dialogs::Position(original.left, original.width, w, screenWidth));
-	return { left, std::floor(std::min(std::max(original.Bottom() + kMargin - h, top), std::max(original.top, 0.0f))), w, h };
+	const float over = std::min(std::max(original.Bottom() + kMargin - h, top), std::max(original.top, 0.0f));
+	return { left, std::floor(std::min(over, std::max(bottom - h, top))), w, h };
 }
 
-uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& texts, float scale, float top, bool isBehind)
+uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& texts, float scale, float top, float bottom, bool isBehind)
 {
 	const City::RegionalCity& city = window.city;
 	struct Row { Text label; const std::string& value; ImU32 colour; };
@@ -94,7 +95,7 @@ uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& te
 	const float header = Size::kHeader * scale, row = Size::kRow * scale, pad = Size::kPadding * scale, button = Size::kButton * scale, gap = Size::kGap * scale;
 	const float mayor = city.founded ? row : 0.0f;
 	const float needed = header + gap + mayor + row * static_cast<float>(rowCount) + gap + (button + gap) * 2.0f;
-	const City::Box place = PlaceCity(window.original, Size::kWidth * scale, needed, ImGui::GetIO().DisplaySize.x, top);
+	const City::Box place = PlaceCity(window.original, Size::kWidth * scale, needed, ImGui::GetIO().DisplaySize.x, top, bottom);
 	const ImVec2 at(place.left, place.top), size(place.width, place.height);
 	const ImVec2 end(at.x + size.x, at.y + size.y);
 	uint32_t clicked = 0;

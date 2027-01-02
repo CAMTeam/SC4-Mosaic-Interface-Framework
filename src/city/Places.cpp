@@ -27,7 +27,7 @@ Places City::PlacesFor(const Theme::Layout& layout, const Screen& screen, float 
 	const auto statusAt = [&](bool isTop) { return layout.isStatusOnTop == isTop ? BarSize::kStatus * scale : 0.0f; };
 	const auto barsAt = [&](bool isTop) { return statusAt(isTop) + (tools.isTop == isTop ? BarSize::kToolbar * scale + gap : 0.0f); };
 	places.top = barsAt(true);
-	places.bottom = screen.height - barsAt(false);
+	places.bottom = screen.height - barsAt(false) - (layout.isBottomFree ? std::max(BarSize::kTaskbar * scale, screen.taskbar) : 0.0f);
 	places.status = { 0.0f, layout.isStatusOnTop ? 0.0f : screen.height - BarSize::kStatus * scale, screen.width, BarSize::kStatus * scale };
 
 	// A narrow window gets smaller buttons rather than buttons outside of it.

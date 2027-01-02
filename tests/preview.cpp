@@ -293,6 +293,9 @@ namespace
 		int32_t left = 51;
 		for (const uint32_t button : { 0xCA15C7CFu, 0x2A15C7F1u, 0x6A15C7AAu, 0x8A15C802u, 0x6A15C7BEu, 0xAA15C7E2u, 0xAA15C795u })
 		{
+			add(Kind::Canvas, { left + 2, 30, left + 50, 82 }, 0);
+			dialog.controls.back().isLive = true;
+			dialog.controls.back().takesMouse = false;
 			add(Kind::Button, { left, 29, left + 55, 123 }, button);
 			left += 70;
 		}
@@ -483,7 +486,7 @@ namespace
 			const auto panel = std::make_shared<Themes::Panel>();
 			panel->Toggle();
 			return [panel, themes = Themes::Arrange(found)](float scale) {
-				panel->Draw(themes, 2, City::EnglishTexts(), scale); };
+				panel->Draw(themes, 2, Theme::Edge::Top, City::EnglishTexts(), scale); };
 		}
 		if (name == "list")
 		{
@@ -573,13 +576,14 @@ namespace
 				window.original = { 840.0f * scale, 420.0f * scale, window.city.founded ? 258.0f : 216.0f, window.city.founded ? 239.0f : 155.0f };
 				bar->Draw(status, { { City::RegionButton::kNames, City::RegionButton::kTransport }, { City::RegionButton::kDelete } }, City::EnglishTexts(), scale, places);
 				panel.DrawLegend(City::EnglishTexts(), scale, places.windows.bottom);
-				panel.DrawCity(window, City::EnglishTexts(), scale, places.top); };
+				panel.DrawCity(window, City::EnglishTexts(), scale, places.top, screen.y); };
 		}
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		// With everything that a theme can move: "layout" with the items of a tool, "layoutwindow" with the budget.
 		const auto views = std::make_shared<DataViews::Panel>();
 		const auto budget = std::make_shared<Budget::Panel>();
 		if (name.starts_with("layout")) views->Toggle();
+		if (name == "layouttop") Theme::layout = Theme::With(Theme::layout, Theme::Edge::Top);
 		if (name == "layoutwindow") budget->Toggle();
 		if (name == "map" || name.starts_with("layout"))
 			return [icons, bar, views, budget, isWhole = name != "map", data = ExampleDataViews(), money = ExampleBudget(), population = Population::Panel(true), people = Population::BuildView(ExampleCity(), {}),

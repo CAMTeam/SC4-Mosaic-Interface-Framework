@@ -1,6 +1,7 @@
 #include "region/RegionFeature.h"
 #include "city/StatusReader.h"
 #include "core/Layout.h"
+#include "core/Taskbar.h"
 #include "core/Locale.h"
 #include "region/RegionInterface.h"
 
@@ -25,7 +26,7 @@ Region::Feature::Feature(Ui& ui, cIGZImGuiService& service, const IconSet& icons
 
 void Region::Feature::Render()
 {
-	// While a city loads the game draws, but does not handle messages: without an answer the windows are not there any more.
+	// While a city loads the game draws, but does not give turns (BeforeDrawing): without an answer the windows are not there any more.
 	const uint64_t now = GetTickCount64();
 	if (!asked_) askedAt_ = now;
 	isShown_ = isOpen_ && now - askedAt_ <= kAnswerMilliseconds;
@@ -39,9 +40,9 @@ void Region::Feature::Render()
 	else if (isShown_)
 	{
 		const ImVec2 screen = ImGui::GetIO().DisplaySize;
-		const City::Places places = City::PlacesFor(Theme::layout, { screen.x, screen.y, scale }, City::Bar::ToolbarWidth(City::RegionToolbar(), scale), 0.0f, false);
+		const City::Places places = City::PlacesFor(Theme::layout, { screen.x, screen.y, scale, Taskbar::HeightBelow(ImGui::GetMainViewport()->PlatformHandle) }, City::Bar::ToolbarWidth(City::RegionToolbar(), scale), 0.0f, false);
 		if (!city_) panel_.HideCity();
-		else if (const uint32_t button = panel_.DrawCity(*city_, texts_, scale, places.top, windows_.IsDialogOpen())) clicked_ = { City::ActionKind::Region, button };
+		else if (const uint32_t button = panel_.DrawCity(*city_, texts_, scale, places.top, Theme::layout.isBottomFree ? places.bottom : screen.y, windows_.IsDialogOpen())) clicked_ = { City::ActionKind::Region, button };
 		if (const City::Click click = bar_.Draw(status_, marks_, texts_, scale, places); click.action.kind != City::ActionKind::None) clicked_ = click.action;
 		windows_.RenderWindows(scale, places.top, places.windows.bottom);
 		const bool isTransport = std::find(marks_.on.begin(), marks_.on.end(), City::RegionButton::kTransport) != marks_.on.end();

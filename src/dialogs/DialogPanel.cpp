@@ -110,12 +110,14 @@ namespace
 Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, const IconSet& icons, float wantedScale, float top, float bottom, bool isBehind)
 {
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const float scale = ScaleOf(dialog.place, wantedScale, screen.x, screen.y);
+	const bool hasLive = HasLive(dialog);
+	const float scale = hasLive ? 1.0f : ScaleOf(dialog.place, wantedScale, screen.x, screen.y);
 	const float width = static_cast<float>(dialog.place.Width()), height = static_cast<float>(dialog.place.Height());
 	const ImVec2 size(width * scale, height * scale);
 	// What the game leaves over `top` must be covered too.
 	const float highest = static_cast<float>(dialog.place.top) >= top ? top : 0.0f;
-	const ImVec2 at(std::floor(Position(static_cast<float>(dialog.place.left), width, size.x, screen.x)),
+	const ImVec2 corner(static_cast<float>(dialog.place.left), static_cast<float>(dialog.place.top));
+	const ImVec2 at = hasLive ? corner : ImVec2(std::floor(Position(static_cast<float>(dialog.place.left), width, size.x, screen.x)),
 		std::floor(highest + Position(static_cast<float>(dialog.place.top) - highest, height, size.y, bottom - highest)));
 
 	ImGui::SetNextWindowPos(at);
@@ -138,9 +140,11 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	if (isVisible)
 	{
 		const ImVec2 end(at.x + size.x + 1.0f, at.y + size.y + 1.0f);
-		frame.draw->AddRectFilled(at, end, Theme::Opaque(Theme::palette.panel));
+		const std::vector<Area> ground = GroundOf(dialog);
+		FillGround(frame, ground, at, end, dialog.place.Height(), Theme::Opaque(Theme::palette.panel));
 		for (const Control& control : dialog.controls)
-			if (IsTitle(control) && (dialog.look.header || !dialog.look.hasOwnBackground)) frame.draw->AddRectFilled(at, ImVec2(end.x, at.y + static_cast<float>(control.area.bottom + 4) * scale), dialog.look.header ? Solid(*dialog.look.header) : Theme::Opaque(Theme::palette.header));
+			if (IsTitle(control) && (dialog.look.header || !dialog.look.hasOwnBackground))
+				FillGround(frame, ground, at, end, control.area.bottom + 4, dialog.look.header ? Solid(*dialog.look.header) : Theme::Opaque(Theme::palette.header));
 		frame.draw->AddRect(at, end, Theme::palette.edge);
 		for (const Control& control : dialog.controls)
 		{
@@ -187,6 +191,21 @@ void Dialogs::Panel::Move(Frame& frame, ImVec2 at, ImVec2 size, float top, float
 	frame.action.x = WayTo(at.x, size.x, mouse.x, 0.0f, ImGui::GetIO().DisplaySize.x);
 	frame.action.y = WayTo(at.y, size.y, mouse.y, top, bottom);
 	if (frame.action.x != 0 || frame.action.y != 0) frame.action.kind = Action::Kind::Move;
+}
+
+// The part of the window above `bottom`, but not the places that are left open.
+void Dialogs::Panel::FillGround(Frame& frame, const std::vector<Area>& ground, ImVec2 at, ImVec2 end, int32_t bottom, ImU32 colour)
+{
+	const Area& place = frame.dialog.place;
+	for (const Area& whole : ground)
+	{
+		const Area part = Common(whole, { 0, 0, place.Width(), bottom });
+		if (part.Width() <= 0 || part.Height() <= 0) continue;
+		// The last ones reach to the edge, which is one pixel further.
+		const ImVec2 to(part.right == place.Width() ? end.x : at.x + static_cast<float>(part.right) * frame.scale,
+			part.bottom == place.Height() ? end.y : at.y + static_cast<float>(part.bottom) * frame.scale);
+		frame.draw->AddRectFilled(ImVec2(at.x + static_cast<float>(part.left) * frame.scale, at.y + static_cast<float>(part.top) * frame.scale), to, colour);
+	}
 }
 
 void Dialogs::Panel::DrawText(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)

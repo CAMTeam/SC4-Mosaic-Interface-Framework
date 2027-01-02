@@ -14,7 +14,11 @@ struct Settings
 	// The theme, as themes/ThemeList.h writes it. The player chooses it in the game.
 	std::string theme;
 
+	// Where the bars are, as Theme::Written writes it. Also chosen in the game.
+	std::string bars;
+
 	static Settings Load();
 	// False when the file cannot be written.
 	static bool SaveTheme(const std::string& theme);
+	static bool SaveBars(const std::string& bars);
 };

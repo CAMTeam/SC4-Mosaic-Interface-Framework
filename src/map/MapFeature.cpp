@@ -26,9 +26,12 @@
 #include "cIGZImGuiService.h"
 #include "ImGuiTexture.h"
 
+#include <chrono>
+
 namespace
 {
-	constexpr uint32_t kCellsAtOnce = 1024;             // of up to 65536: a picture takes about a second
+	constexpr std::chrono::milliseconds kFirstPictureTime(4);   // in every frame
+	constexpr uint32_t kCellsAtOnce = 1024;             // of up to 65536: a later picture takes about a second
 	constexpr uint32_t kNetworkOccupantInterface = 0xA821EF94;
 	constexpr uint32_t kShownNetworks = 0x1F4F;         // without pipes, power lines and subways
 	constexpr std::size_t kTurnOffset = 0x10C;
@@ -105,7 +108,7 @@ void Map::Feature::Render(ImVec2 at, float scale)
 void Map::Feature::Follow(cIGZBuffer* dataView)
 {
 	if (static_cast<cIGZBuffer*>(dataView_) == dataView) return;
-	dataView_ = cRZAutoRefCount<cIGZBuffer>(dataView, cRZAutoRefCount<cIGZBuffer>::kAddRef);
+	dataView_ = dataView;   // not from another cRZAutoRefCount: taking it over would keep the old picture for good (gzcom-dll)
 	if (!dataView || !ReadRawPixels(*dataView, data_)) data_ = {};
 	pictureChanged_ = true;
 }
@@ -122,7 +125,7 @@ void Map::Feature::Work(cISC4City& city, cISC4View3DWin& view, cIGZBuffer* dataV
 	NetworkFilter* const filter = new NetworkFilter();
 	filter->AddRef();
 	const float sea = terrain->GetSeaLevel();
-	const bool complete = picture_.Advance(kCellsAtOnce, [&](uint32_t x, uint32_t z)
+	const auto read = [&](uint32_t x, uint32_t z)
 	{
 		const int32_t column = static_cast<int32_t>(x), row = static_cast<int32_t>(z);
 		Cell cell;
@@ -134,7 +137,12 @@ void Map::Feature::Work(cISC4City& city, cISC4View3DWin& view, cIGZBuffer* dataV
 		cRZAutoRefCount<cISC4Occupant> occupant;
 		cell.network = occupants->GetFirstOccupantByStandardCityCell(*occupant.AsPPObj(), column, row, filter);
 		return cell;
-	});
+	};
+	// The first one faster: until then there is no map.
+	const auto end = std::chrono::steady_clock::now() + (pictureComplete_ ? std::chrono::milliseconds(0) : kFirstPictureTime);
+	bool complete = false;
+	do complete = picture_.Advance(kCellsAtOnce, read);
+	while (!complete && std::chrono::steady_clock::now() < end);
 	filter->Release();
 	if (complete) pictureChanged_ = pictureComplete_ = true;
 	UpdateView(city, view);

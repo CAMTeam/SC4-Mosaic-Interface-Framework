@@ -51,6 +51,11 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Test how often the game is read
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/pace_test.cpp -o pace_test
+          ./pace_test
+
       - name: Test the population panel
         run: |
           g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/population_model_test.cpp \
@@ -135,7 +140,7 @@ jobs:
           g++ -std=c++20 -O1 $include tests/preview.cpp $sources -o preview
           font=$(fc-match -f '%{file}' 'DejaVu Sans')
           mkdir pictures
-          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours year query queryheader queryown question founding advisors list polls graph bars dataviews layout layoutwindow settings region regionempty; do ./preview "$font" 1 pictures/$window.ppm $window; done
+          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours year query queryheader queryown question founding advisors list polls graph bars dataviews layout layoutwindow layouttop settings region regionempty; do ./preview "$font" 1 pictures/$window.ppm $window; done
           for window in population items buildings departments query queryheader queryown list polls graph settings region; do ./preview "$font" 1 pictures/light-$window.ppm $window themes/SC4Mosaic_Theme_Light/LTEXT/*.txt; done
 
       - name: Draw layouts of themes

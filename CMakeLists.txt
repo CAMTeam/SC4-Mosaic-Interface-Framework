@@ -35,11 +35,13 @@ set(MOSAIC_SOURCES
   src/city/StatusModel.cpp
   src/city/StatusReader.cpp
   src/city/Tools.cpp
+  src/core/BeforeDrawing.cpp
   src/core/BufferPixels.cpp
   src/core/Locale.cpp
   src/core/Log.cpp
   src/core/ModulePath.cpp
   src/core/Settings.cpp
+  src/core/Taskbar.cpp
   src/core/ThemeFile.cpp
   src/core/Ui.cpp
   src/dataviews/DataViewFeature.cpp

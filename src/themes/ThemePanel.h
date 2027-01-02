@@ -15,8 +15,14 @@ namespace Themes
 		void Close() { open_ = false; }
 		bool IsOpen() const { return open_; }
 
-		// The theme that the player clicked, if any. It is in the middle of the screen, where no theme moves it.
-		std::optional<uint32_t> Draw(const std::vector<Entry>& themes, uint32_t chosen, const City::Texts& texts, float scale);
+		// What the player clicked, if anything.
+		struct Choice
+		{
+			std::optional<uint32_t> theme;
+			std::optional<Theme::Edge> bars;
+		};
+		// It is in the middle of the screen, where no choice moves it.
+		Choice Draw(const std::vector<Entry>& themes, uint32_t chosen, Theme::Edge bars, const City::Texts& texts, float scale);
 
 	private:
 		Movable movable_;

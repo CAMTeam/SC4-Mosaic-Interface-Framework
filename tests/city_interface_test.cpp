@@ -119,11 +119,12 @@ namespace
 		using namespace Region::CityButton;
 		Check(kPlay == 0x4A560000 && kClose == 0x4A560001 && kImport == 0x4A560002 && kDelete == 0x4A560003, "the buttons of a city");
 		const Box original{ 800, 400, 258, 239 };
-		const Box place = Region::PlaceCity(original, 450, 470, 1920, 0);
+		const Box place = Region::PlaceCity(original, 450, 470, 1920, 0, 1080);
 		Check(place.Bottom() <= original.Bottom() + 1 && place.top <= original.top && place.left <= original.left && place.Right() >= original.Right(), "it grows upwards and covers the original");
-		Check(Region::PlaceCity({ 800, 60, 258, 239 }, 450, 470, 1920, 40).top == 40, "no room above: down");
-		Check(Region::PlaceCity({ 800, 20, 258, 239 }, 450, 470, 1920, 40).top == 20, "the original under a bar");
-		Check(Region::PlaceCity({ 800, -100, 258, 239 }, 450, 470, 1920, 40).top == 0, "the original partly above the screen");
+		Check(Region::PlaceCity({ 800, 60, 258, 239 }, 450, 470, 1920, 40, 1080).top == 40, "no room above: down");
+		Check(Region::PlaceCity({ 800, 20, 258, 239 }, 450, 470, 1920, 40, 1080).top == 20, "the original under a bar");
+		Check(Region::PlaceCity({ 800, -100, 258, 239 }, 450, 470, 1920, 40, 1080).top == 0, "the original partly above the screen");
+		Check(Region::PlaceCity({ 800, 850, 258, 239 }, 450, 470, 1920, 102, 1032).Bottom() == 1032, "over the taskbar");
 
 		RegionalCityData data;
 		Check(!BuildCity(data, kEnglish).founded && BuildCity(data, kEnglish).name.empty(), "no city yet");

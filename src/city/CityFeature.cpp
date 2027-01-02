@@ -11,7 +11,6 @@
 
 namespace
 {
-	constexpr uint64_t kRefreshMilliseconds = 250;   // days go by quickly at the highest speed
 	constexpr float kBothWindows = 1612.0f;          // width for the widest window in the middle and the data views beside it
 
 	City::Action ActionFor(const Catalogue::Panel::Choice& choice)
@@ -39,7 +38,7 @@ void City::Feature::SetCity(cISC4City* city)
 {
 	game_.Close();
 	city_ = nullptr;
-	nextRefresh_ = 0;
+	refreshing_ = Pace(kRefreshMilliseconds);
 	ready_ = false;
 	original_ = false;
 	clicked_ = {};
@@ -74,7 +73,7 @@ void City::Feature::Render()
 		return;
 	}
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	places_ = PlacesFor(Theme::layout, { screen.x, screen.y, scale }, Bar::ToolbarWidth(Toolbar(status_.founded), scale), Map::Panel::Size(scale), map_.IsOpen());
+	places_ = PlacesFor(Theme::layout, { screen.x, screen.y, scale, Taskbar::HeightBelow(ImGui::GetMainViewport()->PlatformHandle) }, Bar::ToolbarWidth(Toolbar(status_.founded), scale), Map::Panel::Size(scale), map_.IsOpen());
 	barSpace_ = { static_cast<int32_t>(std::ceil(places_.top)), static_cast<int32_t>(screen.y - places_.bottom), Theme::layout.toolbar.isTop, static_cast<int32_t>(screen.y) };
 	const Click click = bar_.Draw(status_, texts_, scale, places_);
 	if (click.population) togglePopulation_();
@@ -113,8 +112,14 @@ void City::Feature::AskForWork()
 void City::Feature::Work()
 {
 	asked_ = false;
-	// Also inside the loop of a dialog that one of the clicks below opened.
+	Act();   // may close the city
+	// Last, so that a window which a click has opened or KeepHidden has moved is shown in this frame. Also inside the loop of a dialog that
+	// a click has opened.
 	if (cIGZWinMgr* const windows = city_ && !original_ ? game_.Windows() : nullptr) dialogs_.Work(*windows, *game_.Window());
+}
+
+void City::Feature::Act()
+{
 	// A dialog opened by a click runs the game's loop inside it, and this is called again from there.
 	if (working_ || !city_) return;
 	const Action action = std::exchange(clicked_, {});
@@ -124,6 +129,7 @@ void City::Feature::Work()
 		return;
 	}
 	working_ = true;
+	if (action.kind != ActionKind::None) refreshing_.Wake(GetTickCount64());
 	Do(action);       // may close the city
 	if (city_ && !original_)
 	{
@@ -207,8 +213,8 @@ void City::Feature::ReleaseTextures()
 void City::Feature::Refresh(cISC4City& city)
 {
 	const uint64_t now = GetTickCount64();
-	if (now < nextRefresh_) return;
-	nextRefresh_ = now + kRefreshMilliseconds;
+	if (!refreshing_.IsDue(now)) return;
+	refreshing_.Done(now);
 	StatusData data;
 	if (!ReadStatus(city, data)) return;
 	// Founding a city changes its tools: the terrain tools of a new city are not for a founded one.
