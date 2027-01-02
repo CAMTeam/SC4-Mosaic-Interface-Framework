@@ -78,6 +78,8 @@ namespace
 		Check(top.isStatusOnTop && top.toolbar.isTop && top.map.isTop && top.toolbar.side == Side::Left && top.map.side == Side::Right && top.population == Side::Right, "all to the top, at the sides of the theme");
 		const Places places = PlacesFor(top, kScreen, kTools, kMap, true);
 		Check(places.bottom == 1032 && places.windows.bottom <= 1032 && places.dataViews.bottom <= 1032 && places.map.Bottom() <= 1032, "nothing under the taskbar");
+		Check(PlacesFor(top, { 1920, 1080, 1.0f, 60.0f }, kTools, kMap, true).bottom == 1020, "a higher taskbar");
+		Check(PlacesFor({}, { 1920, 1080, 1.0f, 60.0f }, kTools, kMap, true).bottom == 978, "it does not count with the bars at the bottom");
 		Check(WayOutOfBars({ 900, 1080 }, { 900, 1080 }, 102, 1032) == -48, "windows of the game neither");
 		theme.isStatusOnTop = theme.toolbar.isTop = true;
 		theme.map = { true, Side::Left };

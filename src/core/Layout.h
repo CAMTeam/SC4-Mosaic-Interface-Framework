@@ -26,13 +26,13 @@ namespace Theme
 	enum class Edge { AsTheme, Top, Bottom };
 
 	// The sides stay those of the theme. The map goes along: it would be under the taskbar too.
-	constexpr Layout With(Layout layout, Edge edge)
+	constexpr Layout With(Layout places, Edge edge)
 	{
-		if (edge == Edge::AsTheme) return layout;
+		if (edge == Edge::AsTheme) return places;
 		const bool isTop = edge == Edge::Top;
-		layout.isStatusOnTop = layout.toolbar.isTop = layout.map.isTop = layout.isBottomFree = isTop;
-		if (!isTop) layout.map.side = Side::Right;   // the game opens windows at the lower left
-		return layout;
+		places.isStatusOnTop = places.toolbar.isTop = places.map.isTop = places.isBottomFree = isTop;
+		if (!isTop) places.map.side = Side::Right;   // the game opens windows at the lower left
+		return places;
 	}
 
 	// For the file with the choices of the player.

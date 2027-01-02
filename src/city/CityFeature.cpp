@@ -73,7 +73,7 @@ void City::Feature::Render()
 		return;
 	}
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	places_ = PlacesFor(Theme::layout, { screen.x, screen.y, scale }, Bar::ToolbarWidth(Toolbar(status_.founded), scale), Map::Panel::Size(scale), map_.IsOpen());
+	places_ = PlacesFor(Theme::layout, { screen.x, screen.y, scale, Taskbar::HeightBelow(ImGui::GetMainViewport()->PlatformHandle) }, Bar::ToolbarWidth(Toolbar(status_.founded), scale), Map::Panel::Size(scale), map_.IsOpen());
 	barSpace_ = { static_cast<int32_t>(std::ceil(places_.top)), static_cast<int32_t>(screen.y - places_.bottom), Theme::layout.toolbar.isTop, static_cast<int32_t>(screen.y) };
 	const Click click = bar_.Draw(status_, texts_, scale, places_);
 	if (click.population) togglePopulation_();

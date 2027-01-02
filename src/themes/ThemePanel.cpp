@@ -108,13 +108,16 @@ Themes::Panel::Choice Themes::Panel::Draw(const std::vector<Entry>& themes, uint
 	const StyleScope style(scale);
 	const Theme::ImGuiColours colours;
 	const float width = Size::kWidth * scale, header = Size::kHeader * scale, pad = Size::kPadding * scale;
-	const float list = static_cast<float>(std::min(themes.size(), Size::kMostRows)) * Size::kRow * scale;
 	const std::string& note = Get(texts, Text::AboutThemes);
 	const float small = Size::kSmallText * scale;
 	const std::string& barsNote = Get(texts, Text::AboutBarPosition);
 	const auto heightOf = [&](const std::string& text) { return ImGui::GetFont()->CalcTextSizeA(small, FLT_MAX, width - pad * 2.0f, text.c_str()).y + pad * 2.0f; };
 	const float noteHeight = heightOf(note), row = Size::kRow * scale;
-	const ImVec2 screen = ImGui::GetIO().DisplaySize, size(width, header * 3.0f + list + noteHeight + row + heightOf(barsNote));
+	// Fewer themes at once on a small screen: what is below them must stay on it.
+	const ImVec2 screen = ImGui::GetIO().DisplaySize;
+	const float rest = header * 3.0f + noteHeight + row + heightOf(barsNote);
+	const float list = std::min(static_cast<float>(std::min(themes.size(), Size::kMostRows)) * row, std::max(screen.y - rest, row));
+	const ImVec2 size(width, rest + list);
 	const ImVec2 at = movable_.Place(ImVec2((screen.x - size.x) * 0.5f, std::max((screen.y - size.y) * 0.5f, 0.0f)), size), end(at.x + size.x, at.y + size.y);
 	Choice clicked;
 	ImGui::SetNextWindowPos(at);

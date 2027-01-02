@@ -66,8 +66,8 @@ A theme is a `.dat` that changes the colours, the transparency, the font, the ic
 like into the Plugins folder, start the game and choose one in *MOSAIC settings*: in the menu of the toolbar, as god and as mayor, or
 in the toolbar of the region view. It changes at once, and the choice is kept in `SC4Mosaic_Choices.ini`, next to the DLL.
 The same window has the *Position of the bars*: as the theme, at the top or at the bottom. Choose *Top* when the game runs in a window
-without borders and the taskbar of Windows lies over it: then the map goes to the top too, and the windows leave the space of the
-taskbar free.
+without borders and the taskbar of Windows lies over it: then the map goes to the top too, and the windows that
+open at the lower edge leave the space of the taskbar free. A dialog, or a window that you have moved, can still be there.
 
 Without the city interface or the region view of MOSAIC (`SC4Mosaic.ini`) the settings are not there either. `SC4Mosaic_Theme_Light.dat` is an
 example. [How to make a theme](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/themes.md), and

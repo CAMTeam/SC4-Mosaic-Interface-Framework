@@ -5,6 +5,7 @@
 #include "city/CityBar.h"
 #include "city/GameInterface.h"
 #include "core/Pace.h"
+#include "core/Taskbar.h"
 #include "core/Ui.h"
 #include "dataviews/DataViewFeature.h"
 #include "dialogs/DialogFeature.h"
