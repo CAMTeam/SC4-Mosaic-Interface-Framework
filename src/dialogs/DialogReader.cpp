@@ -17,6 +17,9 @@
 //    parts of which only the corners keep their size (0x008D8800). Without a picture it is filled with a colour. With the
 //    flag 0x2000 it has neither (0x00999666, 0x0099977D), and with 0x8000 nothing is painted (0x009995F0). So WinGenFlag_Fill and WinGenFlag_Paint
 //    of gzcom-dll mean the opposite of their names: "fill=no" in a UI script sets the first.
+//  * The heads of the advisors are models in three dimensions. Their window procedure (0x00420870, 0x004209D0) draws them on the
+//    screen in the area of the control, after the other windows: the game sets the flag 0x8000000 for that (0x0041DE20). There
+//    is no image of them, so the window of MOSAIC leaves their places open and is exactly over the original.
 //  * Lists, drop-down lists, pages of text (cGZWinHTML) and everything else without a model here are shown as the game
 //    paints them. A mouse message has the place in the control, a wheel message also the turn in its last word.
 // Confidence: probable. Not yet tested in game.
@@ -276,6 +279,7 @@ namespace
 			control.kind = Kind::Canvas;
 			control.takesMouse = false;
 			control.isOnlyIfPainted = true;
+			control.isLive = source.GetFlag(cIGZWin::WinFlag_DelayedPlot);
 		}
 		else if (As<cIGZUnknown>(source, kFlatRect)) isShown = false;
 		else if (As<cIGZWinBMP>(source, GZIID_cIGZWinBMP))

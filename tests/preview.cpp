@@ -293,6 +293,9 @@ namespace
 		int32_t left = 51;
 		for (const uint32_t button : { 0xCA15C7CFu, 0x2A15C7F1u, 0x6A15C7AAu, 0x8A15C802u, 0x6A15C7BEu, 0xAA15C7E2u, 0xAA15C795u })
 		{
+			add(Kind::Canvas, { left + 2, 30, left + 50, 82 }, 0);
+			dialog.controls.back().isLive = true;
+			dialog.controls.back().takesMouse = false;
 			add(Kind::Button, { left, 29, left + 55, 123 }, button);
 			left += 70;
 		}
