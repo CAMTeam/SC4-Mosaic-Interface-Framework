@@ -14,7 +14,9 @@
 //  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF) and EnumChildren: without a new reference.
 //  * A control without a private buffer is painted into the one around it (0x0099C6F8).
 //  * The picture of a window (cGZWinGen) is drawn in one of three ways (0x0099969D): 0 side by side, 1 once, 2 in three by three
-//    parts of which only the corners keep their size (0x008D8800). Without a picture, the fill flag (0x2000) fills it (0x00999751).
+//    parts of which only the corners keep their size (0x008D8800). Without a picture it is filled, unless the flag 0x2000 is
+//    set (0x00999743 to 0x0099977D), and with 0x8000 nothing is painted (0x009995F0). So WinGenFlag_Fill and WinGenFlag_Paint
+//    of gzcom-dll mean the opposite of their names: "fill=no" in a UI script sets the first.
 //  * Lists, drop-down lists, pages of text (cGZWinHTML) and everything else without a model here are shown as the game
 //    paints them. A mouse message has the place in the control, a wheel message also the turn in its last word.
 // Confidence: probable. Not yet tested in game.
@@ -201,6 +203,13 @@ namespace
 		return frame && frame->GetBackgroundBitmap(way, &picture) ? picture : nullptr;
 	}
 
+	// True when it has a colour of its own where it has no picture.
+	bool IsFilled(cIGZWin& window)
+	{
+		const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
+		return frame && !frame->GetWinGenFlag(cIGZWinGen::WinGenFlag_Fill) && !frame->GetWinGenFlag(cIGZWinGen::WinGenFlag_Paint);
+	}
+
 	void ReadFill(cIGZWin& window, Control& control)
 	{
 		uint8_t red = 0, green = 0, blue = 0;
@@ -214,7 +223,7 @@ namespace
 		uint32_t way = 0;
 		Control frame;
 		if (FrameOf(window, way)) frame.kind = Kind::Picture;
-		else if (const auto source = As<cIGZWinGen>(window, GZIID_cIGZWinGen); source && source->GetWinGenFlag(cIGZWinGen::WinGenFlag_Fill)) ReadFill(window, frame);
+		else if (IsFilled(window)) ReadFill(window, frame);
 		else return;
 		frame.id = IdOf(window);
 		frame.area = area;
@@ -524,9 +533,8 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	// The creator of the window has drawn its buttons for its background.
 	if (dialog.look.hasOwnBackground) for (Control& control : dialog.controls) control.icon = {};
 	// The windows of the options fill the whole screen, and only a group in them can be seen (UI scripts 0x0A7DF315 and 0x8A7E052F).
-	const auto source = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
-	const bool isFilled = source && source->GetWinGenFlag(cIGZWinGen::WinGenFlag_Fill);
-	if (!dialog.isModal || (!isCanvas && !isFilled)) Trim(dialog, BackgroundOf(window));
+	// Those of SC4 Options API are made the same way.
+	if (!dialog.isModal || (!isCanvas && !IsFilled(window))) Trim(dialog, BackgroundOf(window));
 	if (!dialog.look.hasOwnBackground && !isCanvas)
 	{
 		if (window.GetID() == kEstablishCity) Loosen(dialog, kTitleBottom, kLoose);
