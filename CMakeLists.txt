@@ -31,6 +31,7 @@ set(MOSAIC_SOURCES
   src/city/CityBar.cpp
   src/city/CityFeature.cpp
   src/city/GameInterface.cpp
+  src/city/Places.cpp
   src/city/StatusModel.cpp
   src/city/StatusReader.cpp
   src/city/Tools.cpp
