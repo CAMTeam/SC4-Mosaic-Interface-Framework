@@ -5,6 +5,8 @@
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
+#include <utility>
 
 Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 {
@@ -99,6 +101,23 @@ bool Dialogs::IsPaper(const std::vector<uint32_t>& pixels)
 	return seen > 0 && paper * 2 > seen;
 }
 
+bool Dialogs::FillPaper(std::vector<uint32_t>& pixels)
+{
+	constexpr uint32_t kPaper = 0xFFE3E8DE;   // the fill colour of the pages in the UI scripts
+	constexpr uint32_t kDark = 110;           // the highest of red, green and blue
+	constexpr std::size_t kDarkPart = 5;      // one of so many: the edges of smooth letters are light
+	std::size_t seen = 0, dark = 0;
+	for (const uint32_t pixel : pixels)
+	{
+		if (pixel >> 24 < 128) continue;
+		++seen;
+		if (std::max({ pixel & 0xFF, pixel >> 8 & 0xFF, pixel >> 16 & 0xFF }) < kDark) ++dark;
+	}
+	if (seen == 0 || seen * 2 > pixels.size() || dark * kDarkPart < seen) return false;
+	for (uint32_t& pixel : pixels) if (pixel >> 24 < 128) pixel = kPaper;
+	return true;
+}
+
 void Dialogs::Recolour(std::vector<uint32_t>& pixels, uint32_t ground, uint32_t ink)
 {
 	constexpr float kPaper = 222.0f;   // brightness of the paper of the original
@@ -189,6 +208,35 @@ bool Dialogs::UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed
 	return isRight;
 }
 
+std::string_view Dialogs::IconOf(uint32_t button)
+{
+	constexpr std::pair<uint32_t, std::string_view> kIcons[] = {
+		// Beside the title of a window.
+		{ 0x2BF3269B, "close" }, { 0x4A231510, "close" }, { 0x4BB92C1F, "close" }, { 0x2A1F1F24, "close" }, { 0xAA1F1E85, "close" },
+		{ 0x0A8B7E01, "expand" }, { 0x4A32CA92, "expand" }, { 0x4BB92C20, "expand" }, { 0x8A1F1E93, "expand" }, { 0xAA3AC40E, "expand" },
+		{ 0xCA19DD28, "expand" }, { 0xCBC61567, "expand" },
+		{ 0x0A32CAC3, "collapse" }, { 0x4BB92C21, "collapse" }, { 0xA32CACD4, "collapse" }, { 0xAA1D9734, "collapse" }, { 0xAA3AC40F, "collapse" },
+		{ 0xEBC619FD, "collapse" },
+		{ 0x2A1D973E, "back" }, { 0x8A15EFE6, "back" }, { 0xAA1F1E96, "back" },
+		{ 0x2A1F1F40, "refresh" }, { 0x6A1D96C3, "refresh" }, { 0xAA1D969D, "refresh" }, { 0xEA1F1EAC, "refresh" },
+		// News and advisors (0x2A2AED99, 0x4A160034 and 0xCBC905CD).
+		{ 0xCA2AEDCC, "news" },
+		{ 0xCA15C7CF, "zones" }, { 0x2A15C7F1, "budget" }, { 0x6A15C7AA, "utilities" }, { 0x8A15C802, "police" }, { 0x6A15C7BE, "health" },
+		{ 0xAA15C7E2, "transit" }, { 0xAA15C795, "landscape" },
+		{ 0x0A15EFBC, kFrameIcon }, { 0x6A1D97D5, kFrameIcon },   // around a face
+		// My Sims (0xAA1F1F57).
+		{ 0xABB27A7A, "udriveit" }, { 0xEBF9E342, "microphone" }, { 0x4BBA8AA1, "transit" },
+		{ 0x8A8F410C, "addsim" }, { 0x8A8F410D, "addsim" }, { 0x8A8F410E, "addsim" }, { 0x8A8F410F, "addsim" }, { 0x8A8F4120, "addsim" },
+		{ 0x8A1F1DC3, kFrameIcon }, { 0x8A1F1DCC, kFrameIcon }, { 0xAA1F1DD6, kFrameIcon }, { 0x6A1F1DE0, kFrameIcon }, { 0x4A1F1DEA, kFrameIcon },
+		{ 0xCA1F1E9B, kFrameIcon },
+		{ 0xEA628ABC, "profile" }, { 0x0AA1F2EA, "profile" }, { 0x0AA1F2EB, "profile" }, { 0xEA628ABD, "news" }, { 0xEA628ABE, "news" },
+		{ 0xAA1F1EA3, "evict" }, { 0x8A1F1DD3, "goto" }, { 0xEA1F1DBA, "mysims" },
+		{ 0x4BBAAA50, "goto" }, { 0x6BBAAA5D, "udriveit" }, { 0x2BBAAA79, "home" }, { 0x8BBAAA80, "job" },
+	};
+	const auto found = std::find_if(std::begin(kIcons), std::end(kIcons), [&](const auto& icon) { return icon.first == button; });
+	return found == std::end(kIcons) ? std::string_view() : found->second;
+}
+
 void Dialogs::Trim(Dialog& dialog, const Area& background)
 {
 	const Area whole{ 0, 0, dialog.place.Width(), dialog.place.Height() };
@@ -197,7 +245,7 @@ void Dialogs::Trim(Dialog& dialog, const Area& background)
 	for (const Control& control : dialog.controls)
 	{
 		const Area seen = Common(control.area, whole);
-		if (seen.Width() <= 0 || seen.Height() <= 0) continue;
+		if (control.isOnlyIfPainted || seen.Width() <= 0 || seen.Height() <= 0) continue;
 		used = isEmpty ? seen : Area{ std::min(used.left, seen.left), std::min(used.top, seen.top), std::max(used.right, seen.right), std::max(used.bottom, seen.bottom) };
 		isEmpty = false;
 	}

@@ -10,6 +10,7 @@ struct Dialogs::Panel::Frame
 {
 	const Dialog& dialog;
 	const PictureOf& pictureOf;
+	const IconSet& icons;
 	float scale;
 	ImDrawList* draw;
 	Action action;
@@ -27,6 +28,7 @@ namespace
 		constexpr float kText = 13.5f;
 		constexpr float kSmallestText = 9.0f;
 		constexpr int32_t kLargestRow = 26;    // a control as high as this, or lower, is in a row with others
+		constexpr float kLargestIcon = 48.0f;
 		constexpr float kGutter = 2.0f;        // most texts of the original have it
 	}
 
@@ -105,7 +107,7 @@ namespace
 	}
 }
 
-Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, float wantedScale, float top, float bottom, bool isBehind)
+Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, const IconSet& icons, float wantedScale, float top, float bottom, bool isBehind)
 {
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const float scale = ScaleOf(dialog.place, wantedScale, screen.x, screen.y);
@@ -130,7 +132,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	const bool isVisible = ImGui::Begin(name, nullptr, kWindowFlags | (dialog.isModal ? 0 : ImGuiWindowFlags_NoBringToFrontOnFocus) |
 		(isBehind || !TakesMouse(dialog) ? ImGuiWindowFlags_NoInputs : 0));
 	ImGui::PopStyleVar(3);
-	Frame frame{ dialog, pictureOf, scale, ImGui::GetWindowDrawList(), {} };
+	Frame frame{ dialog, pictureOf, icons, scale, ImGui::GetWindowDrawList(), {} };
 	frame.action.dialog = dialog.id;
 	if (isVisible)
 	{
@@ -235,8 +237,9 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 		DrawText(frame, control, from, to);
 		return;
 	}
-	const Picture picture = control.text.empty() ? frame.pictureOf(control.id) : Picture();
-	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
+	const Picture picture = control.text.empty() && control.icon.empty() ? frame.pictureOf(control.id) : Picture();
+	if (!control.icon.empty()) DrawIcon(frame, control, from, to);
+	else if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
 	{
 		DrawGround(frame.draw, frame.dialog.look, from, to);
@@ -253,6 +256,20 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 	}
 	Line(frame.draw, control.text, ImVec2(from.x + margin, from.y), ImVec2(to.x - margin - arrow, to.y), Align::Centre, Size::kText * frame.scale,
 		Size::kSmallestText * frame.scale, control.isEnabled ? Theme::palette.strong : Theme::palette.quiet);
+}
+
+void Dialogs::Panel::DrawIcon(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
+{
+	const float width = to.x - from.x, height = to.y - from.y;
+	const bool isFrame = control.icon == kFrameIcon;
+	const bool isLarge = std::min(control.area.Width(), control.area.Height()) > Size::kLargestRow;   // the small ones are beside a title
+	// Above the icon of a button as high as those of the advisors is a face, which the game paints.
+	const float top = height > width * 1.5f ? from.y + width : from.y;
+	if (isLarge && !isFrame) frame.draw->AddRectFilled(ImVec2(from.x, top), to, control.isOn ? Theme::palette.open : Theme::palette.card);
+	if (isLarge || isFrame) frame.draw->AddRect(from, to, Theme::palette.edge);
+	if (isFrame) return;
+	const float size = std::min({ width, to.y - top, Size::kLargestIcon * frame.scale }) * (isLarge ? 0.8f : 1.0f);
+	frame.icons.Draw(frame.draw, control.icon, ImVec2((from.x + to.x) * 0.5f, (top + to.y) * 0.5f), size, control.isEnabled ? 1.0f : 0.4f);
 }
 
 void Dialogs::Panel::DrawCheck(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)

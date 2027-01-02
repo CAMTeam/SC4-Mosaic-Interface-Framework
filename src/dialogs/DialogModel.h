@@ -35,6 +35,7 @@ namespace Dialogs
 		uint32_t longest = 0;       // of a field: how many bytes it keeps, 0 without a limit
 		bool isEnabled = true;
 		bool isDropDown = false;    // a button that opens a list
+		std::string_view icon;      // of MOSAIC, for a button that has one in place of its picture
 		bool isLabel = false;       // a button that the original shows as a text only: plugins use them for texts with a tip
 		bool isOn = false;          // a check box that is ticked, a button that is down
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
@@ -87,6 +88,11 @@ namespace Dialogs
 	// Some buttons of the original have a caption of spaces, which means a picture without a text.
 	bool IsBlank(const std::string& text);
 
+	// The icon of MOSAIC for a button that is a picture in the original. `button`: its ID in the UI script. Empty for the others.
+	std::string_view IconOf(uint32_t button);
+	// In place of an icon: the button is only the edge around a picture.
+	constexpr std::string_view kFrameIcon = "frame";
+
 	// The tips of the game have a title and a text, with a bar between them.
 	std::string HintOf(const std::string& tip);
 
@@ -95,6 +101,8 @@ namespace Dialogs
 
 	// Dark text on light paper, as in the lists and the texts of the original. The colours are 0xAABBGGRR.
 	bool IsPaper(const std::vector<uint32_t>& pixels);
+	// Dark text with nothing behind it, which the game shows on its light window: puts the paper behind it. False for the rest.
+	bool FillPaper(std::vector<uint32_t>& pixels);
 	// Makes it text in the colour `ink` on `ground`, those of the window around it. Red stays red and blue stays blue.
 	void Recolour(std::vector<uint32_t>& pixels, uint32_t ground, uint32_t ink);
 
@@ -116,7 +124,8 @@ namespace Dialogs
 	// drawn first. Makes the stack fit to `windows`. False when two windows that are near each other would be in the wrong
 	// order: then all of them must be made new.
 	bool UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed>& windows);
-	// Makes the window as small as what is in it. `background`: a part that always stays, in pixels of the window.
+	// Makes the window as small as what is in it. `background`: a part that always stays, in pixels of the window. What is only
+	// shown when the game paints into it does not count.
 	void Trim(Dialog& dialog, const Area& background);
 
 	// The background of the original window, or a picture so large that it can only be one.

@@ -19,7 +19,7 @@ namespace Dialogs
 	class Feature
 	{
 	public:
-		explicit Feature(cIGZImGuiService& service);
+		Feature(cIGZImGuiService& service, const IconSet& icons);
 
 		// Call while drawing: the windows before the other ones of MOSAIC, the dialogs after them.
 		// The windows beside the city stay between `top` and `bottom`.
@@ -56,6 +56,7 @@ namespace Dialogs
 		void Stack();
 
 		cIGZImGuiService& service_;
+		const IconSet& icons_;
 		std::map<uint64_t, Mirror> mirrors_;   // without the windows that MOSAIC cannot draw
 		std::vector<uint64_t> windows_, dialogs_;   // that are open, from back to front
 		std::vector<uint64_t> stack_;          // the windows as ImGui has them

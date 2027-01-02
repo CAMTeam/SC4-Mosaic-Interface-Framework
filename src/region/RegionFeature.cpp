@@ -19,7 +19,7 @@ namespace
 }
 
 Region::Feature::Feature(Ui& ui, cIGZImGuiService& service, const IconSet& icons, std::function<void()> askForWork, std::function<void()> toggleSettings)
-	: ui_(ui), askForWork_(std::move(askForWork)), toggleSettings_(std::move(toggleSettings)), bar_(icons), panel_(icons), windows_(service), style_(Locale::WindowsNumberStyle())
+	: ui_(ui), askForWork_(std::move(askForWork)), toggleSettings_(std::move(toggleSettings)), bar_(icons), panel_(icons), windows_(service, icons), style_(Locale::WindowsNumberStyle())
 {
 }
 

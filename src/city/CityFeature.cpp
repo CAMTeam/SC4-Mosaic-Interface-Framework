@@ -31,7 +31,7 @@ namespace
 City::Feature::Feature(Ui& ui, cIGZImGuiService& service, const IconSet& icons, std::function<void()> askForWork, std::function<void()> togglePopulation,
 	std::function<void()> toggleSettings)
 	: ui_(ui), askForWork_(std::move(askForWork)), togglePopulation_(std::move(togglePopulation)), toggleSettings_(std::move(toggleSettings)), icons_(icons), bar_(icons_),
-	catalogue_(service), map_(service), dialogs_(service), style_(Locale::WindowsNumberStyle())
+	catalogue_(service), map_(service), dialogs_(service, icons), style_(Locale::WindowsNumberStyle())
 {
 }
 

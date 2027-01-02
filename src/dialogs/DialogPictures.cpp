@@ -22,7 +22,7 @@ void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog, bool onlyMov
 	for (const Control& control : dialog.controls)
 	{
 		const bool isCanvas = control.kind == Kind::Canvas;
-		const bool hasPicture = control.kind == Kind::Picture || isCanvas || (control.kind == Kind::Button && control.text.empty());
+		const bool hasPicture = control.kind == Kind::Picture || isCanvas || (control.kind == Kind::Button && control.text.empty() && control.icon.empty());
 		if (!hasPicture || (onlyMoving && (!isCanvas || control.area.Width() * control.area.Height() > kLargestMoving))) continue;
 		Area part;
 		const auto image = ImageOf(window, control, part);
@@ -40,7 +40,7 @@ void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog, bool onlyMov
 			pixels = { Tiled(pixels.colours, pixels.width, pixels.height, width, height), width, height };
 		}
 		if (control.isOnlyIfPainted && HasOneColour(pixels.colours)) continue;
-		const bool isLight = isCanvas ? IsPaper(pixels.colours) : control.kind == Kind::Picture && IsArtOnPaper(pixels.colours, pixels.width);
+		const bool isLight = isCanvas ? IsPaper(pixels.colours) || (!control.isOnlyIfPainted && !dialog.look.hasOwnBackground && FillPaper(pixels.colours)) : control.kind == Kind::Picture && IsArtOnPaper(pixels.colours, pixels.width);
 		if (isLight && !dialog.look.hasOwnBackground) Recolour(pixels.colours, Theme::palette.panel, Theme::palette.strong);
 		Entry entry;
 		if (const auto before = old.find(control.id); before != old.end()) entry = std::move(before->second);

@@ -35,7 +35,8 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   Their creators can choose a colour for the title, keep their own background or keep the original window:
   [for creators](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/query-windows.md).
 - **Advisors, news, building styles, My Sims and vehicles**: the windows of the city view are drawn in the same style over the
-  original, which does the work. Only the original window of the budget stays as it is. The headlines are at the top of the screen.
+  original, which does the work. Only the original window of the budget stays as it is. Their buttons have the flat icons of
+  MOSAIC, which a theme can replace. The headlines are at the top of the screen.
 - **Region view**: the same bars as in a city. The toolbar creates, loads and deletes regions, shows the names and boundaries of the
   cities, the satellite view and the transportation map, and has the photos, the settings and the game menu. The status bar has the
   name, the population, the jobs and the number of cities of the region. A click on a city shows its window.

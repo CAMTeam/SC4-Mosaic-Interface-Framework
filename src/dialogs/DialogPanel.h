@@ -1,6 +1,7 @@
 // Draws a dialog of the game with ImGui. It knows nothing of the game: tests/preview.cpp draws it without one.
 #pragma once
 #include "dialogs/DialogModel.h"
+#include "icons/IconSet.h"
 #include "imgui.h"
 
 #include <array>
@@ -21,7 +22,7 @@ namespace Dialogs
 	{
 	public:
 		// The window stays between `top` and `bottom`, as far as it still covers the original. `isBehind`: another dialog waits for the player.
-		Action Draw(const Dialog& dialog, const PictureOf& pictureOf, float scale, float top, float bottom, bool isBehind = false);
+		Action Draw(const Dialog& dialog, const PictureOf& pictureOf, const IconSet& icons, float scale, float top, float bottom, bool isBehind = false);
 		// The dialog closed. The next one can have the same address.
 		void Reset() { dialog_ = writing_ = 0; }
 
@@ -31,6 +32,7 @@ namespace Dialogs
 		void DrawText(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawEdit(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawButton(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
+		void DrawIcon(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawCheck(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawSlider(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawPicture(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);

@@ -1,4 +1,5 @@
 // Tests of the dialogs without the game. Build: see .github/workflows/tests.yml.
+#include "core/Pixels.h"
 #include "dialogs/DialogModel.h"
 
 #include <algorithm>
@@ -143,11 +144,42 @@ namespace
 		Check(TakesMouse(dialog), "a page of text has links");
 		dialog.controls[0].takesMouse = false;
 		Check(!TakesMouse(dialog), "one that the original lets the mouse through");
+		// The game makes a canvas as large as the window for what it may paint one day.
+		Dialog advisors;
+		advisors.place = { 0, 0, 840, 144 };
+		advisors.controls.resize(1);
+		advisors.controls[0].area = { 0, 0, 840, 144 };
+		advisors.controls[0].isOnlyIfPainted = true;
+		Trim(advisors, { 286, 6, 832, 136 });
+		Check(advisors.place.left == 286 && advisors.place.Width() == 546, "an empty canvas does not count");
 		Dialog empty;
 		empty.place = { 5, 5, 25, 25 };
 		Trim(empty, {});
 		Check(empty.place.left == 5 && empty.place.Width() == 20, "nothing in it");
 		Check(HasOneColour({ 1, 1, 1 }) && !HasOneColour({ 1, 2 }) && HasOneColour({}), "one colour");
+	}
+
+	void TestPixels()
+	{
+		// A panel that begins in the middle of its picture.
+		const auto isSeen = [](int32_t x, int32_t y) { return x >= 3 && x < 7 && y >= 2 && y < 5; };
+		const auto seen = FindSeen({ 0, 0, 10, 8 }, isSeen);
+		Check(seen && seen->left == 3 && seen->top == 2 && seen->right == 7 && seen->bottom == 5, "only what is seen of a picture");
+		Check(!FindSeen({ 0, 0, 3, 8 }, isSeen), "nothing is seen");
+		Check(!FindSeen({ 4, 4, 4, 4 }, isSeen), "an empty picture");
+		std::vector<uint32_t> hidden{ 0, 0, 0 }, forgotten{ 0x112233, 0x445566, kNoPixel }, oneBit{ 0x84112233, 0x00445566 }, smooth{ 0xFF000001, 0x40000002 };
+		CompleteAlpha(hidden);
+		Check(hidden[0] == 0, "an invisible area to click on");
+		CompleteAlpha(forgotten);
+		Check(forgotten[0] == 0xFF112233 && forgotten[1] == 0xFF445566 && forgotten[2] == kNoPixel, "an image without any alpha");
+		CompleteAlpha(oneBit);
+		Check(oneBit[0] == 0xFF112233 && oneBit[1] == 0x00445566, "one bit of alpha");
+		CompleteAlpha(smooth);
+		Check(smooth[1] == 0x40000002, "an image with alpha stays");
+		std::vector<uint32_t> text{ kNoPixel, kNoPixel, kNoPixel, 0xFF301010 }, light{ kNoPixel, kNoPixel, 0xFFFFFFFF }, face{ 0xFF101010, 0xFF101010, kNoPixel };
+		Check(FillPaper(text) && IsPaper(text) && text[3] == 0xFF301010, "dark text with nothing behind it");
+		Check(!FillPaper(light) && light[0] == kNoPixel && !FillPaper(face), "white text and a picture stay");
+		Check(IconOf(0xCA2AEDCC) == "news" && IconOf(0x12345678).empty(), "the icon of a button");
 	}
 
 	void TestStack()
@@ -190,6 +222,7 @@ int main()
 	TestLook();
 	TestGround();
 	TestWindow();
+	TestPixels();
 	TestStack();
 	TestScale();
 	TestPosition();
