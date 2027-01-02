@@ -13,6 +13,7 @@
 // All are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
 
 #include "city/CityFeature.h"
+#include "core/BeforeDrawing.h"
 #include "core/Log.h"
 #include "core/Settings.h"
 #include "core/Ui.h"
@@ -26,13 +27,13 @@
 #include "cIGZMessageServer2.h"
 #include "cIGZMessageTarget2.h"
 #include "cRZCOMDllDirector.h"
-#include "cRZMessage2Standard.h"
 #include "GZCLSIDDefs.h"
 #include "GZServPtrs.h"
 #include "cIGZImGuiService.h"
 #include "ImGuiServiceIds.h"
 
 #include <memory>
+#include <utility>
 
 namespace
 {
@@ -56,20 +57,7 @@ namespace
 	// Sent when a city is completely loaded, and before it closes (source: SC4SIM, src/SimDllDirector.cpp).
 	constexpr uint32_t kMessagePostCityInit = 0x26D31EC1;
 	constexpr uint32_t kMessagePreCityShutdown = 0x26D31EC2;
-	// Posted by this DLL to itself: the game delivers it outside of drawing.
-	constexpr uint32_t kMessageWork = 0x8E47CCE7;
-	constexpr uint32_t kMessages[] = { kMessagePreCityShutdown, kMessagePostCityInit, kMessageWork };
-
-	void PostWorkMessage()
-	{
-		const cIGZMessageServer2Ptr messages;
-		if (!messages) return;
-		cRZMessage2Standard* const message = new cRZMessage2Standard();
-		message->AddRef();
-		message->SetType(kMessageWork);
-		messages->MessagePost(static_cast<cIGZMessage2Standard*>(message), false);
-		message->Release();
-	}
+	constexpr uint32_t kMessages[] = { kMessagePreCityShutdown, kMessagePostCityInit };
 }
 
 class MosaicDllDirector final : public cRZCOMDllDirector, public cIGZMessageTarget2
@@ -130,11 +118,6 @@ public:
 		case kMessagePreCityShutdown:
 			SetCity(nullptr);
 			break;
-		case kMessageWork:
-			if (themes_) themes_->Work();
-			if (city_) city_->Work();
-			if (region_ && !isCityOpen_) region_->Work();
-			break;
 		}
 		return true;
 	}
@@ -149,6 +132,16 @@ private:
 	}
 	static void OnRenderSettings(void* self) { static_cast<MosaicDllDirector*>(self)->RenderSettings(); }
 	static void OnRenderPopulation(void* self) { static_cast<MosaicDllDirector*>(self)->RenderPopulation(); }
+
+	// Once for every time that MOSAIC was drawn: while a city loads the game draws, but does not come here.
+	static void OnBeforeDrawing(void* self)
+	{
+		MosaicDllDirector& director = *static_cast<MosaicDllDirector*>(self);
+		if (!std::exchange(director.isWorkWanted_, false)) return;
+		if (director.themes_) director.themes_->Work();
+		if (director.city_) director.city_->Work();
+		if (director.region_ && !director.isCityOpen_) director.region_->Work();
+	}
 
 	void RenderSettings()
 	{
@@ -175,14 +168,20 @@ private:
 
 	bool Install(const Settings& settings)
 	{
+		const auto askForWork = [this] { isWorkWanted_ = true; };
 		ui_ = std::make_unique<Ui>(*imgui_, settings.scale);
-		themes_ = std::make_unique<Themes::Feature>(*ui_, Themes::Parse(settings.theme), &PostWorkMessage);
+		themes_ = std::make_unique<Themes::Feature>(*ui_, Themes::Parse(settings.theme), askForWork);
 		if (settings.populationPanelEnabled)
 			population_ = std::make_unique<Population::Feature>(*ui_, settings.populationPanelStartsOpen);
 		if (settings.cityInterfaceEnabled)
-			city_ = std::make_unique<City::Feature>(*ui_, *imgui_, themes_->Icons(), &PostWorkMessage, [this] { if (population_) population_->Toggle(); },
+			city_ = std::make_unique<City::Feature>(*ui_, *imgui_, themes_->Icons(), askForWork, [this] { if (population_) population_->Toggle(); },
 				[this] { themes_->Toggle(); });
-		if (settings.regionInterfaceEnabled) region_ = std::make_unique<Region::Feature>(*ui_, *imgui_, themes_->Icons(), &PostWorkMessage, [this] { themes_->Toggle(); });
+		if (settings.regionInterfaceEnabled) region_ = std::make_unique<Region::Feature>(*ui_, *imgui_, themes_->Icons(), askForWork, [this] { themes_->Toggle(); });
+		if (!beforeDrawing_.Start(*mpFrameWork, &OnBeforeDrawing, this))
+		{
+			Log::Write(Log::Level::Error, "The game gives no turn before drawing: nothing is installed.");
+			return false;
+		}
 		if (!FollowCities())
 		{
 			Log::Write(Log::Level::Error, "The game's messages could not be followed: nothing is installed.");
@@ -221,6 +220,7 @@ private:
 	void Remove()
 	{
 		if (!imgui_) return;
+		beforeDrawing_.Stop(*mpFrameWork);
 		const cIGZMessageServer2Ptr messages;
 		if (messages) for (const uint32_t message : kMessages) messages->RemoveNotification(this, message);
 		imgui_->UnregisterPanel(kCityPanelID);
@@ -245,6 +245,8 @@ private:
 	std::unique_ptr<Population::Feature> population_;
 	std::unique_ptr<City::Feature> city_;
 	std::unique_ptr<Region::Feature> region_;
+	BeforeDrawing beforeDrawing_;
+	bool isWorkWanted_ = false;
 	bool isCityOpen_ = false;
 };
 

@@ -12,9 +12,17 @@
 
 namespace
 {
-	constexpr uint64_t kReadMilliseconds = 250;
-	constexpr uint64_t kAnswerMilliseconds = 50;   // the game handles a click only after this
-	constexpr uint64_t kPaintMilliseconds = 66;    // for what moves
+	constexpr uint64_t kPaintMilliseconds = 33;    // for what moves
+	constexpr uint64_t kSlowMilliseconds = 20;     // longer than a frame should take
+	constexpr int kMostSlowLines = 10;             // in the log
+
+	void LogSlow(uint64_t milliseconds, std::size_t windows)
+	{
+		static int lines = 0;
+		if (milliseconds < kSlowMilliseconds || lines >= kMostSlowLines) return;
+		++lines;
+		Log::Write(Log::Level::Info, "Reading %u windows took %u milliseconds.", static_cast<unsigned>(windows), static_cast<unsigned>(milliseconds));
+	}
 
 	// ImGui never forgets a name and the place of its window, so no two stacks may have the same number.
 	uint32_t NewStackNumber()
@@ -62,8 +70,10 @@ void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float top, float b
 
 void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<const uint32_t> without)
 {
-	Originals originals = OpenWindows(parent);
-	std::erase_if(originals, [&](const auto& window) { return std::find(without.begin(), without.end(), window->GetID()) != without.end(); });
+	// Copies: std::erase_if would take one reference over by another, and the one of gzcom-dll then keeps its window for good.
+	Originals originals;
+	for (const auto& window : OpenWindows(parent))
+		if (std::find(without.begin(), without.end(), window->GetID()) == without.end()) originals.push_back(window);
 	const std::vector<uint64_t> windows = IdsOf(originals);
 	const Originals waiting = OpenDialogs(manager);
 	const std::vector<uint64_t> dialogs = IdsOf(waiting);
@@ -72,20 +82,24 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<cons
 	const uint64_t now = GetTickCount64();
 	// Moving a window changes nothing in it.
 	const bool hasUsed = std::any_of(actions_.begin(), actions_.end(), [](const Action& action) { return action.kind != Action::Kind::Move; });
-	if (hasUsed) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
+	if (hasUsed) reading_.Wake(now);
 	PassOn(manager, parent, originals);
 	Follow(originals);
 
 	// At once when a window opens or closes, so that the original is hardly seen.
 	const bool isSame = windows == windows_ && dialogs == dialogs_;
-	if (!isSame || now >= nextRead_)
+	if (!isSame || reading_.IsDue(now))
 	{
+		// The game fills a new window, or paints into it for the first time, only after this.
+		if (!isSame) reading_.Wake(now);
 		windows_ = windows;
 		dialogs_ = dialogs;
-		nextRead_ = now + kReadMilliseconds;
 		nextPaint_ = now + kPaintMilliseconds;
 		ReadAll(originals);
 		Stack();
+		const uint64_t took = GetTickCount64() - now;
+		reading_.Done(now, took);
+		LogSlow(took, originals.size());
 	}
 	else if (now >= nextPaint_)
 	{
@@ -185,5 +199,6 @@ void Dialogs::Feature::Forget()
 	stackNumber_ = NewStackNumber();
 	held_.reset();
 	actions_.clear();
-	nextRead_ = 0;
+	reading_ = Pace(kReadMilliseconds);
+	ForgetPictures();
 }

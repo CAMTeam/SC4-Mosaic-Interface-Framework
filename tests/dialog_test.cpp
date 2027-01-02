@@ -249,6 +249,35 @@ namespace
 		Check(!UpdateStack(stack, { bar, sims }) && stack == std::vector<uint64_t>{ 1, 2 }, "a new one in front: all must be made new");
 	}
 
+	void TestLive()
+	{
+		Dialog dialog;
+		dialog.place = { 50, 50, 150, 110 };
+		Check(GroundOf(dialog).size() == 1 && !HasLive(dialog), "nothing open");
+		for (const int32_t left : { 10, 60 })
+		{
+			Control face;
+			face.kind = Kind::Canvas;
+			face.isLive = true;
+			face.area = { left, 20, left + 30, 50 };
+			dialog.controls.push_back(face);
+		}
+		Check(HasLive(dialog), "two faces");
+		const std::vector<Area> ground = GroundOf(dialog);
+		int covered = 0;
+		bool isRight = true;
+		for (int32_t y = 0; y < 60; ++y)
+			for (int32_t x = 0; x < 100; ++x)
+			{
+				int count = 0;
+				for (const Area& part : ground) if (x >= part.left && x < part.right && y >= part.top && y < part.bottom) ++count;
+				const bool isOpen = y >= 20 && y < 50 && ((x >= 10 && x < 40) || (x >= 60 && x < 90));
+				isRight = isRight && count == (isOpen ? 0 : 1);
+				covered += count;
+			}
+		Check(isRight && covered == 100 * 60 - 2 * 30 * 30, "everything once, but not the faces");
+	}
+
 	void TestMove()
 	{
 		Check(WayTo(100, 300, 20, 0, 1000) == 20 && WayTo(100, 300, -20, 0, 1000) == -20, "as the mouse");
@@ -289,6 +318,7 @@ int main()
 	TestWithoutMouse();
 	TestRows();
 	TestStack();
+	TestLive();
 	TestMove();
 	TestScale();
 	TestPosition();
