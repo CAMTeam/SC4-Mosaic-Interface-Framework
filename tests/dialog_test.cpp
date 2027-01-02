@@ -153,6 +153,13 @@ namespace
 		advisors.controls[0].isOnlyIfPainted = true;
 		Trim(advisors, { 286, 6, 832, 136 });
 		Check(advisors.place.left == 286 && advisors.place.Width() == 546, "an empty canvas does not count");
+		// The options: a group in the middle of a window as large as the screen.
+		Dialog options;
+		options.place = { 0, 0, 2560, 1600 };
+		options.controls.resize(1);
+		options.controls[0].area = { 1045, 565, 1507, 592 };
+		Trim(options, { 1033, 558, 1528, 993 });
+		Check(options.place.left == 1033 && options.place.Width() == 495 && options.controls[0].area.top == 7, "a group in a window as large as the screen");
 		Dialog empty;
 		empty.place = { 5, 5, 25, 25 };
 		Trim(empty, {});
