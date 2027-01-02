@@ -131,7 +131,7 @@ void City::Feature::Work()
 			if (const auto target = Budget::TargetOf(*button)) { CloseWindows(); bar_.Open(nullptr); budget_.Show(*target); }
 		game_.KeepHidden(barSpace_, status_.founded);
 		catalogue_.Work(*city_, game_.IsEverythingUnlocked());
-		map_.Work(*city_, *game_.View());
+		map_.Work(*city_, *game_.View(), game_.DataViewPicture());
 		budget_.Work(*city_);
 		statistics_.Work(*city_);
 		dataViews_.Work(game_);

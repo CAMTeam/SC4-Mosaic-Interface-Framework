@@ -96,6 +96,9 @@ namespace
 	// its own, counts as visible while the data views are open (0x0079DE40), and is the view manager (0x007E60B0).
 	constexpr uint32_t kDataViews = 0xAA32BCE6;
 	constexpr uint32_t kDataViewWindow = 0x00004200;
+	constexpr uint32_t kDataViewMap = 0x00004203;       // its map (0x007A2FF4)
+	constexpr uint32_t kSmallMapInterface = 0xCA318385;  // of every map (0x007A6654)
+	constexpr std::size_t kSmallMapPictureOffset = 0x1C; // the picture over the city (0x007A7080)
 	constexpr uint32_t kExpandDataViews = 0xEA8B80A6;   // button that opens the part with the map (0x007A5F3C)
 }
 
@@ -284,6 +287,17 @@ uint32_t City::GameInterface::ShownDataView() const
 	if (!window || !window->IsVisible()) return 0;
 	const cISC4ViewManager* const manager = view_->GetViewManager();
 	return manager ? *reinterpret_cast<const uint32_t*>(reinterpret_cast<const uint8_t*>(manager) + kBaseViewOffset) : 0;
+}
+
+cIGZBuffer* City::GameInterface::DataViewPicture() const
+{
+	if (ShownDataView() == 0) return nullptr;
+	cIGZWin* const map = DataViewWindow()->GetChildWindowFromIDRecursive(kDataViewMap);
+	cIGZUnknown* small = nullptr;
+	if (!map || !map->QueryInterface(kSmallMapInterface, reinterpret_cast<void**>(&small)) || !small) return nullptr;
+	cIGZBuffer* const picture = *reinterpret_cast<cIGZBuffer* const*>(reinterpret_cast<const uint8_t*>(small) + kSmallMapPictureOffset);
+	map->Release();   // the interface is a part of the window, which QueryInterface has counted (0x007A6650)
+	return picture;
 }
 
 void City::GameInterface::ShowDataViewMap(bool show)

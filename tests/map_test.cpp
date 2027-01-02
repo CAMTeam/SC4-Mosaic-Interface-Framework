@@ -64,6 +64,18 @@ namespace
 		picture.Advance(7, [&](uint32_t x, uint32_t z) { lastX = x; lastZ = z; return Cell(); });
 		Check(lastX == 2 && lastZ == 1, "row after row, from the start again");
 	}
+
+	void TestMix()
+	{
+		// Two cells of a city under a data view that is twice as large.
+		const std::vector<uint32_t> city{ 0xFF0000FF, 0xFFFFFFFF };
+		const std::vector<uint32_t> data{ 0x00000000, 0xFF00FF00, 0x80000080, 0x80FFFFFF };
+		const std::vector<uint32_t> mixed = Map::Mix(city, 2, 1, data, 4, 1);
+		Check(mixed.size() == 4 && mixed[0] == 0xFF0000FF, "the city where the data view has nothing");
+		Check((mixed[1] & 0xFFFF00) == 0x00FF00 && (mixed[1] & 0xFF) <= 1, "only the data view where it is opaque");
+		Check(mixed[2] == 0xFF8080FF, "half of both: the colours of the data view have their alpha in them");
+		Check(mixed[3] == 0xFFFFFFFF, "no more than white");
+	}
 }
 
 int main()
@@ -71,6 +83,7 @@ int main()
 	TestTurn();
 	TestColours();
 	TestPicture();
+	TestMix();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
 	return failures ? 1 : 0;
 }
