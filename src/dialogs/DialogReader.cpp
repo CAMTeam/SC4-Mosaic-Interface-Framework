@@ -50,6 +50,9 @@ namespace
 	constexpr long kWrappedText = 2;
 	constexpr int32_t kNormalColour = 0;   // of the caption of a button
 	constexpr uint32_t kTiledWay = 0, kFrameWay = 2;   // of a picture of a window
+	constexpr uint32_t kEstablishCity = 0x6A414973;   // UI script 0x2A41436B
+	constexpr int32_t kTitleBottom = 34;
+	constexpr float kLoose = 1.25f;
 	constexpr int kMostLevels = 3;       // a dialog is a child of the main window, of the one of the city or of the view
 
 	std::string TextOf(const cIGZString* text) { return text ? Catalogue::ToUtf8({ text->ToChar(), text->Strlen() }) : std::string(); }
@@ -144,7 +147,7 @@ namespace
 		return true;
 	}
 
-	void ReadButton(const cIGZWin& window, cIGZWinBtn& button, Control& control)
+	void ReadButton(cIGZWin& window, cIGZWinBtn& button, Control& control)
 	{
 		control.kind = button.GetStyle() == cIGZWinBtn::Style::RadioCheck ? Kind::Check : Kind::Button;
 		if (button.GetBtnFlag(cIGZWinBtn::BtnFlagShowCaption)) control.text = TextOf(window.GetCaption());
@@ -161,7 +164,15 @@ namespace
 		const cIGZWinBtn::Style style = button.GetStyle();
 		control.isLabel = (style == cIGZWinBtn::Style::Standard || style == cIGZWinBtn::Style::Label) && !control.text.empty() && !button.GetBtnFlag(cIGZWinBtn::BtnFlagFill) &&
 			!(button.GetBuffer(image) && image);
-		if (!control.isLabel) return;
+		if (!control.isLabel)
+		{
+			if (control.text.empty())
+			{
+				cIGZWin* const around = window.GetParentWin();
+				control.icon = IconOf(window.GetID(), around ? around->GetID() : 0);
+			}
+			return;
+		}
 		cIGZWinBtn::CaptionStyle alignment = cIGZWinBtn::CaptionStyle::AlignCenter;
 		button.GetCaptionStyle(alignment);
 		control.align = alignment == cIGZWinBtn::CaptionStyle::AlignLeft ? Align::Left : alignment == cIGZWinBtn::CaptionStyle::AlignRight ? Align::Right : Align::Centre;
@@ -295,6 +306,11 @@ namespace
 			}
 			control->id = IdOf(source);
 			control->isEnabled = source.IsEnabled();
+			if (control->kind != Kind::Canvas)
+			{
+				control->takesMouse = !source.GetFlag(cIGZWin::WinFlag_IgnoreMouse);
+				DisableWithoutMouse(*control);
+			}
 			if (!isShown && hasOwnBackground)
 			{
 				isShown = ReadBackground(source, *control);
@@ -312,14 +328,39 @@ namespace
 		return { std::min(a.left, b.left), std::min(a.top, b.top), std::max(a.right, b.right), std::max(a.bottom, b.bottom) };
 	}
 
+	// What can be seen of a picture with these corners in its window. Some are transparent for the most part.
+	Area SeenAt(cIGZBuffer& image, const Area& part, int32_t left, int32_t top)
+	{
+		const auto seen = SeenOf(image, { part.left, part.top, part.right, part.bottom });
+		if (!seen) return {};
+		return { left + seen->left - part.left, top + seen->top - part.top, left + seen->right - part.left, top + seen->bottom - part.top };
+	}
+
+	// The image of a picture itself, without what the game has painted over it, and the part that it shows.
+	cRZAutoRefCount<cIGZBuffer> OwnImageOf(cIGZWinBMP& picture, const Area& size, Area& part)
+	{
+		cRZAutoRefCount<cIGZBuffer> image;
+		if (!picture.GetImageAs(GZIID_cIGZBuffer, image.AsPPVoid())) return {};
+		cRZRect area{};
+		picture.GetImageArea(area);
+		part = { area.nX, area.nY, std::min(area.nWidth, area.nX + size.Width()), std::min(area.nHeight, area.nY + size.Height()) };
+		if (part.Width() <= 0 || part.Height() <= 0) part = { 0, 0, std::min(image->Width(), size.Width()), std::min(image->Height(), size.Height()) };
+		return image;
+	}
+
 	// The part of a window that a picture covers. Most windows beside the city are invisible groups (class 0x89E1567C) that are
 	// larger than what is seen of them. They say that they are ordinary frames, so only their pictures count.
 	Area BackgroundOf(cIGZWin& window)
 	{
 		const Area screen = AreaOf(window), whole{ 0, 0, screen.Width(), screen.Height() };
 		uint32_t way = 0;
-		if (FrameOf(window, way)) return whole;
 		Area background;
+		if (cIGZBuffer* const frame = FrameOf(window, way))
+		{
+			background = SeenAt(*frame, { 0, 0, frame->Width(), frame->Height() }, 0, 0);
+			const bool isRepeated = way == kFrameWay || way == kTiledWay;
+			if (background.Width() > 0) background = isRepeated ? whole : Common(background, whole);
+		}
 		for (const auto& child : ChildrenOf(window))
 		{
 			if (!child->IsVisible()) continue;
@@ -329,7 +370,12 @@ namespace
 				const Area inner = BackgroundOf(*child);   // of a group in the group
 				part = { part.left + inner.left, part.top + inner.top, part.left + inner.right, part.top + inner.bottom };
 			}
-			else if (!As<cIGZWinBMP>(*child, GZIID_cIGZWinBMP)) continue;
+			else if (const auto picture = As<cIGZWinBMP>(*child, GZIID_cIGZWinBMP))
+			{
+				Area shown;
+				if (const auto image = OwnImageOf(*picture, part, shown)) part = SeenAt(*image, shown, part.left, part.top);
+			}
+			else continue;
 			const Area seen = Common(part, whole);
 			if (seen.Width() > 0 && seen.Height() > 0) background = Union(background, seen);
 		}
@@ -472,7 +518,17 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 		Area part;
 		if (control.kind == Kind::Canvas && control.takesMouse && !ImageOf(window, control, part)) return {};
 	}
-	if (!dialog.isModal) Trim(dialog, BackgroundOf(window));
+	// The creator of the window has drawn its buttons for its background.
+	if (dialog.look.hasOwnBackground) for (Control& control : dialog.controls) control.icon = {};
+	// The windows of the options fill the whole screen, and only a group in them can be seen (UI scripts 0x0A7DF315 and 0x8A7E052F).
+	const auto source = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
+	const bool isFilled = source && source->GetWinGenFlag(cIGZWinGen::WinGenFlag_Fill);
+	if (!dialog.isModal || (!isCanvas && !isFilled)) Trim(dialog, BackgroundOf(window));
+	if (!dialog.look.hasOwnBackground && !isCanvas)
+	{
+		if (window.GetID() == kEstablishCity) Loosen(dialog, kTitleBottom, kLoose);
+		AlignNames(dialog);
+	}
 	return dialog;
 }
 
@@ -487,6 +543,8 @@ void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)
 {
 	const auto control = FindControl(window, action.control);
 	if (!control || !control->IsVisible() || !control->IsEnabled()) return;
+	// The messages would get through to a button that the mouse does not reach.
+	if (action.kind != Action::Kind::Release && control->GetFlag(cIGZWin::WinFlag_IgnoreMouse)) return;
 	switch (action.kind)
 	{
 	case Action::Kind::Click:
@@ -556,12 +614,7 @@ cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWin& window, const Control& con
 			part = { 0, 0, std::min(painted->Width(), control.area.Width()), std::min(painted->Height(), control.area.Height()) };
 			return Image(painted, Image::kAddRef);
 		}
-		Image image;
-		if (!picture->GetImageAs(GZIID_cIGZBuffer, image.AsPPVoid())) return {};
-		picture->GetImageArea(area);
-		part = { area.nX, area.nY, std::min(area.nWidth, area.nX + control.area.Width()), std::min(area.nHeight, area.nY + control.area.Height()) };
-		if (part.Width() <= 0 || part.Height() <= 0) part = { 0, 0, std::min(image->Width(), control.area.Width()), std::min(image->Height(), control.area.Height()) };
-		return image;
+		return OwnImageOf(*picture, control.area, part);
 	}
 	if (control.isBackground)
 	{
@@ -576,7 +629,8 @@ cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWin& window, const Control& con
 	cIGZBuffer* image = nullptr;
 	if (!button || !button->GetBuffer(image) || !image || !button->GetImageArea(area)) return {};
 	// The area is the first of the frames: disabled, normal, pressed, highlighted (0x009B1207).
-	const int32_t frame = !control.isEnabled ? 0 : control.isOn ? 2 : 1;
+	// The lamps of the driving windows let the mouse through, but are not disabled.
+	const int32_t frame = !source->IsEnabled() ? 0 : control.isOn ? 2 : 1;
 	const int32_t width = area.nWidth - area.nX;
 	part = { area.nX + width * frame, area.nY, area.nX + width * (frame + 1), area.nHeight };
 	return Image(image, Image::kAddRef);

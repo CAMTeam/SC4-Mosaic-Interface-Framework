@@ -1,6 +1,8 @@
 // Tests of the dialogs without the game. Build: see .github/workflows/tests.yml.
+#include "core/Pixels.h"
 #include "dialogs/DialogModel.h"
 
+#include <cstdlib>
 #include <algorithm>
 #include <cstdio>
 
@@ -143,11 +145,96 @@ namespace
 		Check(TakesMouse(dialog), "a page of text has links");
 		dialog.controls[0].takesMouse = false;
 		Check(!TakesMouse(dialog), "one that the original lets the mouse through");
+		// The game makes a canvas as large as the window for what it may paint one day.
+		Dialog advisors;
+		advisors.place = { 0, 0, 840, 144 };
+		advisors.controls.resize(1);
+		advisors.controls[0].area = { 0, 0, 840, 144 };
+		advisors.controls[0].isOnlyIfPainted = true;
+		Trim(advisors, { 286, 6, 832, 136 });
+		Check(advisors.place.left == 286 && advisors.place.Width() == 546, "an empty canvas does not count");
+		// The options: a group in the middle of a window as large as the screen.
+		Dialog options;
+		options.place = { 0, 0, 2560, 1600 };
+		options.controls.resize(1);
+		options.controls[0].area = { 1045, 565, 1507, 592 };
+		Trim(options, { 1033, 558, 1528, 993 });
+		Check(options.place.left == 1033 && options.place.Width() == 495 && options.controls[0].area.top == 7, "a group in a window as large as the screen");
 		Dialog empty;
 		empty.place = { 5, 5, 25, 25 };
 		Trim(empty, {});
 		Check(empty.place.left == 5 && empty.place.Width() == 20, "nothing in it");
 		Check(HasOneColour({ 1, 1, 1 }) && !HasOneColour({ 1, 2 }) && HasOneColour({}), "one colour");
+	}
+
+	void TestPixels()
+	{
+		// A panel that begins in the middle of its picture.
+		const auto isSeen = [](int32_t x, int32_t y) { return x >= 3 && x < 7 && y >= 2 && y < 5; };
+		const auto seen = FindSeen({ 0, 0, 10, 8 }, isSeen);
+		Check(seen && seen->left == 3 && seen->top == 2 && seen->right == 7 && seen->bottom == 5, "only what is seen of a picture");
+		Check(!FindSeen({ 0, 0, 3, 8 }, isSeen), "nothing is seen");
+		Check(!FindSeen({ 4, 4, 4, 4 }, isSeen), "an empty picture");
+		std::vector<uint32_t> hidden{ 0, 0, 0 }, forgotten{ 0x112233, 0x445566, kNoPixel }, oneBit{ 0x84112233, 0x00445566 }, smooth{ 0xFF000001, 0x40000002 };
+		CompleteAlpha(hidden);
+		Check(hidden[0] == 0, "an invisible area to click on");
+		CompleteAlpha(forgotten);
+		Check(forgotten[0] == 0xFF112233 && forgotten[1] == 0xFF445566 && forgotten[2] == kNoPixel, "an image without any alpha");
+		CompleteAlpha(oneBit);
+		Check(oneBit[0] == 0xFF112233 && oneBit[1] == 0x00445566, "one bit of alpha");
+		CompleteAlpha(smooth);
+		Check(smooth[1] == 0x40000002, "an image with alpha stays");
+		std::vector<uint32_t> text{ kNoPixel, kNoPixel, kNoPixel, 0xFF301010 }, light{ kNoPixel, kNoPixel, 0xFFFFFFFF }, face{ 0xFF101010, 0xFF101010, kNoPixel };
+		Check(FillPaper(text) && IsPaper(text) && text[3] == 0xFF301010, "dark text with nothing behind it");
+		Check(!FillPaper(light) && light[0] == kNoPixel && !FillPaper(face), "white text and a picture stay");
+		std::vector<uint32_t> shadow(20, kNoPixel), chart(20, kNoPixel);
+		shadow[0] = shadow[1] = 0xFFFFFFFF; shadow[2] = 0xFF000000;
+		chart[0] = chart[1] = 0xFF2020D0; chart[2] = 0xFF101010;
+		Check(!FillPaper(shadow) && !FillPaper(chart), "white text with a shadow, and coloured lines, stay");
+		Check(IconOf(0xCA2AEDCC, 0) == "news" && IconOf(0x12345678, 0).empty(), "the icon of a button");
+		Check(IconOf(0x4BB92C1F, 0) == "close" && IconOf(0x4BB92C1F, 0x6BB92BCA) == "expand", "a button that is another one in the small legend");
+	}
+
+	void TestWithoutMouse()
+	{
+		Control button;
+		button.kind = Kind::Button;
+		DisableWithoutMouse(button);
+		Check(button.isEnabled, "an ordinary button");
+		button.takesMouse = false;
+		DisableWithoutMouse(button);
+		Check(!button.isEnabled, "a button that the mouse does not reach is switched off");
+		Dialog dialog;
+		dialog.controls.push_back(button);
+		Check(!TakesMouse(dialog), "nothing to click");
+		Control label;
+		label.kind = Kind::Button;
+		label.isLabel = true;
+		label.takesMouse = false;
+		DisableWithoutMouse(label);
+		Check(label.isEnabled, "a text keeps its colour");
+	}
+
+	void TestRows()
+	{
+		// As the window that founds a city.
+		Dialog dialog;
+		dialog.place = { 100, 100, 534, 334 };
+		dialog.controls.resize(3);
+		dialog.controls[0].text = "City Name";
+		dialog.controls[0].area = { 17, 41, 169, 66 };
+		dialog.controls[1].kind = Kind::Edit;
+		dialog.controls[1].area = { 171, 41, 415, 60 };
+		dialog.controls[2].kind = Kind::Button;
+		dialog.controls[2].area = { 9, 197, 189, 227 };
+		Loosen(dialog, 34, 1.25f);
+		Check(dialog.place.top == 75 && dialog.place.bottom == 359, "larger, around the original");
+		Check(dialog.controls[1].area.top == 43 && dialog.controls[1].area.Height() == 19, "a field near the title keeps its size");
+		Check(dialog.controls[2].area.top == 238 && dialog.controls[2].area.bottom <= dialog.place.Height(), "the buttons are still inside");
+		AlignNames(dialog);
+		const Area name = dialog.controls[0].area, field = dialog.controls[1].area;
+		Check(std::abs(name.top + name.bottom - field.top - field.bottom) <= 1, "a name in the middle of its field");
+		Check(dialog.controls[2].area.top == 238, "only names move");
 	}
 
 	void TestStack()
@@ -190,6 +277,9 @@ int main()
 	TestLook();
 	TestGround();
 	TestWindow();
+	TestPixels();
+	TestWithoutMouse();
+	TestRows();
 	TestStack();
 	TestScale();
 	TestPosition();

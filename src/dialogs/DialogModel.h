@@ -35,12 +35,13 @@ namespace Dialogs
 		uint32_t longest = 0;       // of a field: how many bytes it keeps, 0 without a limit
 		bool isEnabled = true;
 		bool isDropDown = false;    // a button that opens a list
+		std::string_view icon;      // of MOSAIC, for a button that has one in place of its picture
 		bool isLabel = false;       // a button that the original shows as a text only: plugins use them for texts with a tip
 		bool isOn = false;          // a check box that is ticked, a button that is down
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
 		// Of a canvas that reaches out of the window around it: where the visible part begins.
 		int32_t shiftX = 0, shiftY = 0;
-		bool takesMouse = true;     // a canvas
+		bool takesMouse = true;     // false when the original lets the mouse through: then it cannot be used
 		bool isOnlyIfPainted = false;   // a canvas that is empty until the game paints something into it
 		bool isBackground = false;  // a picture behind the others, which never changes
 		bool isTiled = false;       // a background that is repeated until its area is full
@@ -87,6 +88,12 @@ namespace Dialogs
 	// Some buttons of the original have a caption of spaces, which means a picture without a text.
 	bool IsBlank(const std::string& text);
 
+	// The icon of MOSAIC for a button that is a picture in the original, by its ID in the UI script and that of the window
+	// around it. Empty for the others.
+	std::string_view IconOf(uint32_t button, uint32_t window);
+	// In place of an icon: the button is only the edge around a picture.
+	constexpr std::string_view kFrameIcon = "frame";
+
 	// The tips of the game have a title and a text, with a bar between them.
 	std::string HintOf(const std::string& tip);
 
@@ -95,6 +102,8 @@ namespace Dialogs
 
 	// Dark text on light paper, as in the lists and the texts of the original. The colours are 0xAABBGGRR.
 	bool IsPaper(const std::vector<uint32_t>& pixels);
+	// Dark text with nothing behind it, which the game shows on its light window: puts the paper behind it. False for the rest.
+	bool FillPaper(std::vector<uint32_t>& pixels);
 	// Makes it text in the colour `ink` on `ground`, those of the window around it. Red stays red and blue stays blue.
 	void Recolour(std::vector<uint32_t>& pixels, uint32_t ground, uint32_t ink);
 
@@ -103,6 +112,9 @@ namespace Dialogs
 	bool IsArtOnPaper(const std::vector<uint32_t>& pixels, uint32_t width);
 
 	bool HasOneColour(const std::vector<uint32_t>& pixels);
+
+	// A button that lets the mouse through is how creators switch one off, such as Save and Exit in "Save Warning (Disable)".
+	void DisableWithoutMouse(Control& control);
 
 	// True when there is something to click. Other windows, such as a text beside the mouse, must not take the mouse away
 	// from the city.
@@ -116,8 +128,14 @@ namespace Dialogs
 	// drawn first. Makes the stack fit to `windows`. False when two windows that are near each other would be in the wrong
 	// order: then all of them must be made new.
 	bool UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed>& windows);
-	// Makes the window as small as what is in it. `background`: a part that always stays, in pixels of the window.
+	// Makes the window as small as what is in it. `background`: a part that always stays, in pixels of the window. What is only
+	// shown when the game paints into it does not count.
 	void Trim(Dialog& dialog, const Area& background);
+
+	// Puts every name in one row into the middle of the field or the box at its right, which the original does only nearly.
+	void AlignNames(Dialog& dialog);
+	// More room between the rows below `top`, for a window of the original that is too tight for the larger font.
+	void Loosen(Dialog& dialog, int32_t top, float factor);
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);

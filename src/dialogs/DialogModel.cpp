@@ -5,6 +5,8 @@
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
+#include <utility>
 
 Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 {
@@ -99,6 +101,29 @@ bool Dialogs::IsPaper(const std::vector<uint32_t>& pixels)
 	return seen > 0 && paper * 2 > seen;
 }
 
+bool Dialogs::FillPaper(std::vector<uint32_t>& pixels)
+{
+	constexpr uint32_t kPaper = 0xFFE3E8DE;   // the fill colour of the pages in the UI scripts
+	constexpr uint32_t kDark = 110;           // the highest of red, green and blue
+	constexpr std::size_t kDarkPart = 5;      // one of so many: the edges of smooth letters are light
+	constexpr uint32_t kWhite = 240;          // the lowest of them
+	constexpr std::size_t kWhitePart = 20;    // white text with a dark shadow has more
+	constexpr uint32_t kTint = 60;
+	std::size_t seen = 0, dark = 0, white = 0, coloured = 0;
+	for (const uint32_t pixel : pixels)
+	{
+		if (pixel >> 24 < 128) continue;
+		++seen;
+		const auto [lowest, highest] = std::minmax({ pixel & 0xFF, pixel >> 8 & 0xFF, pixel >> 16 & 0xFF });
+		if (highest < kDark) ++dark;
+		if (lowest >= kWhite) ++white;
+		if (highest - lowest > kTint) ++coloured;
+	}
+	if (seen == 0 || seen * 3 > pixels.size() || dark * kDarkPart < seen || white * kWhitePart > seen || coloured * 2 > seen) return false;
+	for (uint32_t& pixel : pixels) if (pixel >> 24 < 128) pixel = kPaper;
+	return true;
+}
+
 void Dialogs::Recolour(std::vector<uint32_t>& pixels, uint32_t ground, uint32_t ink)
 {
 	constexpr float kPaper = 222.0f;   // brightness of the paper of the original
@@ -151,6 +176,23 @@ bool Dialogs::HasOneColour(const std::vector<uint32_t>& pixels)
 	return std::all_of(pixels.begin(), pixels.end(), [&](uint32_t pixel) { return pixel == pixels.front(); });
 }
 
+void Dialogs::DisableWithoutMouse(Control& control)
+{
+	if (control.takesMouse) return;
+	switch (control.kind)
+	{
+	case Kind::Button:
+		// Plugins use these for texts, which keep their colour.
+		if (!control.isLabel) control.isEnabled = false;
+		break;
+	case Kind::Edit: case Kind::Check: case Kind::Slider:
+		control.isEnabled = false;
+		break;
+	default:
+		break;
+	}
+}
+
 bool Dialogs::TakesMouse(const Dialog& dialog)
 {
 	return std::any_of(dialog.controls.begin(), dialog.controls.end(), [](const Control& control) {
@@ -160,7 +202,7 @@ bool Dialogs::TakesMouse(const Dialog& dialog)
 		case Kind::Fill:
 		case Kind::Picture: return false;
 		case Kind::Canvas: return control.takesMouse;
-		default: return true;
+		default: return control.takesMouse;
 		} });
 }
 
@@ -189,6 +231,38 @@ bool Dialogs::UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed
 	return isRight;
 }
 
+std::string_view Dialogs::IconOf(uint32_t button, uint32_t window)
+{
+	constexpr uint32_t kSmallLegend = 0x6BB92BCA, kOpenLegend = 0x4BB92C1F;   // in the driving windows the same button closes
+	if (window == kSmallLegend && button == kOpenLegend) return "expand";
+	constexpr std::pair<uint32_t, std::string_view> kIcons[] = {
+		// Beside the title of a window.
+		{ 0x2BF3269B, "close" }, { 0x4A231510, "close" }, { 0x4BB92C1F, "close" }, { 0x2A1F1F24, "close" }, { 0xAA1F1E85, "close" },
+		{ 0x0A8B7E01, "expand" }, { 0x4A32CA92, "expand" }, { 0x4BB92C20, "expand" }, { 0x8A1F1E93, "expand" }, { 0xAA3AC40E, "expand" },
+		{ 0xCA19DD28, "expand" }, { 0xCBC61567, "expand" },
+		{ 0x0A32CAC3, "collapse" }, { 0x4BB92C21, "collapse" }, { 0xA32CACD4, "collapse" }, { 0xAA1D9734, "collapse" }, { 0xAA3AC40F, "collapse" },
+		{ 0xEBC619FD, "collapse" },
+		{ 0xEBB91356, "collapse" },   // the legend of the trips (0xABB0120F)
+		{ 0x2A1D973E, "back" }, { 0x8A15EFE6, "back" }, { 0xAA1F1E96, "back" },
+		{ 0x2A1F1F40, "refresh" }, { 0x6A1D96C3, "refresh" }, { 0xAA1D969D, "refresh" }, { 0xEA1F1EAC, "refresh" },
+		// News and advisors (0x2A2AED99, 0x4A160034 and 0xCBC905CD).
+		{ 0xCA2AEDCC, "news" },
+		{ 0xCA15C7CF, "zones" }, { 0x2A15C7F1, "budget" }, { 0x6A15C7AA, "utilities" }, { 0x8A15C802, "police" }, { 0x6A15C7BE, "health" },
+		{ 0xAA15C7E2, "transit" }, { 0xAA15C795, "landscape" },
+		{ 0x0A15EFBC, kFrameIcon }, { 0x6A1D97D5, kFrameIcon },   // around a face
+		// My Sims (0xAA1F1F57).
+		{ 0xABB27A7A, "udriveit" }, { 0xEBF9E342, "microphone" }, { 0x4BBA8AA1, "transit" },
+		{ 0x8A8F410C, "addsim" }, { 0x8A8F410D, "addsim" }, { 0x8A8F410E, "addsim" }, { 0x8A8F410F, "addsim" }, { 0x8A8F4120, "addsim" },
+		{ 0x8A1F1DC3, kFrameIcon }, { 0x8A1F1DCC, kFrameIcon }, { 0xAA1F1DD6, kFrameIcon }, { 0x6A1F1DE0, kFrameIcon }, { 0x4A1F1DEA, kFrameIcon },
+		{ 0xCA1F1E9B, kFrameIcon },
+		{ 0xEA628ABC, "profile" }, { 0x0AA1F2EA, "profile" }, { 0x0AA1F2EB, "profile" }, { 0xEA628ABD, "news" }, { 0xEA628ABE, "news" },
+		{ 0xAA1F1EA3, "evict" }, { 0x8A1F1DD3, "goto" }, { 0xEA1F1DBA, "mysims" },
+		{ 0x4BBAAA50, "goto" }, { 0x6BBAAA5D, "udriveit" }, { 0x2BBAAA79, "home" }, { 0x8BBAAA80, "job" },
+	};
+	const auto found = std::find_if(std::begin(kIcons), std::end(kIcons), [&](const auto& icon) { return icon.first == button; });
+	return found == std::end(kIcons) ? std::string_view() : found->second;
+}
+
 void Dialogs::Trim(Dialog& dialog, const Area& background)
 {
 	const Area whole{ 0, 0, dialog.place.Width(), dialog.place.Height() };
@@ -197,7 +271,7 @@ void Dialogs::Trim(Dialog& dialog, const Area& background)
 	for (const Control& control : dialog.controls)
 	{
 		const Area seen = Common(control.area, whole);
-		if (seen.Width() <= 0 || seen.Height() <= 0) continue;
+		if (control.isOnlyIfPainted || seen.Width() <= 0 || seen.Height() <= 0) continue;
 		used = isEmpty ? seen : Area{ std::min(used.left, seen.left), std::min(used.top, seen.top), std::max(used.right, seen.right), std::max(used.bottom, seen.bottom) };
 		isEmpty = false;
 	}
@@ -206,6 +280,42 @@ void Dialogs::Trim(Dialog& dialog, const Area& background)
 		control.area = { control.area.left - used.left, control.area.top - used.top, control.area.right - used.left, control.area.bottom - used.top };
 	const int32_t left = dialog.place.left, top = dialog.place.top;
 	dialog.place = { left + used.left, top + used.top, left + used.right, top + used.bottom };
+}
+
+void Dialogs::AlignNames(Dialog& dialog)
+{
+	constexpr int32_t kLargestRow = 26;
+	for (Control& name : dialog.controls)
+	{
+		if (name.kind != Kind::Text || name.text.empty() || name.area.Height() > kLargestRow) continue;
+		const Control* nearest = nullptr;
+		for (const Control& field : dialog.controls)
+		{
+			if (field.kind != Kind::Edit && field.kind != Kind::Check) continue;
+			const int32_t middle = (field.area.top + field.area.bottom) / 2;
+			if (field.area.left < name.area.left + name.area.Width() / 2 || middle < name.area.top || middle >= name.area.bottom) continue;
+			if (!nearest || field.area.left < nearest->area.left) nearest = &field;
+		}
+		if (!nearest) continue;
+		const int32_t move = (nearest->area.top + nearest->area.bottom - name.area.top - name.area.bottom) / 2;
+		name.area.top += move;
+		name.area.bottom += move;
+	}
+}
+
+void Dialogs::Loosen(Dialog& dialog, int32_t top, float factor)
+{
+	const auto distance = [&](int32_t y) { return y <= top ? 0 : static_cast<int32_t>(std::lround(static_cast<float>(y - top) * (factor - 1.0f))); };
+	const int32_t more = distance(dialog.place.Height());
+	for (Control& control : dialog.controls)
+	{
+		const int32_t move = distance(control.area.top);
+		control.area.top += move;
+		control.area.bottom += move;
+	}
+	// It stays in the middle of the original, and covers it.
+	dialog.place.top -= more / 2;
+	dialog.place.bottom += more - more / 2;
 }
 
 bool Dialogs::IsBackground(const Area& picture, const Area& dialog)

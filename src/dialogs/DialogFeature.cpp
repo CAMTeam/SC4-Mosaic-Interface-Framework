@@ -31,7 +31,7 @@ namespace
 	}
 }
 
-Dialogs::Feature::Feature(cIGZImGuiService& service) : service_(service), stackNumber_(NewStackNumber()) {}
+Dialogs::Feature::Feature(cIGZImGuiService& service, const IconSet& icons) : service_(service), icons_(icons), stackNumber_(NewStackNumber()) {}
 
 void Dialogs::Feature::RenderWindows(float scale, float top, float bottom)
 {
@@ -54,7 +54,7 @@ void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float top, float b
 	const auto found = mirrors_.find(id);
 	if (found == mirrors_.end()) return;
 	Mirror& mirror = found->second;
-	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, scale, top, bottom, isBehind);
+	Action action = mirror.panel.Draw(mirror.dialog, [&mirror](uint64_t control) { return mirror.pictures.Get(control); }, icons_, scale, top, bottom, isBehind);
 	if (action.kind == Action::Kind::Press || action.kind == Action::Kind::Drag) held_ = action;
 	if (action.kind == Action::Kind::Drop) held_.reset();
 	if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));
