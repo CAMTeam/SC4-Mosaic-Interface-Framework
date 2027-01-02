@@ -9,6 +9,7 @@
 // Confidence: probable. The tools of networks and plants are not yet tested in game.
 
 #include "city/GameInterface.h"
+#include "city/BudgetLinks.h"
 #include "core/Log.h"
 
 #include "cGZMessage.h"
@@ -96,11 +97,13 @@ bool City::GameInterface::Open()
 	if (!parent || !parent->GetChildAs(kViewWindow, kGZIID_cISC4View3DWin, reinterpret_cast<void**>(&view_)) || !view_) return false;
 	view_->Release();
 	window_ = view_->AsIGZWin();
+	if (window_) BudgetLinks::Listen(*view_);
 	return window_ != nullptr;
 }
 
 void City::GameInterface::Close()
 {
+	BudgetLinks::Take(false);
 	window_ = nullptr;
 	view_ = nullptr;
 	lifted_.clear();
@@ -119,6 +122,7 @@ cIGZWinMgr* City::GameInterface::Windows() const { return window_ ? window_->Get
 void City::GameInterface::ShowOriginal()
 {
 	if (!window_) return;
+	BudgetLinks::Take(false);
 	PutBack();
 	ShowDataView(0);
 	wantsDataViewMap_ = false;
@@ -130,6 +134,7 @@ void City::GameInterface::ShowOriginal()
 void City::GameInterface::KeepHidden(int32_t bottomSpace)
 {
 	if (!window_) return;
+	BudgetLinks::Take(true);
 	// MinimizeUI would also close the toolbar of the sims, so what comes with it is hidden one by one.
 	const bool isInMySims = IsInMySims();
 	if (isInMySims)
@@ -298,6 +303,14 @@ void City::GameInterface::ClosePanels()
 	// A city can start with no mode. If the game changes the mode only later, KeepHidden does the rest then.
 	if (!IsOnScreen(kMayorToolbar)) Run({ ActionKind::Command, kToggleMayorPanel });
 	HideEverything();
+}
+
+std::optional<uint32_t> City::GameInterface::TakeBudgetLink()
+{
+	const std::optional<uint32_t> button = window_ ? BudgetLinks::Last() : std::nullopt;
+	// The view has closed the other panels and thinks that the budget is open (0x007E7A36).
+	if (button) ClosePanels();
+	return button;
 }
 
 void City::GameInterface::CloseOpenPanel()

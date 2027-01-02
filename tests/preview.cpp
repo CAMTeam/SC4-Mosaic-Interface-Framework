@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|query|question|list|polls|graph|bars|dataviews> [theme.txt]
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|question|list|polls|graph|bars|dataviews> [theme.txt]
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -190,6 +190,7 @@ namespace
 		data.funds = 998541489;
 		data.income = 21387;
 		data.expenses = 29000;
+		data.year = { 250300, 341200, 207500, 283200 };
 		for (std::size_t n = 0; n < Budget::kTaxes; ++n) data.taxes[n] = { 7.0f + 0.5f * float(n % 5), int64_t(n * 412) };
 		const auto department = [](uint32_t id, uint32_t group, const char* name, int64_t expenses, int64_t income, float funding, bool canChange, std::vector<Budget::Line> lines) {
 			Budget::Department result;
@@ -219,7 +220,7 @@ namespace
 		data.loanStep = 5000;
 		data.highestLoan = 100000;
 		data.mostLoans = 20;
-		data.offer = { 5000, 55, 6600 };
+		data.offer = { 5000, 55, 6600, 120 };
 		const std::vector<int64_t> incomes = { 110, 205, 290 }, costs = { -140, -290, -460 };
 		data.deals = { { Budget::kBuyWater, 1, "Porto Nuovo", 2000, -290, 1000, costs, true, false },
 			{ Budget::kSendGarbage, 2, "A city with a very long name by the sea", 0, 0, 1000, costs, false, false },
@@ -347,26 +348,33 @@ namespace
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
 				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 0.0f, 480.0f * scale, scale); };
-		const std::vector<std::string> pages = { "taxes", "departments", "ordinances", "loans", "neighbours" };
+		const std::vector<std::string> pages = { "taxes", "departments", "ordinances", "loans", "neighbours", "year" };
 		const auto page = std::find(pages.begin(), pages.end(), name);
 		if (page != pages.end())
 		{
 			const auto panel = std::make_shared<Budget::Panel>();
 			panel->Toggle();
-			panel->Show(static_cast<Budget::Page>(page - pages.begin()));
+			panel->Show(name == "year" ? Budget::Page::Taxes : static_cast<Budget::Page>(page - pages.begin()));
 			return [panel, name, data = ExampleBudget(), frame = 0](float scale) mutable {
 				// One click on the button of a new loan: the window asks to confirm it.
 				if (name == "loans" && ++frame > 1)
 				{
 					ImGuiIO& io = ImGui::GetIO();
-					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 60.0f * scale, 262.0f * scale);
+					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 60.0f * scale, 246.0f * scale);
+					io.AddMouseButtonEvent(0, frame == 4);
+				}
+				// One click on the button for the amounts of a year.
+				if (name == "year" && ++frame > 1)
+				{
+					ImGuiIO& io = ImGui::GetIO();
+					io.AddMousePosEvent(io.DisplaySize.x * 0.5f + 230.0f * scale, 36.0f * scale);
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
 				// One click on a department: its buildings.
 				if (name == "departments" && ++frame > 1)
 				{
 					ImGuiIO& io = ImGui::GetIO();
-					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 200.0f * scale, 231.0f * scale);
+					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 200.0f * scale, 215.0f * scale);
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
 				panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
@@ -442,7 +450,7 @@ int main(int count, char** arguments)
 	}
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "query" || name == "question" || name == "list" ||
+	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "question" || name == "list" ||
 		name == "polls" || name == "graph" || name == "bars" || name == "dataviews";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };

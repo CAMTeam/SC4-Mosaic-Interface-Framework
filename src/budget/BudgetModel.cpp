@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 const char* Budget::TaxName(std::size_t group)
 {
@@ -31,6 +32,44 @@ int64_t Budget::LoanAfterStep(const Data& data, int64_t amount, int steps)
 	const int64_t most = highest / data.loanStep;
 	if (most < 1) return 0;
 	return std::clamp<int64_t>(amount / data.loanStep + steps, 1, most) * data.loanStep;
+}
+
+int64_t Budget::TaxIncomeOf(const Data& data, TaxClass taxes)
+{
+	int64_t sum = 0;
+	for (std::size_t n = taxes.first; n < taxes.first + taxes.count; ++n) sum += data.taxes[n].income;
+	return sum;
+}
+
+int64_t Budget::MonthEndCash(const Data& data) { return data.funds + data.income - data.expenses; }
+
+int64_t Budget::YearEndCash(const Data& data)
+{
+	const Year& year = data.year;
+	return data.funds + (year.income - year.incomeUntilNow) - (year.expenses - year.expensesUntilNow);
+}
+
+std::optional<Budget::Target> Budget::TargetOf(uint32_t button)
+{
+	// The buttons of the original window have two numbers each: one for the small sign at the left (4..) and one for the whole
+	// line (5..). 0x00768988 to 0x00768E1C say what they open.
+	constexpr uint32_t kSigns = 0xAA3AC400, kLines = 0xAA3AC500;
+	constexpr uint32_t kExpand = 0x4A8879CB, kCollapse = 0x4A8879DB;
+	static const Target targets[] = {
+		{ Page::Taxes }, { Page::Ordinances }, { Page::Neighbours },
+		{ Page::Departments, 0x0A5A72D1 },                                       // business deals
+		{ Page::Departments, 0xAA369059 }, { Page::Departments, 0xAA369059 },    // transportation: income and expenses
+		{ Page::Departments, 0x4A357B40 }, { Page::Departments, 0x6A357B7F },    // public safety, health and education
+		{ Page::Departments, 0x4A357EAF },                                       // utilities
+		{ Page::Ordinances }, { Page::Neighbours },                              // their expenses
+		{ Page::Departments, 0x6A357B96 }, { Page::Departments, 0xEA597195 },    // beautification, government
+		{ Page::Loans },
+		{}, {},                                                                  // the small and the large window
+	};
+	if (button == kExpand || button == kCollapse) return Target();
+	const uint32_t place = button >= kLines ? button - kLines : button - kSigns;
+	if (button < kSigns || place >= std::size(targets)) return {};
+	return targets[place];
 }
 
 int64_t Budget::StillToPay(const Loan& loan) { return loan.payment * loan.months; }

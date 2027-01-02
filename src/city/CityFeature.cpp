@@ -129,6 +129,8 @@ void City::Feature::Work()
 	Do(action);       // may close the city
 	if (city_ && !original_)
 	{
+		if (const auto button = game_.TakeBudgetLink())
+			if (const auto target = Budget::TargetOf(*button)) { CloseWindows(); bar_.Open(nullptr); budget_.Show(*target); }
 		game_.KeepHidden(bottomSpace_);
 		catalogue_.Work(*city_, game_.IsEverythingUnlocked());
 		map_.Work(*city_, *game_.View());
