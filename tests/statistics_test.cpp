@@ -94,6 +94,12 @@ namespace
 		Check((yellow >> 16) < 200 && (yellow >> 16) > 100 && (yellow & 0xFF) == 0, "yellow becomes darker and stays yellow");
 	}
 
+	void TestAdvice()
+	{
+		Check(AdviceOf("Traffic|Represents the roads.") == "Represents the roads." && AdviceOf("Traffic| Represents") == "Represents", "without the title");
+		Check(AdviceOf("No title") == "No title" && AdviceOf("Traffic|").empty(), "no title, no advice");
+	}
+
 	void TestScore()
 	{
 		const float curve[] = { 0, 1, 50, 0.5f, 100, 0 };
@@ -111,6 +117,7 @@ int main()
 	TestLength();
 	TestTexts();
 	TestColours();
+	TestAdvice();
 	TestScore();
 	Check(Periods().size() == 6, "six periods");
 	if (failures == 0) std::puts("all checks passed");

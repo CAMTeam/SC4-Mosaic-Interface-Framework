@@ -24,7 +24,7 @@ namespace Statistics
 	class Panel
 	{
 	public:
-		static constexpr uint32_t kPollsPage = 0;   // no graph has this ID
+		static constexpr uint32_t kPollsPage = 0;   // a window of its own. No graph has this ID
 
 		void Close() { open_ = false; }
 		bool IsOpen() const { return open_; }
@@ -46,7 +46,9 @@ namespace Statistics
 			ImDrawList* draw;
 		};
 
+		bool IsPolls() const { return page_ == kPollsPage; }
 		void DrawHeader(Frame& frame, ImVec2 at, float width);
+		void DrawGraphs(Frame& frame, ImVec2 at, ImVec2 size);
 		void DrawList(Frame& frame, ImVec2 at, ImVec2 size);
 		bool DrawEntry(Frame& frame, ImVec2 from, ImVec2 to, uint32_t page, const std::string& name);
 		void DrawPolls(Frame& frame, ImVec2 at, ImVec2 size);

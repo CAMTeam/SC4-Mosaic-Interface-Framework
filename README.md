@@ -14,7 +14,7 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   puts the buildings into them by the same rules. Install that mod to have them: its files contain the submenus.
 - **God and emergency tools**: mountains, valleys, animals and disasters in windows of their own; the ground, signs and labels,
   police and fire engines from the toolbar.
-- **Graphs and opinion polls**: all graphs of the game in one window with the polls, those of
+- **Graphs and opinion polls**: the polls have a window of their own. All graphs of the game are in another one, those of
   [SC4SIM](https://github.com/CAMTeam/SC4-System-Integration-Module) and of other plugins with a *Graph Button Cell* too. The mouse shows
   the values of every month; a click on a name hides its line.
 - **Data views**: a list of all data views with the legend and, if wanted, the window with the map of the city, those of
