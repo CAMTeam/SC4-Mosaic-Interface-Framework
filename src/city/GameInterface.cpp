@@ -28,6 +28,7 @@
 #include "GZServPtrs.h"
 
 #include <algorithm>
+#include <utility>
 #include <iterator>
 namespace
 {
@@ -37,6 +38,13 @@ namespace
 		message.dwData1 = cIGZWinBtn::tBtnWinProcCommands::Activated;
 		message.dwData2 = button;
 		window.DoMessage(message);
+	}
+
+	// Once for each start of the game: it is asked for in every frame.
+	void LogNoPicture(const char* reason)
+	{
+		static bool isLogged = false;
+		if (!std::exchange(isLogged, true)) Log::Write(Log::Level::Warning, "Small map: no picture of the data view, %s.", reason);
 	}
 
 	// The object of the news belongs to the one of the view. Does nothing when there is none.
@@ -297,9 +305,14 @@ cIGZBuffer* City::GameInterface::DataViewPicture() const
 	cIGZWin* const dataViews = window_->GetChildWindowFromID(kDataViews);
 	cIGZWin* const map = dataViews ? dataViews->GetChildWindowFromIDRecursive(kDataViewMap) : nullptr;
 	cIGZUnknown* small = nullptr;
-	if (!map || !map->QueryInterface(kSmallMapInterface, reinterpret_cast<void**>(&small)) || !small) return nullptr;
+	if (!map || !map->QueryInterface(kSmallMapInterface, reinterpret_cast<void**>(&small)) || !small)
+	{
+		LogNoPicture("the game has no map for it");
+		return nullptr;
+	}
 	const bool isKnown = *reinterpret_cast<const uintptr_t*>(small) == kSmallMapTable;
 	cIGZBuffer* const picture = isKnown ? *reinterpret_cast<cIGZBuffer* const*>(reinterpret_cast<const uint8_t*>(small) + kSmallMapPictureOffset) : nullptr;
+	if (!picture) LogNoPicture(isKnown ? "the map has none yet" : "the map is of another class");
 	map->Release();   // the interface is a part of the window, which QueryInterface has counted (0x007A6650)
 	return picture;
 }
