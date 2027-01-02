@@ -3,6 +3,7 @@
 #include "map/MapPanel.h"
 #include "core/BufferPixels.h"
 
+#include "cIGZBuffer.h"
 #include "cRZAutoRefCount.h"
 
 #include <memory>
