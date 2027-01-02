@@ -306,6 +306,11 @@ namespace
 			}
 			control->id = IdOf(source);
 			control->isEnabled = source.IsEnabled();
+			if (control->kind != Kind::Canvas)
+			{
+				control->takesMouse = !source.GetFlag(cIGZWin::WinFlag_IgnoreMouse);
+				DisableWithoutMouse(*control);
+			}
 			if (!isShown && hasOwnBackground)
 			{
 				isShown = ReadBackground(source, *control);
@@ -538,6 +543,8 @@ void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)
 {
 	const auto control = FindControl(window, action.control);
 	if (!control || !control->IsVisible() || !control->IsEnabled()) return;
+	// The messages would get through to a button that the mouse does not reach.
+	if (action.kind != Action::Kind::Release && control->GetFlag(cIGZWin::WinFlag_IgnoreMouse)) return;
 	switch (action.kind)
 	{
 	case Action::Kind::Click:
@@ -622,7 +629,8 @@ cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWin& window, const Control& con
 	cIGZBuffer* image = nullptr;
 	if (!button || !button->GetBuffer(image) || !image || !button->GetImageArea(area)) return {};
 	// The area is the first of the frames: disabled, normal, pressed, highlighted (0x009B1207).
-	const int32_t frame = !control.isEnabled ? 0 : control.isOn ? 2 : 1;
+	// The lamps of the driving windows let the mouse through, but are not disabled.
+	const int32_t frame = !source->IsEnabled() ? 0 : control.isOn ? 2 : 1;
 	const int32_t width = area.nWidth - area.nX;
 	part = { area.nX + width * frame, area.nY, area.nX + width * (frame + 1), area.nHeight };
 	return Image(image, Image::kAddRef);
