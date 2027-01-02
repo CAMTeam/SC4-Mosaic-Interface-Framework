@@ -109,6 +109,7 @@ std::optional<Catalogue::Exemplar::Amount> Catalogue::Exemplar::AmountOf(uint32_
 		double number = 0.0;
 		return value->GetValFloat64(number) ? std::optional<Amount>({ number, true }) : std::nullopt;
 	}
+	case cIGZVariant::BoolArray: return First(value->RefBool(), count);
 	case cIGZVariant::Uint8Array: return First(value->RefUint8(), count);
 	case cIGZVariant::Sint8Array: return First(value->RefSint8(), count);
 	case cIGZVariant::Uint16Array: return First(value->RefUint16(), count);
