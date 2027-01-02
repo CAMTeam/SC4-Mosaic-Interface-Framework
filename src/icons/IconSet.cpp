@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -36,6 +37,34 @@ namespace
 	}
 }
 
+namespace
+{
+	constexpr std::size_t kLongestFile = 60000;   // characters, as in tools/build_theme.py
+	constexpr int kMostPoints = 1500;             // an icon is drawn again in every frame; those of MOSAIC have up to 87
+	constexpr float kLargest = 100000.0f;
+
+	// Why an icon of a theme cannot be drawn. Empty: it can.
+	std::string ProblemOf(const NSVGimage& image)
+	{
+		const auto isSize = [](float size) { return size > 0.0f && size < kLargest; };
+		if (!isSize(image.width) || !isSize(image.height)) return "it has no size: give it a viewBox";
+		if (!image.shapes) return "it has no shapes";
+		int points = 0;
+		for (const NSVGshape* shape = image.shapes; shape; shape = shape->next)
+		{
+			const auto isPlain = [](const NSVGpaint& paint) { return paint.type == NSVG_PAINT_NONE || paint.type == NSVG_PAINT_COLOR; };
+			if (!isPlain(shape->fill) || !isPlain(shape->stroke)) return "it has gradients, and only plain colours are drawn";
+			for (const NSVGpath* path = shape->paths; path; path = path->next)
+			{
+				points += path->npts;
+				if (points > kMostPoints) return "it has too many points";
+				for (int n = 0; n < path->npts * 2; ++n) if (!(std::fabs(path->pts[n]) < kLargest)) return "it has a point without a place";
+			}
+		}
+		return {};
+	}
+}
+
 void IconSet::Delete::operator()(NSVGimage* image) const { nsvgDelete(image); }
 
 IconSet::IconSet()
@@ -50,6 +79,25 @@ IconSet::IconSet()
 IconSet::~IconSet() = default;
 
 bool IconSet::Has(std::string_view name) const { return images_.contains(name); }
+
+std::vector<std::string> IconSet::Names() const
+{
+	std::vector<std::string> names;
+	for (const auto& [name, image] : images_) names.emplace_back(name);
+	return names;
+}
+
+std::string IconSet::Replace(std::string_view name, std::string svg)
+{
+	const auto found = images_.find(name);
+	if (found == images_.end()) return "MOSAIC has no icon with this name";
+	if (svg.size() > kLongestFile) return "its file is too long";
+	std::unique_ptr<NSVGimage, Delete> image(nsvgParse(svg.data(), "px", 96.0f));   // changes its input
+	if (!image) return "it cannot be read";
+	std::string problem = ProblemOf(*image);
+	if (problem.empty()) found->second = std::move(image);
+	return problem;
+}
 
 void IconSet::Draw(ImDrawList* draw, std::string_view name, ImVec2 centre, float size, float opacity) const
 {

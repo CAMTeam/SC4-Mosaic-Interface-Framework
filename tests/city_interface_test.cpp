@@ -109,6 +109,22 @@ namespace
 		}
 	}
 
+	void TestIconsOfThemes()
+	{
+		IconSet icons;
+		const std::string square = R"(<svg viewBox="0 0 24 24"><path fill="#E8EAF0" d="M4 4h16v16H4z"/></svg>)";
+		Check(icons.Replace("fire", square).empty() && icons.Has("fire"), "a simple icon");
+		Check(!icons.Replace("flame", square).empty() && !icons.Has("flame"), "an unknown name");
+		Check(!icons.Replace("fire", "").empty() && !icons.Replace("fire", "no icon").empty() && !icons.Replace("fire", "<svg viewBox=\"0 0 24 24\"></svg>").empty(), "nothing to draw");
+		Check(!icons.Replace("fire", R"svg(<svg viewBox="0 0 24 24"><linearGradient id="a"><stop offset="0" stop-color="#F00"/><stop offset="1" stop-color="#00F"/></linearGradient><path fill="url(#a)" d="M4 4h16v16z"/></svg>)svg").empty(), "a gradient");
+		Check(!icons.Replace("fire", "<svg viewBox=\"0 0 24 24\"><path d=\"M4 4h16v16z\"/>" + std::string(60000, ' ') + "</svg>").empty(), "a file that is too long");
+		std::string path = "<svg viewBox=\"0 0 24 24\"><path d=\"M1 1";
+		for (int n = 0; n < 2000; ++n) path += "l1 1";
+		Check(!icons.Replace("fire", path + "z\"/></svg>").empty(), "too many points");
+		Check(IconSet::InstanceOf("fire") == 0x8EAB16D9, "the number in a .dat, as in tools/build_theme.py");
+		Check(icons.Names().size() == IconSet().Names().size(), "the names stay");
+	}
+
 	void TestCatalogue()
 	{
 		const IconSet icons;
@@ -156,6 +172,7 @@ int main()
 	TestStatus();
 	TestToolbar(false);
 	TestToolbar(true);
+	TestIconsOfThemes();
 	TestCatalogue();
 	TestNewCity();
 	TestWayBack();

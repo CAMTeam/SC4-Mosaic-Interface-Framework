@@ -1,5 +1,7 @@
 # How to make a theme
 
+This is about the colours and the font. [theme-icons.md](theme-icons.md) is about the icons.
+
 A theme is one text in a `.dat`. No code and no tools other than a `.dat` editor such as *Reader* are needed.
 
 1. Copy `SC4Mosaic_Theme_Light.dat` and give the copy a name of your own.
@@ -51,4 +53,5 @@ MOSAIC uses Segoe UI. Try it: a file that is there but is no usable font gives t
 - Windows that MOSAIC draws over an original one are never transparent: query windows, dialogs, advisors, news and others.
 - On a light `panel` the lists, texts and graphs of the game become dark by themselves. Choose dark colours for `strong`, `text`,
   `quiet` and `icon`.
-- The colours of the zones, of the data views and of the graphs belong to the game. The coloured parts of the icons cannot be changed yet.
+- The colours of the zones, of the data views and of the graphs belong to the game. A theme can also have
+  [icons of its own](theme-icons.md).

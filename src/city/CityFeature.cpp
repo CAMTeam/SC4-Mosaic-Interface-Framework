@@ -2,6 +2,7 @@
 #include "city/StatusReader.h"
 #include "core/Locale.h"
 #include "core/Log.h"
+#include "icons/IconReader.h"
 
 #include "imgui.h"
 
@@ -32,6 +33,7 @@ City::Feature::Feature(Ui& ui, cIGZImGuiService& service, std::function<void()> 
 	: ui_(ui), askForWork_(std::move(askForWork)), togglePopulation_(std::move(togglePopulation)), bar_(icons_),
 	catalogue_(service), map_(service), dialogs_(service), style_(Locale::WindowsNumberStyle())
 {
+	IconReader::UseIconsOfTheme(icons_);
 }
 
 void City::Feature::SetCity(cISC4City* city)
