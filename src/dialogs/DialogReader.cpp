@@ -44,6 +44,7 @@
 #include "cRZBaseString.h"
 #include "cRZRect.h"
 
+#include <Windows.h>
 #include <algorithm>
 #include <set>
 
@@ -345,10 +346,40 @@ namespace
 		return { std::min(a.left, b.left), std::min(a.top, b.top), std::max(a.right, b.right), std::max(a.bottom, b.bottom) };
 	}
 
+	// What was seen of a picture. It is kept, so that no other one gets its address.
+	struct SeenPicture
+	{
+		cRZAutoRefCount<cIGZBuffer> image;
+		PixelArea part;
+		std::optional<PixelArea> seen;
+		uint64_t readAt;
+	};
+	constexpr uint64_t kKeepMilliseconds = 1000;   // the game could paint into one
+
+	// Never destroyed: when the DLL goes, the game has no images any more.
+	std::vector<SeenPicture>& SeenPictures()
+	{
+		static std::vector<SeenPicture>& pictures = *new std::vector<SeenPicture>();
+		return pictures;
+	}
+
+	// As SeenOf, which looks at every pixel of a picture that is transparent for the most part.
+	std::optional<PixelArea> KeptSeenOf(cIGZBuffer& image, const PixelArea& part)
+	{
+		const uint64_t now = GetTickCount64();
+		std::vector<SeenPicture>& pictures = SeenPictures();
+		std::erase_if(pictures, [&](const SeenPicture& picture) { return now - picture.readAt >= kKeepMilliseconds; });
+		for (const SeenPicture& picture : pictures)
+			if (static_cast<cIGZBuffer*>(picture.image) == &image && picture.part == part) return picture.seen;
+		const auto seen = SeenOf(image, part);
+		pictures.push_back({ cRZAutoRefCount<cIGZBuffer>(&image, cRZAutoRefCount<cIGZBuffer>::kAddRef), part, seen, now });
+		return seen;
+	}
+
 	// What can be seen of a picture with these corners in its window. Some are transparent for the most part.
 	Area SeenAt(cIGZBuffer& image, const Area& part, int32_t left, int32_t top)
 	{
-		const auto seen = SeenOf(image, { part.left, part.top, part.right, part.bottom });
+		const auto seen = KeptSeenOf(image, { part.left, part.top, part.right, part.bottom });
 		if (!seen) return {};
 		return { left + seen->left - part.left, top + seen->top - part.top, left + seen->right - part.left, top + seen->bottom - part.top };
 	}
@@ -475,6 +506,8 @@ void Dialogs::Corner(const cIGZWin& window, int32_t& left, int32_t& top)
 	left = area.left;
 	top = area.top;
 }
+
+void Dialogs::ForgetPictures() { SeenPictures().clear(); }
 
 Area Dialogs::SeenPart(cIGZWin& window)
 {

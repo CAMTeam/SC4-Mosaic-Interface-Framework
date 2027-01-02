@@ -6,7 +6,7 @@
 #include <vector>
 
 // The four sides of a part of a picture.
-struct PixelArea { int32_t left = 0, top = 0, right = 0, bottom = 0; };
+struct PixelArea { int32_t left = 0, top = 0, right = 0, bottom = 0; bool operator==(const PixelArea&) const = default; };
 
 // The smallest part with every pixel of `area` that can be seen. It looks from the edges inwards, so it is fast when little of
 // the picture is transparent. Nothing when none can be seen.

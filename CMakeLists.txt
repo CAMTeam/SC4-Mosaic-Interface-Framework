@@ -35,6 +35,7 @@ set(MOSAIC_SOURCES
   src/city/StatusModel.cpp
   src/city/StatusReader.cpp
   src/city/Tools.cpp
+  src/core/BeforeDrawing.cpp
   src/core/BufferPixels.cpp
   src/core/Locale.cpp
   src/core/Log.cpp

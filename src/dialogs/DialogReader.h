@@ -24,6 +24,8 @@ namespace Dialogs
 	// Where the window begins on the screen.
 	void Corner(const cIGZWin& window, int32_t& left, int32_t& top);
 	uint64_t IdOf(const cIGZWin& window);
+	// Lets go of the pictures that were kept. Call when no window is shown any more.
+	void ForgetPictures();
 	// The part of a window that is not invisible, on the screen.
 	Area SeenPart(cIGZWin& window);
 

@@ -56,16 +56,20 @@ namespace
 	private:
 		uint32_t ColourOf(uint32_t native)
 		{
+			// Most pixels have the colour of their neighbour, and the game takes its time for each.
+			if (hasLast_ && native == lastNative_) return lastColour_;
 			uint8_t red = 0, green = 0, blue = 0, alpha = 255;
 			if (isDrawn_) image_.ConvertNativeValueToRGB(native, red, green, blue);
 			else image_.ConvertNativeValueToRGBA(native, red, green, blue, alpha);
 			if (!hasAlpha_) alpha = 255;
-			return red | green << 8 | blue << 16 | static_cast<uint32_t>(alpha) << 24;
+			lastNative_ = native;
+			hasLast_ = true;
+			return lastColour_ = red | green << 8 | blue << 16 | static_cast<uint32_t>(alpha) << 24;
 		}
 
 		cIGZBuffer& image_;
-		uint32_t key_ = 0;
-		bool isOpen_ = false, isDrawn_ = false, canRead_ = false, hasAlpha_ = false, hasKey_ = false;
+		uint32_t key_ = 0, lastNative_ = 0, lastColour_ = 0;
+		bool isOpen_ = false, isDrawn_ = false, canRead_ = false, hasAlpha_ = false, hasKey_ = false, hasLast_ = false;
 	};
 
 	bool IsInside(const cIGZBuffer& image, int32_t left, int32_t top, int32_t width, int32_t height)
