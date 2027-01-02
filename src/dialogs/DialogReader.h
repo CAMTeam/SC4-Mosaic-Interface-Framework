@@ -29,6 +29,8 @@ namespace Dialogs
 
 	// Nothing when the window has no size, or a control that cannot be shown: the original is seen then.
 	std::optional<Dialog> Read(cIGZWin& window);
+	// The player moved the window, which is somewhere inside `parent`.
+	void MoveWithGroup(cIGZWin& window, const cIGZWin& parent, int32_t x, int32_t y);
 	// The control may be gone: then nothing happens.
 	void Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action);
 
