@@ -62,8 +62,8 @@ bool DataViews::Panel::Draw(const Data& data, const City::Texts& texts, bool isM
 	const float footer = Size::kFooter * scale;
 	const float header = Size::kHeader * scale, width = Size::kWidth * scale;
 	const float list = std::max(std::min(ListHeight(data) * scale, column.bottom - column.top - header - legend - footer), Size::kRow * 3.0f * scale);
-	const ImVec2 at(column.side == Theme::Side::Left ? Size::kBeside * scale : ImGui::GetIO().DisplaySize.x - width - Size::kBeside * scale, column.top);
 	const ImVec2 size(width, header + list + legend + footer);
+	const ImVec2 at = movable_.Place(ImVec2(column.side == Theme::Side::Left ? Size::kBeside * scale : ImGui::GetIO().DisplaySize.x - width - Size::kBeside * scale, column.top), size);
 
 	ImGui::PushFont(nullptr, Size::kText * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
@@ -88,6 +88,7 @@ bool DataViews::Panel::Draw(const Data& data, const City::Texts& texts, bool isM
 		isMapClicked = Theme::HotArea(frame.draw, "map", corner, end);
 		Theme::TextAt(frame.draw, at.x + Size::kPadding * scale, end.y - footer * 0.5f, Theme::palette.strong, Get(texts, Text::Map));
 		frame.draw->AddRect(at, end, Theme::palette.edge);
+		movable_.Follow(header);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(5);

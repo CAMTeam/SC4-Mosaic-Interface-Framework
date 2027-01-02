@@ -92,7 +92,7 @@ std::optional<uint32_t> Themes::Panel::Draw(const std::vector<Entry>& themes, ui
 	const float small = Size::kSmallText * scale;
 	const float noteHeight = ImGui::GetFont()->CalcTextSizeA(small, FLT_MAX, width - pad * 2.0f, note.c_str()).y + pad * 2.0f;
 	const ImVec2 screen = ImGui::GetIO().DisplaySize, size(width, header * 2.0f + list + noteHeight);
-	const ImVec2 at((screen.x - size.x) * 0.5f, std::max((screen.y - size.y) * 0.5f, 0.0f)), end(at.x + size.x, at.y + size.y);
+	const ImVec2 at = movable_.Place(ImVec2((screen.x - size.x) * 0.5f, std::max((screen.y - size.y) * 0.5f, 0.0f)), size), end(at.x + size.x, at.y + size.y);
 	std::optional<uint32_t> clicked;
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
@@ -118,6 +118,7 @@ std::optional<uint32_t> Themes::Panel::Draw(const std::vector<Entry>& themes, ui
 		draw->AddLine(ImVec2(at.x, line), ImVec2(end.x, line), Theme::palette.line);
 		draw->AddText(nullptr, small, ImVec2(at.x + pad, line + pad), Theme::palette.quiet, note.c_str(), nullptr, width - pad * 2.0f);
 		draw->AddRect(at, end, Theme::palette.edge);
+		movable_.Follow(header);
 	}
 	ImGui::End();
 	return clicked;

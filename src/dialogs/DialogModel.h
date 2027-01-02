@@ -72,12 +72,12 @@ namespace Dialogs
 	// What the player did in the window.
 	struct Action
 	{
-		enum class Kind { None, Click, Slide, Release, Write, Press, Drag, Drop, Wheel };   // the last four: on a canvas
+		enum class Kind { None, Click, Slide, Release, Write, Press, Drag, Drop, Wheel, Move };   // Press to Wheel: on a canvas
 		Kind kind = Kind::None;
 		uint64_t dialog = 0;
 		uint64_t control = 0;
 		int32_t value = 0;          // of a slider, or how far the wheel turned
-		int32_t x = 0, y = 0;       // on a canvas, in pixels of the original control
+		int32_t x = 0, y = 0;       // on a canvas, in pixels of the original control, or how far the window goes
 		std::string text;           // of a field
 	};
 
@@ -145,6 +145,9 @@ namespace Dialogs
 	// How many times larger than the original. It must cover the original window, which stays below it: at least 1, even when
 	// that is too large for the screen.
 	float ScaleOf(const Area& dialog, float wanted, float screenWidth, float screenHeight);
+
+	// How far a window can go along one side of the screen, at most `wanted`. The original goes the same way.
+	int32_t WayTo(float from, float size, float wanted, float lowest, float highest);
 
 	// Where a window of this size begins so that it is in the middle of the original and inside the screen, and covers it.
 	float Position(float originalFrom, float originalSize, float size, float screen);

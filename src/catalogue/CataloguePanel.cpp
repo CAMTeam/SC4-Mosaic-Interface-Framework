@@ -164,7 +164,7 @@ std::optional<Catalogue::Panel::Choice> Catalogue::Panel::Draw(const Content& co
 	}
 	const StyleScope scope(scale);
 	const City::Box place = room.Place(Size::kWidth * scale, Size::kHeight * scale);
-	const ImVec2 at(place.left, place.top), size(place.width, place.height);
+	const ImVec2 size(place.width, place.height), at = movable_.Place(ImVec2(place.left, place.top), size);
 	std::optional<Choice> chosen;
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
@@ -183,6 +183,7 @@ std::optional<Catalogue::Panel::Choice> Catalogue::Panel::Draw(const Content& co
 		const float path = DrawPath(content, texts, inside, size.x - categories, scale);
 		chosen = DrawContent(content, complete, texts, icons, pictureOf, style, ImVec2(inside.x, inside.y + path),
 			ImVec2(size.x - categories, size.y - header - path), scale);
+		movable_.Follow(header);
 	}
 	ImGui::End();
 	return chosen;

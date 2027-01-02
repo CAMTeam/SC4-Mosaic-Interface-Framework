@@ -536,6 +536,11 @@ std::vector<cRZAutoRefCount<cIGZWin>> Dialogs::OpenWindows(cIGZWin& parent)
 
 void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)
 {
+	if (action.kind == Action::Kind::Move)
+	{
+		window.GZWinOffset(action.x, action.y);
+		return;
+	}
 	const auto control = FindControl(window, action.control);
 	if (!control || !control->IsVisible() || !control->IsEnabled()) return;
 	switch (action.kind)
@@ -568,6 +573,7 @@ void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)
 	case Action::Kind::Wheel:
 		SendMouse(manager, *control, Message::MouseWheel, action, static_cast<uint16_t>(action.value));   // 0x0099CE5A
 		break;
+	case Action::Kind::Move:
 	case Action::Kind::None:
 		break;
 	}

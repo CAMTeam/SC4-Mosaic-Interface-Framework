@@ -3,6 +3,7 @@
 #pragma once
 #include "city/Places.h"
 #include "city/CityTexts.h"
+#include "core/Movable.h"
 #include "dataviews/DataViewModel.h"
 #include "imgui.h"
 
@@ -47,6 +48,7 @@ namespace DataViews
 		void DrawFolder(Frame& frame, ImVec2 from, ImVec2 to, Group group);
 		void DrawLegend(Frame& frame, ImVec2 at, float width, const DataView& view);
 
+		Movable movable_;
 		bool open_ = false;
 		uint32_t mode_ = 0;
 		std::set<Group> openFolders_;

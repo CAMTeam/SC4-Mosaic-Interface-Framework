@@ -145,7 +145,7 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 	const Theme::ImGuiColours colours;
 
 	const City::Box place = room.Place(Size::kWidth * scale, Size::kHeight * scale);
-	const ImVec2 at(place.left, place.top), size(place.width, place.height);
+	const ImVec2 size(place.width, place.height), at = movable_.Place(ImVec2(place.left, place.top), size);
 	Frame frame{ data, texts, style, scale, nullptr, {}, showsYear_ ? 12 : 1 };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
@@ -180,6 +180,7 @@ Budget::Change Budget::Panel::Draw(const Data& data, const City::Texts& texts, P
 		}
 		ImGui::EndChild();
 		ImGui::PopID();
+		movable_.Follow(Size::kHeader * scale);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(5);

@@ -332,6 +332,12 @@ float Dialogs::ScaleOf(const Area& dialog, float wanted, float screenWidth, floa
 	return std::max(std::min(wanted, largest), 1.0f);
 }
 
+int32_t Dialogs::WayTo(float from, float size, float wanted, float lowest, float highest)
+{
+	const float way = wanted < 0.0f ? std::max(wanted, std::min(lowest - from, 0.0f)) : std::min(wanted, std::max(highest - size - from, 0.0f));
+	return static_cast<int32_t>(way);
+}
+
 float Dialogs::Position(float originalFrom, float originalSize, float size, float screen)
 {
 	const float from = originalFrom + (originalSize - size) * 0.5f;

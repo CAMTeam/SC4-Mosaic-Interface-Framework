@@ -91,7 +91,7 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 	const Theme::ImGuiColours colours;
 
 	const City::Box place = room.Place((IsPolls() ? Size::kPollsWidth : Size::kWidth) * scale, (IsPolls() ? Size::kPollsHeight : Size::kHeight) * scale);
-	const ImVec2 at(place.left, place.top), size(place.width, place.height);
+	const ImVec2 size(place.width, place.height), at = Window().Place(ImVec2(place.left, place.top), size);
 	Frame frame{ data, texts, style, scale, nullptr };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
@@ -105,6 +105,7 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 		frame.draw->AddRect(at, end, Theme::palette.edge);
 		if (IsPolls()) DrawPolls(frame, ImVec2(at.x + padding, at.y + header + padding), ImVec2(size.x - padding * 2.0f, size.y - header - padding * 2.0f));
 		else DrawGraphs(frame, at, size);
+		Window().Follow(header);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(5);

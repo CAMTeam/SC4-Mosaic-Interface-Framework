@@ -121,6 +121,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(ImVec2(size.x + 1.0f, size.y + 1.0f));   // nothing of the original may be seen at the edge
 	const bool isNew = dialog_ != dialog.id;
+	if (isNew) isHeld_ = false;
 	if (isNew) writing_ = 0;
 	if (isNew && dialog.isModal) ImGui::SetNextWindowFocus();          // above the other windows of MOSAIC
 	dialog_ = dialog.id;
@@ -160,9 +161,22 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 			}
 			ImGui::PopID();
 		}
+		Move(frame, at, size, top, bottom);
 	}
 	ImGui::End();
 	return frame.action;
+}
+
+// The player can hold a window wherever there is nothing to use. The original goes too: this one lies over it.
+void Dialogs::Panel::Move(Frame& frame, ImVec2 at, ImVec2 size, float top, float bottom)
+{
+	if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) isHeld_ = false;
+	else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive()) isHeld_ = true;
+	if (!isHeld_ || frame.action.kind != Action::Kind::None) return;
+	const ImVec2 mouse = ImGui::GetIO().MouseDelta;
+	frame.action.x = WayTo(at.x, size.x, mouse.x, 0.0f, ImGui::GetIO().DisplaySize.x);
+	frame.action.y = WayTo(at.y, size.y, mouse.y, top, bottom);
+	if (frame.action.x != 0 || frame.action.y != 0) frame.action.kind = Action::Kind::Move;
 }
 
 void Dialogs::Panel::DrawText(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)

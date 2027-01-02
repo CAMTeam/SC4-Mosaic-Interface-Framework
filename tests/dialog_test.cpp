@@ -229,6 +229,14 @@ namespace
 		Check(!UpdateStack(stack, { bar, sims }) && stack == std::vector<uint64_t>{ 1, 2 }, "a new one in front: all must be made new");
 	}
 
+	void TestMove()
+	{
+		Check(WayTo(100, 300, 20, 0, 1000) == 20 && WayTo(100, 300, -20, 0, 1000) == -20, "as the mouse");
+		Check(WayTo(690, 300, 50, 0, 1000) == 10 && WayTo(15, 300, -50, 0, 1000) == -15, "up to the edges");
+		Check(WayTo(900, 300, 50, 0, 1000) == 0 && WayTo(900, 300, -50, 0, 1000) == -50, "one that stands out can only come back");
+		Check(WayTo(0, 1200, 5, 0, 1000) == 0 && WayTo(0, 1200, -5, 0, 1000) == 0, "one larger than the screen");
+	}
+
 	void TestScale()
 	{
 		const Area dialog{ 100, 100, 392, 384 };
@@ -260,6 +268,7 @@ int main()
 	TestPixels();
 	TestRows();
 	TestStack();
+	TestMove();
 	TestScale();
 	TestPosition();
 	if (failures == 0) std::puts("all checks passed");

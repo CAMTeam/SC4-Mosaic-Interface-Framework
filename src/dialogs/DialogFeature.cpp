@@ -70,7 +70,9 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<cons
 	originals.insert(originals.end(), waiting.begin(), waiting.end());
 
 	const uint64_t now = GetTickCount64();
-	if (!actions_.empty()) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
+	// Moving a window changes nothing in it.
+	const bool hasUsed = std::any_of(actions_.begin(), actions_.end(), [](const Action& action) { return action.kind != Action::Kind::Move; });
+	if (hasUsed) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
 	PassOn(manager, originals);
 	Follow(originals);
 
