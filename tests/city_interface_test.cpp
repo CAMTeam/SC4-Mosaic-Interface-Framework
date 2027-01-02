@@ -109,6 +109,31 @@ namespace
 		}
 	}
 
+	void TestIconsOfThemes()
+	{
+		IconSet icons;
+		const std::string square = R"(<svg viewBox="0 0 24 24"><path fill="#E8EAF0" d="M4 4h16v16H4z"/></svg>)";
+		Check(icons.Replace("fire", square).empty() && icons.Has("fire"), "a simple icon");
+		Check(!icons.Replace("flame", square).empty() && !icons.Has("flame"), "an unknown name");
+		Check(!icons.Replace("fire", "").empty() && !icons.Replace("fire", "no icon").empty() && !icons.Replace("fire", "<svg viewBox=\"0 0 24 24\"></svg>").empty(), "nothing to draw");
+		Check(!icons.Replace("fire", R"svg(<svg viewBox="0 0 24 24"><linearGradient id="a"><stop offset="0" stop-color="#F00"/><stop offset="1" stop-color="#00F"/></linearGradient><path fill="url(#a)" d="M4 4h16v16z"/></svg>)svg").empty(), "a gradient");
+		Check(!icons.Replace("fire", "<svg viewBox=\"0 0 24 24\"><path d=\"M4 4h16v16z\"/>" + std::string(60000, ' ') + "</svg>").empty(), "a file that is too long");
+		const auto with = [](const std::string& inside) { return "<svg viewBox=\"0 0 24 24\">" + inside + "</svg>"; };
+		Check(!icons.Replace("fire", with(R"x(<style>.a{class:a}</style><path class="a" d="M4 4h16v16z"/>)x")).empty(), "a style sheet, in which NanoSVG can lose its way");
+		Check(!icons.Replace("fire", with(R"x(<
+style >.a{fill:red}</style><path d="M4 4h16v16z"/>)x")).empty(), "written in another way");
+		Check(icons.Replace("fire", with(R"x(<!-- <style>.a{class:a}</style> --><path class="a" style="fill:#F00" d="M4 4h16v16z"/>)x")).empty(), "only in a note");
+		Check(!icons.Replace("fire", with(R"x(<path d="M4 4h90000v16z"/>)x")).empty(), "a shape far outside");
+		Check(!icons.Replace("fire", with(R"x(<path stroke="#F00" stroke-width="5000" d="M4 4h16v16z"/>)x")).empty(), "a line that covers the window");
+		Check(!icons.Replace("fire", with(R"x(<path display="none" d="M4 4h16v16z"/>)x")).empty(), "only a hidden shape");
+		std::string path = "<svg viewBox=\"0 0 24 24\"><path d=\"M1 1";
+		for (int n = 0; n < 101; ++n) path += n % 2 ? "l9 1" : "l-9 0";
+		Check(!icons.Replace("fire", path + "z\"/></svg>").empty(), "too many points");
+		Check(icons.Replace("fire", with("<!-- a note without an end <path d=\"M4 4h16v16z\"/>")) != "", "a note without an end");
+		Check(IconSet::InstanceOf("fire") == 0x8EAB16D9, "the number in a .dat, as in tools/build_theme.py");
+		Check(icons.Names().size() == IconSet().Names().size(), "the names stay");
+	}
+
 	void TestCatalogue()
 	{
 		const IconSet icons;
@@ -156,6 +181,7 @@ int main()
 	TestStatus();
 	TestToolbar(false);
 	TestToolbar(true);
+	TestIconsOfThemes();
 	TestCatalogue();
 	TestNewCity();
 	TestWayBack();

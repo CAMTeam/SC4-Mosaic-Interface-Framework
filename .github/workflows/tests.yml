@@ -105,6 +105,7 @@ jobs:
       - name: Embed the icons
         run: |
           python3 tools/tests/test_embed_icons.py
+          python3 tools/tests/test_build_theme.py
           python3 tools/embed_icons.py icons IconFiles.cpp
 
       - name: Test the city interface and draw the windows

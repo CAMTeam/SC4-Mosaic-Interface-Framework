@@ -51,6 +51,7 @@ set(MOSAIC_SOURCES
   src/dialogs/DialogPanel.cpp
   src/dialogs/DialogPictures.cpp
   src/dialogs/DialogReader.cpp
+  src/icons/IconReader.cpp
   src/icons/IconSet.cpp
   src/map/MapFeature.cpp
   src/map/MapModel.cpp

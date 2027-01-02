@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace
 {
@@ -17,6 +19,9 @@ namespace
 		const unsigned int alpha = static_cast<unsigned int>(static_cast<float>(colour >> 24) * opacity + 0.5f);
 		return (colour & 0x00FFFFFFu) | (alpha << 24);
 	}
+
+	// Such as a hidden layer of a drawing program.
+	bool IsVisible(const NSVGshape& shape) { return (shape.flags & NSVG_FLAGS_VISIBLE) != 0; }
 
 	void AddPath(ImDrawList* draw, const NSVGpath& path, ImVec2 origin, float scale)
 	{
@@ -36,6 +41,66 @@ namespace
 	}
 }
 
+namespace
+{
+	constexpr std::size_t kLongestFile = 60000;   // characters, as in tools/build_theme.py
+	constexpr int kMostPoints = 600;              // an icon is drawn again in every frame; those of MOSAIC have up to 87
+	constexpr int kMostPointsToFill = 300;        // of one shape: one that crosses itself takes eight times as long with twice as many
+	constexpr float kLargest = 100000.0f;
+	constexpr std::string_view kLightPart = "#E8EAF0";
+
+	void ReplaceAll(std::string& text, std::string_view from, std::string_view to)
+	{
+		for (std::size_t at = 0; (at = text.find(from, at)) != std::string::npos; at += to.size()) text.replace(at, from.size(), to);
+	}
+
+	// NanoSVG draws shapes in notes that have more than one of them.
+	void RemoveNotes(std::string& text)
+	{
+		std::size_t begin = 0;
+		while ((begin = text.find("<!--", begin)) != std::string::npos)
+		{
+			const std::size_t end = text.find("-->", begin + 4);
+			text.erase(begin, end == std::string::npos ? end : end + 3 - begin);
+		}
+	}
+
+	// NanoSVG follows a class that names itself for ever.
+	bool HasStyleSheet(std::string_view text)
+	{
+		for (std::size_t at = 0; (at = text.find('<', at)) != std::string_view::npos;)
+		{
+			at = text.find_first_not_of(" \t\r\n\v\f", at + 1);
+			if (at == std::string_view::npos) return false;
+			if (text.substr(at).starts_with("style")) return true;
+		}
+		return false;
+	}
+
+	// Why an icon of a theme cannot be drawn. Empty: it can.
+	std::string ProblemOf(const NSVGimage& image)
+	{
+		const float largest = std::max(image.width, image.height);
+		const auto isSize = [](float size) { return size > 0.0f && size < kLargest; };
+		if (!isSize(image.width) || !isSize(image.height)) return "it has no size: give it a viewBox";
+		int points = 0;
+		for (const NSVGshape* shape = image.shapes; shape; shape = shape->next)
+		{
+			if (!IsVisible(*shape)) continue;
+			const auto isPlain = [](const NSVGpaint& paint) { return paint.type == NSVG_PAINT_NONE || paint.type == NSVG_PAINT_COLOR; };
+			if (!isPlain(shape->fill) || !isPlain(shape->stroke)) return "it has gradients, and only plain colours are drawn";
+			if (shape->stroke.type != NSVG_PAINT_NONE && !(shape->strokeWidth >= 0.0f && shape->strokeWidth <= largest)) return "it has a line that is too thick";
+			for (const NSVGpath* path = shape->paths; path; path = path->next)
+			{
+				points += path->npts;
+				if (points > kMostPoints || (shape->fill.type != NSVG_PAINT_NONE && path->npts > kMostPointsToFill)) return "it has too many points";
+				for (int n = 0; n < path->npts * 2; ++n) if (!(path->pts[n] >= -largest && path->pts[n] <= largest * 2.0f)) return "it has a shape far outside of the picture";
+			}
+		}
+		return points == 0 ? "it has no shapes" : std::string();
+	}
+}
+
 void IconSet::Delete::operator()(NSVGimage* image) const { nsvgDelete(image); }
 
 IconSet::IconSet()
@@ -51,6 +116,28 @@ IconSet::~IconSet() = default;
 
 bool IconSet::Has(std::string_view name) const { return images_.contains(name); }
 
+std::vector<std::string> IconSet::Names() const
+{
+	std::vector<std::string> names;
+	for (const auto& [name, image] : images_) names.emplace_back(name);
+	return names;
+}
+
+std::string IconSet::Replace(std::string_view name, std::string svg)
+{
+	const auto found = images_.find(name);
+	if (found == images_.end()) return "MOSAIC has no icon with this name";
+	if (svg.size() > kLongestFile) return "its file is too long";
+	RemoveNotes(svg);
+	if (HasStyleSheet(svg)) return "it has a style sheet: write the colours into the shapes";
+	ReplaceAll(svg, "currentColor", kLightPart);   // many free icons leave their colour to the page
+	std::unique_ptr<NSVGimage, Delete> image(nsvgParse(svg.data(), "px", 96.0f));   // changes its input
+	if (!image) return "it cannot be read";
+	std::string problem = ProblemOf(*image);
+	if (problem.empty()) found->second = std::move(image);
+	return problem;
+}
+
 void IconSet::Draw(ImDrawList* draw, std::string_view name, ImVec2 centre, float size, float opacity) const
 {
 	const auto found = images_.find(name);
@@ -60,6 +147,7 @@ void IconSet::Draw(ImDrawList* draw, std::string_view name, ImVec2 centre, float
 	const ImVec2 origin(centre.x - image.width * scale * 0.5f, centre.y - image.height * scale * 0.5f);
 	for (const NSVGshape* shape = image.shapes; shape; shape = shape->next)
 	{
+		if (!IsVisible(*shape)) continue;
 		for (const NSVGpath* path = shape->paths; path; path = path->next)
 		{
 			if (shape->fill.type == NSVG_PAINT_COLOR)

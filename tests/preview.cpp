@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|question|list|polls|graph|bars|dataviews> [theme.txt]
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|question|list|polls|graph|bars|dataviews> [theme.txt [folder with icons]]
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -329,12 +330,19 @@ namespace
 	}
 
 	// What to draw in every frame.
-	std::function<void(float)> Scene(const std::string& name)
+	std::function<void(float)> Scene(const std::string& name, const std::string& iconFolder)
 	{
 		if (name == "population" || name == "button")
 			return [panel = Population::Panel(name == "population"), view = Population::BuildView(ExampleCity(), {})](float scale) mutable {
 				panel.Draw(view, Population::EnglishTexts(), scale); };
 		const auto icons = std::make_shared<IconSet>();
+		if (!iconFolder.empty())
+			for (const auto& entry : std::filesystem::directory_iterator(iconFolder))
+			{
+				std::ifstream file(entry.path(), std::ios::binary);
+				const std::string problem = icons->Replace(entry.path().stem().string(), std::string(std::istreambuf_iterator<char>(file), {}));
+				if (!problem.empty()) std::printf("%s: %s\n", entry.path().string().c_str(), problem.c_str());
+			}
 		if (name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain")
 			return [icons, name, content = std::make_shared<Catalogue::Content>(ExampleContent()), panel = std::make_shared<Catalogue::Panel>(),
 				frame = 0](float scale) mutable {
@@ -481,7 +489,7 @@ int main(int count, char** arguments)
 	const Texture fontTexture{ font, fontWidth, fontHeight };
 	io.Fonts->SetTexID(IdOf(fontTexture));
 
-	const std::function<void(float)> draw = Scene(name);
+	const std::function<void(float)> draw = Scene(name, count > 6 ? arguments[6] : "");
 	for (int frame = 0; frame < 8; ++frame)      // ImGui shows a new window from its second frame; a click needs some more
 	{
 		ImGui::NewFrame();
