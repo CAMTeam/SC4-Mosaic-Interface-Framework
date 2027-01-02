@@ -515,7 +515,10 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	}
 	// The creator of the window has drawn its buttons for its background.
 	if (dialog.look.hasOwnBackground) for (Control& control : dialog.controls) control.icon = {};
-	if (!dialog.isModal) Trim(dialog, BackgroundOf(window));
+	// The windows of the options fill the whole screen, and only a group in them can be seen (UI scripts 0x0A7DF315 and 0x8A7E052F).
+	const auto source = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
+	const bool isFilled = source && source->GetWinGenFlag(cIGZWinGen::WinGenFlag_Fill);
+	if (!dialog.isModal || (!isCanvas && !isFilled)) Trim(dialog, BackgroundOf(window));
 	if (!dialog.look.hasOwnBackground && !isCanvas)
 	{
 		if (window.GetID() == kEstablishCity) Loosen(dialog, kTitleBottom, kLoose);
