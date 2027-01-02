@@ -121,6 +121,7 @@ namespace
 		Check(place.Bottom() <= original.Bottom() + 1 && place.top <= original.top && place.left <= original.left && place.Right() >= original.Right(), "it grows upwards and covers the original");
 		Check(Region::PlaceCity({ 800, 60, 258, 239 }, 450, 470, 1920, 40).top == 40, "no room above: down");
 		Check(Region::PlaceCity({ 800, 20, 258, 239 }, 450, 470, 1920, 40).top == 20, "the original under a bar");
+		Check(Region::PlaceCity({ 800, -100, 258, 239 }, 450, 470, 1920, 40).top == 0, "the original partly above the screen");
 
 		RegionalCityData data;
 		Check(!BuildCity(data, kEnglish).founded && BuildCity(data, kEnglish).name.empty(), "no city yet");

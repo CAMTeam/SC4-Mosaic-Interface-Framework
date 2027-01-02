@@ -9,6 +9,7 @@
 // window in the game. Not yet tested in game.
 
 #include "city/StatusReader.h"
+#include "catalogue/CatalogueModel.h"
 #include "core/Locale.h"
 
 #include "cIGZDate.h"
@@ -78,7 +79,7 @@ bool City::ReadStatus(cISC4City& city, StatusData& data)
 
 	cRZBaseString name;
 	city.GetCityName(name);
-	data.cityName.assign(name.ToChar(), name.Strlen());
+	data.cityName = Catalogue::ToUtf8({ name.ToChar(), name.Strlen() });
 	data.date = Locale::FormatDate(today->Year(), today->Month(), today->DayOfMonth());
 	data.founded = city.GetEstablished();
 	data.speed = ReadSpeed(*simulator);
