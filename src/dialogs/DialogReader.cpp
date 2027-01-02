@@ -14,8 +14,8 @@
 //  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF) and EnumChildren: without a new reference.
 //  * A control without a private buffer is painted into the one around it (0x0099C6F8).
 //  * The picture of a window (cGZWinGen) is drawn in one of three ways (0x0099969D): 0 side by side, 1 once, 2 in three by three
-//    parts of which only the corners keep their size (0x008D8800). Without a picture it is filled, unless the flag 0x2000 is
-//    set (0x00999743 to 0x0099977D), and with 0x8000 nothing is painted (0x009995F0). So WinGenFlag_Fill and WinGenFlag_Paint
+//    parts of which only the corners keep their size (0x008D8800). Without a picture it is filled with a colour. With the
+//    flag 0x2000 it has neither (0x00999666, 0x0099977D), and with 0x8000 nothing is painted (0x009995F0). So WinGenFlag_Fill and WinGenFlag_Paint
 //    of gzcom-dll mean the opposite of their names: "fill=no" in a UI script sets the first.
 //  * Lists, drop-down lists, pages of text (cGZWinHTML) and everything else without a model here are shown as the game
 //    paints them. A mouse message has the place in the control, a wheel message also the turn in its last word.
@@ -194,20 +194,21 @@ namespace
 		return {};
 	}
 
-	// The picture of a window, which its controls are in front of. Null when it has none.
-	cIGZBuffer* FrameOf(cIGZWin& window, uint32_t& way)
-	{
-		cIGZBuffer* picture = nullptr;
-		const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
-		// Only the one with two arguments (0x0099911A): the other (0x00999131) crashes when there is no picture.
-		return frame && frame->GetBackgroundBitmap(way, &picture) ? picture : nullptr;
-	}
-
-	// True when it has a colour of its own where it has no picture.
+	// True when it paints its ground: its picture, or else a colour.
 	bool IsFilled(cIGZWin& window)
 	{
 		const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
 		return frame && !frame->GetWinGenFlag(cIGZWinGen::WinGenFlag_Fill) && !frame->GetWinGenFlag(cIGZWinGen::WinGenFlag_Paint);
+	}
+
+	// The picture of a window, which its controls are in front of. Null when it has none or does not show it.
+	cIGZBuffer* FrameOf(cIGZWin& window, uint32_t& way)
+	{
+		if (!IsFilled(window)) return nullptr;
+		cIGZBuffer* picture = nullptr;
+		const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
+		// Only the one with two arguments (0x0099911A): the other (0x00999131) crashes when there is no picture.
+		return frame && frame->GetBackgroundBitmap(way, &picture) ? picture : nullptr;
 	}
 
 	void ReadFill(cIGZWin& window, Control& control)
@@ -371,6 +372,7 @@ namespace
 			const bool isRepeated = way == kFrameWay || way == kTiledWay;
 			if (background.Width() > 0) background = isRepeated ? whole : Common(background, whole);
 		}
+		else if (IsFilled(window)) return whole;
 		for (const auto& child : ChildrenOf(window))
 		{
 			if (!child->IsVisible()) continue;
