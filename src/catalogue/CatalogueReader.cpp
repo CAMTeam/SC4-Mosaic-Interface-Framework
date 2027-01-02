@@ -12,11 +12,15 @@
 //    a disaster must have 0x8A416A99 (0x0078F030).
 //  * Submenus: exemplars of the first group with the class 1 (0x8A2602CC). Networks with the class 2 and plants are in the
 //    submenu 0x8A2602CA.
+//  * Values in the texts, such as #m:ea54d286#: 0x0078EAC0. Money or a number, decimals with two digits, and the first value of a
+//    property with several (0x0078D810).
 // Confidence: probable. The submenus, networks and plants are not yet tested in game.
 
 #include "catalogue/CatalogueReader.h"
 #include "catalogue/Exemplar.h"
+#include "core/Locale.h"
 #include "core/Log.h"
+#include "statistics/StatisticsModel.h"
 
 #include "cIGZPersistResourceKeyFilter.h"
 #include "cIGZPersistResourceKeyList.h"
@@ -34,6 +38,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 
 namespace
 {
@@ -134,11 +139,24 @@ namespace
 		return traits;
 	}
 
+	// A text of an item with its values, such as the monthly cost of a building.
+	std::string TextOf(const Exemplar& exemplar, uint32_t keyProperty, uint32_t textProperty)
+	{
+		const Population::NumberStyle style = Locale::WindowsNumberStyle();
+		return FillValues(exemplar.Text(keyProperty, textProperty), [&](uint32_t property, bool isMoney) -> std::optional<std::string> {
+			const auto amount = exemplar.AmountOf(property);
+			if (!amount) return {};
+			constexpr float kHundredths = 0.01f;   // the game writes decimals with two digits
+			const double size = isMoney ? std::abs(amount->value) : amount->value;
+			const std::string number = amount->hasDecimals ? Statistics::Format(static_cast<float>(size), kHundredths, style) : Population::FormatNumber(static_cast<int64_t>(size), style);
+			return isMoney ? (amount->value < 0.0 ? "-\xC2\xA7" : "\xC2\xA7") + number : number; });
+	}
+
 	// What every item of a menu has. False when it has no name.
 	bool ReadItem(const Exemplar& exemplar, Item& item)
 	{
-		item.name = exemplar.Text(kUserVisibleName, kItemName);
-		item.description = exemplar.Text(kItemDescriptionKey, kItemDescription);
+		item.name = TextOf(exemplar, kUserVisibleName, kItemName);
+		item.description = TextOf(exemplar, kItemDescriptionKey, kItemDescription);
 		item.icon = exemplar.Number(kItemIcon, kDefaultIcon);
 		Prepare(item);
 		return !item.name.empty();
@@ -205,7 +223,7 @@ void Catalogue::CatalogueReader::ReadSubmenu(const Exemplar& exemplar, const cGZ
 	submenu.icon = exemplar.Number(kItemIcon, kDefaultIcon);
 	submenu.order = static_cast<int32_t>(exemplar.Number(kItemOrder, kDefaultMenuItemOrder));
 	submenu.name = exemplar.Text(kUserVisibleName, kItemName);
-	submenu.description = exemplar.Text(kItemDescriptionKey, kItemDescription);
+	submenu.description = TextOf(exemplar, kItemDescriptionKey, kItemDescription);
 	content_.submenus.Add(std::move(submenu));
 }
 

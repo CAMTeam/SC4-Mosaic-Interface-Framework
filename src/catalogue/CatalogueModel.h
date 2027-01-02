@@ -5,6 +5,7 @@
 #include "city/CityTexts.h"
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -81,6 +82,10 @@ namespace Catalogue
 	std::string ToUtf8(std::string_view text);
 	// Without the line breaks of texts that the original shows in a narrow window.
 	std::string OneLine(std::string_view text);
+
+	// Puts the values of an item into its text, as the game does (0x0078EAC0): "#m:ea54d286#" is its property 0xEA54D286 as
+	// money, and "#d:27812852#" a plain number. `valueOf` writes one; without an answer the text stays as it is.
+	std::string FillValues(std::string_view text, const std::function<std::optional<std::string>(uint32_t property, bool isMoney)>& valueOf);
 
 	void Prepare(Item& item);
 
