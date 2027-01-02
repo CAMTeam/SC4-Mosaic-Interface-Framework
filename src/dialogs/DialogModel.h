@@ -43,6 +43,7 @@ namespace Dialogs
 		int32_t shiftX = 0, shiftY = 0;
 		bool takesMouse = true;     // false when the original lets the mouse through: then it cannot be used
 		bool isOnlyIfPainted = false;   // a canvas that is empty until the game paints something into it
+		bool isLive = false;        // a canvas that the game draws on the screen only: nothing may be over it
 		bool isBackground = false;  // a picture behind the others, which never changes
 		bool isTiled = false;       // a background that is repeated until its area is full
 		bool isFrame = false;       // a background in three by three parts: only the corners keep their size
@@ -152,6 +153,10 @@ namespace Dialogs
 
 	// How far a window can go along one side of the screen, at most `wanted`. The original goes the same way.
 	int32_t WayTo(float from, float size, float wanted, float lowest, float highest);
+
+	// The window in rectangles, without the places of its live canvases. They are in pixels of the window.
+	std::vector<Area> GroundOf(const Dialog& dialog);
+	bool HasLive(const Dialog& dialog);
 
 	// Where a window of this size begins so that it is in the middle of the original and inside the screen, and covers it.
 	float Position(float originalFrom, float originalSize, float size, float screen);

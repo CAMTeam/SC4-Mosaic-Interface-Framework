@@ -23,7 +23,7 @@ void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog, bool onlyMov
 	{
 		const bool isCanvas = control.kind == Kind::Canvas;
 		const bool hasPicture = control.kind == Kind::Picture || isCanvas || (control.kind == Kind::Button && control.text.empty() && control.icon.empty());
-		if (!hasPicture || (onlyMoving && (!isCanvas || control.area.Width() * control.area.Height() > kLargestMoving))) continue;
+		if (!hasPicture || control.isLive || (onlyMoving && (!isCanvas || control.area.Width() * control.area.Height() > kLargestMoving))) continue;
 		Area part;
 		const auto image = ImageOf(window, control, part);
 		// A background never changes, and is large.

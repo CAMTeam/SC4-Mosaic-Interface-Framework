@@ -349,6 +349,32 @@ float Dialogs::ScaleOf(const Area& dialog, float wanted, float screenWidth, floa
 	return std::max(std::min(wanted, largest), 1.0f);
 }
 
+bool Dialogs::HasLive(const Dialog& dialog)
+{
+	return std::any_of(dialog.controls.begin(), dialog.controls.end(), [](const Control& control) { return control.isLive; });
+}
+
+std::vector<Dialogs::Area> Dialogs::GroundOf(const Dialog& dialog)
+{
+	std::vector<Area> ground{ { 0, 0, dialog.place.Width(), dialog.place.Height() } };
+	for (const Control& control : dialog.controls)
+	{
+		if (!control.isLive) continue;
+		std::vector<Area> rest;
+		for (const Area& area : ground)
+		{
+			const Area hole = Common(control.area, area);
+			if (hole.Width() <= 0 || hole.Height() <= 0) { rest.push_back(area); continue; }
+			// Above, below, and beside it.
+			for (const Area& part : { Area{ area.left, area.top, area.right, hole.top }, Area{ area.left, hole.bottom, area.right, area.bottom },
+				Area{ area.left, hole.top, hole.left, hole.bottom }, Area{ hole.right, hole.top, area.right, hole.bottom } })
+				if (part.Width() > 0 && part.Height() > 0) rest.push_back(part);
+		}
+		ground = std::move(rest);
+	}
+	return ground;
+}
+
 int32_t Dialogs::WayTo(float from, float size, float wanted, float lowest, float highest)
 {
 	const float way = wanted < 0.0f ? std::max(wanted, std::min(lowest - from, 0.0f)) : std::min(wanted, std::max(highest - size - from, 0.0f));

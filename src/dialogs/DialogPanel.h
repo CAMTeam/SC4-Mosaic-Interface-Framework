@@ -29,6 +29,7 @@ namespace Dialogs
 	private:
 		struct Frame;
 
+		void FillGround(Frame& frame, const std::vector<Area>& ground, ImVec2 at, ImVec2 end, int32_t bottom, ImU32 colour);
 		void Move(Frame& frame, ImVec2 at, ImVec2 size, float top, float bottom);
 		void DrawText(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawEdit(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
