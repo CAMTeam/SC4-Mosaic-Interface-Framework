@@ -41,7 +41,7 @@ void Region::Feature::Render()
 		const ImVec2 screen = ImGui::GetIO().DisplaySize;
 		const City::Places places = City::PlacesFor(Theme::layout, { screen.x, screen.y, scale }, City::Bar::ToolbarWidth(City::RegionToolbar(), scale), 0.0f, false);
 		if (!city_) panel_.HideCity();
-		else if (const uint32_t button = panel_.DrawCity(*city_, texts_, scale, places.top, places.bottom)) clicked_ = { City::ActionKind::Region, button };
+		else if (const uint32_t button = panel_.DrawCity(*city_, texts_, scale, places.top, windows_.IsDialogOpen())) clicked_ = { City::ActionKind::Region, button };
 		if (const City::Click click = bar_.Draw(status_, marks_, texts_, scale, places); click.action.kind != City::ActionKind::None) clicked_ = click.action;
 		windows_.RenderWindows(scale, places.top, places.windows.bottom);
 		const bool isTransport = std::find(marks_.on.begin(), marks_.on.end(), City::RegionButton::kTransport) != marks_.on.end();
@@ -63,7 +63,7 @@ void Region::Feature::Work()
 	if (!hasTexts_) texts_ = City::LoadTexts();
 	hasTexts_ = true;
 	const City::Action action = std::exchange(clicked_, {});
-	if (!windows_.IsDialogOpen()) Do(*region, action);   // the original buttons do not work behind a dialog either
+	if (!manager->IsModal()) Do(*region, action);   // the original buttons do not work behind a dialog either
 	if (isOriginal_)
 	{
 		windows_.Forget();
@@ -107,5 +107,5 @@ void Region::Feature::Close()
 	city_.reset();
 	clicked_ = {};
 	nextRead_ = 0;
-	asked_ = isOpen_ = isShown_ = showsOriginal_ = false;
+	asked_ = isOpen_ = isShown_ = isOriginal_ = showsOriginal_ = false;   // the original only for this visit, as in a city
 }

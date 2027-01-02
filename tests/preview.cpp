@@ -502,7 +502,7 @@ namespace
 				window.original = { 840.0f * scale, 420.0f * scale, window.city.founded ? 258.0f : 216.0f, window.city.founded ? 239.0f : 155.0f };
 				bar->Draw(status, { { City::RegionButton::kNames, City::RegionButton::kTransport }, { City::RegionButton::kDelete } }, City::EnglishTexts(), scale, places);
 				panel.DrawLegend(City::EnglishTexts(), scale, places.windows.bottom);
-				panel.DrawCity(window, City::EnglishTexts(), scale, places.top, places.bottom); };
+				panel.DrawCity(window, City::EnglishTexts(), scale, places.top); };
 		}
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		// With everything that a theme can move: "layout" with the items of a tool, "layoutwindow" with the budget.

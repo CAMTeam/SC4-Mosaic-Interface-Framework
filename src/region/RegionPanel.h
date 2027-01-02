@@ -18,6 +18,10 @@ namespace Region
 		bool canDelete = false;
 	};
 
+	// Where the window of a city of this size is. Its lower edge is that of the original, which is at the middle of the chosen
+	// place: a second click there plays the city. It covers the original and is not above `top` when there is room.
+	City::Box PlaceCity(const City::Box& original, float width, float height, float screenWidth, float top);
+
 	class Panel
 	{
 	public:
@@ -25,8 +29,8 @@ namespace Region
 
 		// Call in every frame without a city.
 		void HideCity() { hadCity_ = false; }
-		// Between `top` and `bottom`. Returns the button that was clicked, 0 for none.
-		uint32_t DrawCity(const CityWindow& window, const City::Texts& texts, float scale, float top, float bottom);
+		// `isBehind`: a dialog waits for the player. Returns the button that was clicked, 0 for none.
+		uint32_t DrawCity(const CityWindow& window, const City::Texts& texts, float scale, float top, bool isBehind = false);
 		// In the corner at the right, over `bottom`.
 		void DrawLegend(const City::Texts& texts, float scale, float bottom);
 

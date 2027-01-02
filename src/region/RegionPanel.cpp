@@ -71,7 +71,15 @@ namespace
 	ImU32 Solid(uint32_t rgb) { return IM_COL32(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, 255); }
 }
 
-uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& texts, float scale, float top, float bottom)
+City::Box Region::PlaceCity(const City::Box& original, float width, float height, float screenWidth, float top)
+{
+	constexpr float kMargin = 1.0f;   // nothing of the original may be seen at the edge
+	const float w = std::max(width, original.width + kMargin * 2.0f), h = std::max(height, original.height + kMargin * 2.0f);
+	const float left = std::floor(Dialogs::Position(original.left, original.width, w, screenWidth));
+	return { left, std::floor(std::min(std::max(original.Bottom() + kMargin - h, top), original.top)), w, h };
+}
+
+uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& texts, float scale, float top, bool isBehind)
 {
 	const City::RegionalCity& city = window.city;
 	struct Row { Text label; const std::string& value; ImU32 colour; };
@@ -86,10 +94,8 @@ uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& te
 	const float header = Size::kHeader * scale, row = Size::kRow * scale, pad = Size::kPadding * scale, button = Size::kButton * scale, gap = Size::kGap * scale;
 	const float mayor = city.founded ? row : 0.0f;
 	const float needed = header + gap + mayor + row * static_cast<float>(rowCount) + gap + (button + gap) * 2.0f;
-	const ImVec2 size(std::max(Size::kWidth * scale, window.original.width + 2.0f), std::max(needed, window.original.height + 2.0f));
-	const float highest = window.original.top >= top ? top : 0.0f;
-	const ImVec2 at(std::floor(Dialogs::Position(window.original.left, window.original.width, size.x, ImGui::GetIO().DisplaySize.x)),
-		std::floor(highest + Dialogs::Position(window.original.top - highest, window.original.height, size.y, bottom - highest)));
+	const City::Box place = PlaceCity(window.original, Size::kWidth * scale, needed, ImGui::GetIO().DisplaySize.x, top);
+	const ImVec2 at(place.left, place.top), size(place.width, place.height);
 	const ImVec2 end(at.x + size.x, at.y + size.y);
 	uint32_t clicked = 0;
 
@@ -97,9 +103,9 @@ uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& te
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
 	// Over the bars, where the original can be too.
-	if (!hadCity_) ImGui::SetNextWindowFocus();
+	if (!hadCity_ && !isBehind) ImGui::SetNextWindowFocus();
 	hadCity_ = true;
-	if (ImGui::Begin("##SC4MosaicRegionCity", nullptr, kWindowFlags & ~ImGuiWindowFlags_NoBringToFrontOnFocus))
+	if (ImGui::Begin("##SC4MosaicRegionCity", nullptr, (kWindowFlags & ~ImGuiWindowFlags_NoBringToFrontOnFocus) | (isBehind ? ImGuiWindowFlags_NoInputs : 0)))
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
 		const float left = at.x + pad, right = end.x - pad;

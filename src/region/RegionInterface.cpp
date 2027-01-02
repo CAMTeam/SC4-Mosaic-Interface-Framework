@@ -10,6 +10,7 @@
 // Confidence: probable. Not yet tested in game.
 
 #include "region/RegionInterface.h"
+#include "catalogue/CatalogueModel.h"
 #include "dialogs/DialogReader.h"
 
 #include "cIGZWin.h"
@@ -65,12 +66,18 @@ namespace
 
 	const uint8_t* PointerAt(const void* object, std::size_t offset) { return *reinterpret_cast<const uint8_t* const*>(static_cast<const uint8_t*>(object) + offset); }
 
-	// Null when there has never been a city at the chosen place.
-	cISC4RegionalCity* ChosenCity(const cIGZWin& region)
+	// Null when the player has chosen none.
+	const uint8_t* ChosenPlace(const cIGZWin& region)
 	{
 		if (*reinterpret_cast<const uintptr_t*>(&region) != kRegionTable) return nullptr;
 		const uint8_t* const map = PointerAt(&region, kMapOffset);
-		const uint8_t* const chosen = map ? PointerAt(map, kChosenOffset) : nullptr;
+		return map ? PointerAt(map, kChosenOffset) : nullptr;
+	}
+
+	// Null when there has never been a city at the chosen place.
+	cISC4RegionalCity* ChosenCity(const cIGZWin& region)
+	{
+		const uint8_t* const chosen = ChosenPlace(region);
 		cISC4Region* const cities = ActiveRegion();
 		if (!chosen || !cities) return nullptr;
 		const auto at = [chosen](std::size_t offset) { return *reinterpret_cast<const uint32_t*>(chosen + offset); };
@@ -82,7 +89,7 @@ namespace
 	{
 		cRZBaseString text;
 		get(text);
-		return { text.ToChar(), text.Strlen() };
+		return Catalogue::ToUtf8({ text.ToChar(), text.Strlen() });
 	}
 }
 
@@ -115,7 +122,7 @@ bool Region::Interface::Read(City::RegionData& data)
 {
 	cISC4Region* const region = ActiveRegion();
 	if (!region) return false;
-	if (const SC4String* const name = region->GetName()) data.name.assign(name->ToChar(), name->Strlen());
+	if (const SC4String* const name = region->GetName()) data.name = Catalogue::ToUtf8({ name->ToChar(), name->Strlen() });
 	SC4List<cRZAutoRefCount<cISC4RegionalCity>> cities;
 	region->GetAllCities(cities);
 	for (const auto& city : cities)
@@ -168,6 +175,9 @@ std::optional<Region::CityWindow> Region::Interface::ReadCity(cIGZWin& region, P
 
 void Region::Interface::Press(cIGZWin& region, uint32_t button)
 {
+	// The handler of the original does not check that a place is chosen.
+	const bool needsPlace = button == CityButton::kPlay || button == CityButton::kImport || button == CityButton::kDelete;
+	if (needsPlace && !ChosenPlace(region)) return;
 	if (cIGZWinMgr* const manager = region.GetWindowManager())
 		manager->PostMessageToTarget(&region, cIGZWin::tWinProcMessageTypes::Command, cIGZWinBtn::tBtnWinProcCommands::Activated, button, 0);
 }
@@ -178,6 +188,7 @@ void Region::Interface::Switch(cIGZWin& region, uint32_t button)
 	cIGZWinMgr* const manager = region.GetWindowManager();
 	if (!original || !manager) return;
 	original->SetChecked(!original->IsChecked());
+	// The button may have sent the one of the boundaries itself. Twice does no harm: the game only reads the button.
 	const uint32_t command = button == City::RegionButton::kBoundaries ? kSwitched : cIGZWinBtn::tBtnWinProcCommands::Activated;
 	manager->PostMessageToTarget(&region, cIGZWin::tWinProcMessageTypes::Command, command, button, 0);
 }

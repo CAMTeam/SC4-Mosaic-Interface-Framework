@@ -5,6 +5,7 @@
 #include "city/StatusModel.h"
 #include "city/Tools.h"
 #include "icons/IconSet.h"
+#include "region/RegionPanel.h"
 
 #include <cmath>
 #include <cstdio>
@@ -111,6 +112,15 @@ namespace
 		}
 		Check(buttons == kRegionButtons, "every function of the original region view");
 		Check(hasSettings && hasOriginal, "the settings and the way back");
+
+		// Those of the window of a city, from the UI scripts 0xCA539340 and 0x0A8CD184.
+		using namespace Region::CityButton;
+		Check(kPlay == 0x4A560000 && kClose == 0x4A560001 && kImport == 0x4A560002 && kDelete == 0x4A560003, "the buttons of a city");
+		const Box original{ 800, 400, 258, 239 };
+		const Box place = Region::PlaceCity(original, 450, 470, 1920, 0);
+		Check(place.Bottom() <= original.Bottom() + 1 && place.top <= original.top && place.left <= original.left && place.Right() >= original.Right(), "it grows upwards and covers the original");
+		Check(Region::PlaceCity({ 800, 60, 258, 239 }, 450, 470, 1920, 40).top == 40, "no room above: down");
+		Check(Region::PlaceCity({ 800, 20, 258, 239 }, 450, 470, 1920, 40).top == 20, "the original under a bar");
 
 		RegionalCityData data;
 		Check(!BuildCity(data, kEnglish).founded && BuildCity(data, kEnglish).name.empty(), "no city yet");
