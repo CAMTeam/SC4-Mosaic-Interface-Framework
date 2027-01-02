@@ -170,7 +170,7 @@ private:
 	{
 		const auto askForWork = [this] { isWorkWanted_ = true; };
 		ui_ = std::make_unique<Ui>(*imgui_, settings.scale);
-		themes_ = std::make_unique<Themes::Feature>(*ui_, Themes::Parse(settings.theme), askForWork);
+		themes_ = std::make_unique<Themes::Feature>(*ui_, Themes::Parse(settings.theme), Theme::ParseEdge(settings.bars), askForWork);
 		if (settings.populationPanelEnabled)
 			population_ = std::make_unique<Population::Feature>(*ui_, settings.populationPanelStartsOpen);
 		if (settings.cityInterfaceEnabled)

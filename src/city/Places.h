@@ -11,6 +11,7 @@ namespace City
 		constexpr float kStatus = 40.0f;
 		constexpr float kToolbar = 56.0f;   // its height
 		constexpr float kGap = 6.0f;        // between two things
+		constexpr float kTaskbar = 48.0f;   // the one of Windows 11, which grows with the resolution as MOSAIC does
 	}
 
 	struct Box

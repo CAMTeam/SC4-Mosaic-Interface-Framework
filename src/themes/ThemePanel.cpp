@@ -2,6 +2,7 @@
 #include "core/Theme.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace
 {
@@ -79,21 +80,43 @@ namespace
 		if (name + ImGui::CalcTextSize(theme.file.name.c_str()).x > to.x - pad && ImGui::IsItemHovered()) Theme::WholeTextTip(theme.file.name);
 		return isClicked;
 	}
+
+	// The three positions of the bars beside each other.
+	std::optional<Theme::Edge> DrawEdges(Theme::Edge chosen, const City::Texts& texts, ImVec2 from, ImVec2 to)
+	{
+		ImDrawList* const draw = ImGui::GetWindowDrawList();
+		std::optional<Theme::Edge> clicked;
+		const float width = (to.x - from.x) / 3.0f;
+		float x = from.x;
+		for (const auto& [edge, text] : { std::pair(Theme::Edge::AsTheme, Text::AsTheme), std::pair(Theme::Edge::Top, Text::AtTop), std::pair(Theme::Edge::Bottom, Text::AtBottom) })
+		{
+			const ImVec2 left(x, from.y), right(x + width, to.y);
+			const std::string& name = Get(texts, text);
+			if (edge == chosen) draw->AddRectFilled(left, right, Theme::palette.open);
+			if (Theme::HotArea(draw, Theme::Written(edge).data(), left, right)) clicked = edge;
+			Theme::TextAt(draw, x + (width - ImGui::CalcTextSize(name.c_str()).x) * 0.5f, (from.y + to.y) * 0.5f, edge == chosen ? Theme::palette.strong : Theme::palette.text, name);
+			draw->AddRect(left, right, Theme::palette.edge);
+			x += width;
+		}
+		return clicked;
+	}
 }
 
-std::optional<uint32_t> Themes::Panel::Draw(const std::vector<Entry>& themes, uint32_t chosen, const City::Texts& texts, float scale)
+Themes::Panel::Choice Themes::Panel::Draw(const std::vector<Entry>& themes, uint32_t chosen, Theme::Edge bars, const City::Texts& texts, float scale)
 {
-	if (!open_) return std::nullopt;
+	if (!open_) return {};
 	const StyleScope style(scale);
 	const Theme::ImGuiColours colours;
 	const float width = Size::kWidth * scale, header = Size::kHeader * scale, pad = Size::kPadding * scale;
 	const float list = static_cast<float>(std::min(themes.size(), Size::kMostRows)) * Size::kRow * scale;
 	const std::string& note = Get(texts, Text::AboutThemes);
 	const float small = Size::kSmallText * scale;
-	const float noteHeight = ImGui::GetFont()->CalcTextSizeA(small, FLT_MAX, width - pad * 2.0f, note.c_str()).y + pad * 2.0f;
-	const ImVec2 screen = ImGui::GetIO().DisplaySize, size(width, header * 2.0f + list + noteHeight);
+	const std::string& barsNote = Get(texts, Text::AboutBarPosition);
+	const auto heightOf = [&](const std::string& text) { return ImGui::GetFont()->CalcTextSizeA(small, FLT_MAX, width - pad * 2.0f, text.c_str()).y + pad * 2.0f; };
+	const float noteHeight = heightOf(note), row = Size::kRow * scale;
+	const ImVec2 screen = ImGui::GetIO().DisplaySize, size(width, header * 3.0f + list + noteHeight + row + heightOf(barsNote));
 	const ImVec2 at = movable_.Place(ImVec2((screen.x - size.x) * 0.5f, std::max((screen.y - size.y) * 0.5f, 0.0f)), size), end(at.x + size.x, at.y + size.y);
-	std::optional<uint32_t> clicked;
+	Choice clicked;
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);
 	if (isNew_) ImGui::SetNextWindowFocus();   // over the other windows
@@ -111,12 +134,17 @@ std::optional<uint32_t> Themes::Panel::Draw(const std::vector<Entry>& themes, ui
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
 		if (ImGui::BeginChild("list", ImVec2(width, list), ImGuiChildFlags_None, ImGuiWindowFlags_NoNav))
 			for (const Entry& theme : themes)
-				if (DrawRow(theme, theme.id == chosen, ImGui::GetContentRegionAvail().x, scale)) clicked = theme.id;
+				if (DrawRow(theme, theme.id == chosen, ImGui::GetContentRegionAvail().x, scale)) clicked.theme = theme.id;
 		ImGui::EndChild();
 		ImGui::PopStyleVar();
 		const float line = at.y + header * 2.0f + list;
 		draw->AddLine(ImVec2(at.x, line), ImVec2(end.x, line), Theme::palette.line);
 		draw->AddText(nullptr, small, ImVec2(at.x + pad, line + pad), Theme::palette.quiet, note.c_str(), nullptr, width - pad * 2.0f);
+		const float second = line + noteHeight, edges = second + header;
+		draw->AddLine(ImVec2(at.x, second), ImVec2(end.x, second), Theme::palette.line);
+		Theme::TextAt(draw, at.x + pad, second + header * 0.5f, Theme::palette.strong, Get(texts, Text::BarPosition));
+		clicked.bars = DrawEdges(bars, texts, ImVec2(at.x + pad, edges), ImVec2(end.x - pad, edges + row));
+		draw->AddText(nullptr, small, ImVec2(at.x + pad, edges + row + pad), Theme::palette.quiet, barsNote.c_str(), nullptr, width - pad * 2.0f);
 		draw->AddRect(at, end, Theme::palette.edge);
 		movable_.Follow(header);
 	}

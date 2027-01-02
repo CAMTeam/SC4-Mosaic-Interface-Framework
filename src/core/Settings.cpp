@@ -12,12 +12,27 @@ namespace
 	constexpr const wchar_t* kChoicesFile = L"SC4Mosaic_Choices.ini";
 	constexpr const wchar_t* kThemeSection = L"Theme";
 	constexpr const wchar_t* kThemeKey = L"Chosen";
+	constexpr const wchar_t* kBarsSection = L"Bars";
+	constexpr const wchar_t* kBarsKey = L"Position";
 
 	std::wstring Read(const std::filesystem::path& ini, const wchar_t* section, const wchar_t* key, const wchar_t* fallback)
 	{
 		wchar_t value[32]{};
 		GetPrivateProfileStringW(section, key, fallback, value, static_cast<DWORD>(std::size(value)), ini.c_str());
 		return value;
+	}
+
+	std::string ReadChoice(const wchar_t* section, const wchar_t* key)
+	{
+		std::string choice;
+		for (const wchar_t letter : Read(ModulePath::NextToDll(kChoicesFile), section, key, L"")) choice += letter < 128 ? static_cast<char>(letter) : '?';
+		return choice;
+	}
+
+	bool SaveChoice(const wchar_t* section, const wchar_t* key, const std::string& choice)
+	{
+		const std::filesystem::path ini = ModulePath::NextToDll(kChoicesFile);
+		return !ini.empty() && WritePrivateProfileStringW(section, key, std::wstring(choice.begin(), choice.end()).c_str(), ini.c_str());
 	}
 
 	bool ReadBool(const std::filesystem::path& ini, const wchar_t* section, const wchar_t* key, bool fallback)
@@ -37,11 +52,8 @@ namespace
 	}
 }
 
-bool Settings::SaveTheme(const std::string& theme)
-{
-	const std::filesystem::path ini = ModulePath::NextToDll(kChoicesFile);
-	return !ini.empty() && WritePrivateProfileStringW(kThemeSection, kThemeKey, std::wstring(theme.begin(), theme.end()).c_str(), ini.c_str());
-}
+bool Settings::SaveTheme(const std::string& theme) { return SaveChoice(kThemeSection, kThemeKey, theme); }
+bool Settings::SaveBars(const std::string& bars) { return SaveChoice(kBarsSection, kBarsKey, bars); }
 
 Settings Settings::Load()
 {
@@ -53,6 +65,7 @@ Settings Settings::Load()
 	settings.regionInterfaceEnabled = ReadBool(ini, L"RegionInterface", L"Enabled", settings.regionInterfaceEnabled);
 	settings.populationPanelEnabled = ReadBool(ini, L"PopulationPanel", L"Enabled", settings.populationPanelEnabled);
 	settings.populationPanelStartsOpen = ReadBool(ini, L"PopulationPanel", L"StartOpen", settings.populationPanelStartsOpen);
-	for (const wchar_t letter : Read(ModulePath::NextToDll(kChoicesFile), kThemeSection, kThemeKey, L"")) settings.theme += letter < 128 ? static_cast<char>(letter) : '?';
+	settings.theme = ReadChoice(kThemeSection, kThemeKey);
+	settings.bars = ReadChoice(kBarsSection, kBarsKey);
 	return settings;
 }

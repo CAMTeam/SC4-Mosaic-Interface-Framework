@@ -76,6 +76,8 @@ to the edge without it. Windows of the game move out of the way of the bars. The
 opens windows of its own there. On a screen that is narrower than the toolbar, its left and right make no
 difference. The bars of the region view follow too.
 
+The player can put the bars and the map at the top or at the bottom in *MOSAIC settings*. Then only the sides are those of the theme.
+
 ## Good to know
 
 - Windows that MOSAIC draws over an original one are never transparent: query windows, dialogs, advisors, news and others.

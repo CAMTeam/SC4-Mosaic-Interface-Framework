@@ -11,8 +11,8 @@ namespace Themes
 	class Feature
 	{
 	public:
-		// Uses the theme `chosen`. `askForWork` must make the game call Work() soon, outside of drawing.
-		Feature(Ui& ui, uint32_t chosen, std::function<void()> askForWork);
+		// Uses the theme `chosen` with the bars at `bars`. `askForWork` must make the game call Work() soon, outside of drawing.
+		Feature(Ui& ui, uint32_t chosen, Theme::Edge bars, std::function<void()> askForWork);
 
 		// Those of the theme. Every window draws them from here, so they change everywhere.
 		const IconSet& Icons() const { return icons_; }
@@ -32,6 +32,7 @@ namespace Themes
 		City::Texts texts_;
 		std::vector<Entry> themes_;
 		uint32_t chosen_ = kStandard;
-		std::optional<uint32_t> wanted_;
+		Theme::Edge bars_;
+		Panel::Choice wanted_;
 	};
 }

@@ -1,0 +1,1 @@
+Choose Top when the taskbar of Windows covers the lower edge of the game.

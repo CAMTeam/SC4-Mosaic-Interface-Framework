@@ -67,6 +67,27 @@ namespace
 		Check(Is(PlacesFor(layout, kScreen, kTools, kMap, true).toolbar, 6, 6, 1200, 56), "the toolbar alone");
 	}
 
+	// What the player chooses for a game window under the taskbar.
+	void TestEdges()
+	{
+		using Theme::Edge;
+		Layout theme;
+		theme.toolbar = { false, Side::Left };
+		theme.population = Side::Right;
+		const Layout top = Theme::With(theme, Edge::Top);
+		Check(top.isStatusOnTop && top.toolbar.isTop && top.map.isTop && top.toolbar.side == Side::Left && top.map.side == Side::Right && top.population == Side::Right, "all to the top, at the sides of the theme");
+		const Places places = PlacesFor(top, kScreen, kTools, kMap, true);
+		Check(places.bottom == 1032 && places.windows.bottom <= 1032 && places.dataViews.bottom <= 1032 && places.map.Bottom() <= 1032, "nothing under the taskbar");
+		Check(WayOutOfBars({ 900, 1080 }, { 900, 1080 }, 102, 1032) == -48, "windows of the game neither");
+		theme.isStatusOnTop = theme.toolbar.isTop = true;
+		theme.map = { true, Side::Left };
+		const Layout bottom = Theme::With(theme, Edge::Bottom);
+		Check(!bottom.isStatusOnTop && !bottom.toolbar.isTop && !bottom.map.isTop && bottom.map.side == Side::Right && !bottom.isBottomFree, "all to the bottom, but no map at the lower left");
+		Check(Theme::With(theme, Edge::AsTheme).map.side == Side::Left, "as the theme");
+		for (const Edge edge : { Edge::AsTheme, Edge::Top, Edge::Bottom }) Check(Theme::ParseEdge(Theme::Written(edge)) == edge, "written and read");
+		Check(Theme::ParseEdge("") == Edge::AsTheme && Theme::ParseEdge("left") == Edge::AsTheme, "nothing chosen yet");
+	}
+
 	// Between 102 and 978 is free.
 	void TestGameWindows()
 	{
@@ -93,7 +114,7 @@ namespace
 	void TestAll()
 	{
 		for (const Screen& screen : { kScreen, Screen{ 2560, 1600, 1.48f }, Screen{ 1280, 1024, 0.95f }, Screen{ 1024, 768, 0.75f } })
-			for (int n = 0; n < 2 * 6 * 3 * 2; ++n)
+			for (int n = 0; n < 2 * 6 * 3 * 2 * 3; ++n)
 			{
 				Layout layout;
 				layout.isStatusOnTop = n % 2 == 1;
@@ -101,6 +122,7 @@ namespace
 				const int map = n / 12 % 3;
 				layout.map = { map > 0, map == 2 ? Side::Left : Side::Right };
 				layout.population = n / 36 % 2 ? Side::Right : Side::Left;
+				layout = Theme::With(layout, static_cast<Theme::Edge>(n / 72));
 				const float scale = screen.scale;
 				const Places places = PlacesFor(layout, screen, kTools * scale, kMap * scale, true);
 				const auto boxOf = [&](const Column& column, float width, float height) {
@@ -125,6 +147,7 @@ int main()
 	TestStandard();
 	TestNarrow();
 	TestTop();
+	TestEdges();
 	TestAll();
 	if (failures == 0) std::puts("all checks passed");
 	return failures == 0 ? 0 : 1;

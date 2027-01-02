@@ -486,7 +486,7 @@ namespace
 			const auto panel = std::make_shared<Themes::Panel>();
 			panel->Toggle();
 			return [panel, themes = Themes::Arrange(found)](float scale) {
-				panel->Draw(themes, 2, City::EnglishTexts(), scale); };
+				panel->Draw(themes, 2, Theme::Edge::Top, City::EnglishTexts(), scale); };
 		}
 		if (name == "list")
 		{
@@ -583,6 +583,7 @@ namespace
 		const auto views = std::make_shared<DataViews::Panel>();
 		const auto budget = std::make_shared<Budget::Panel>();
 		if (name.starts_with("layout")) views->Toggle();
+		if (name == "layouttop") Theme::layout = Theme::With(Theme::layout, Theme::Edge::Top);
 		if (name == "layoutwindow") budget->Toggle();
 		if (name == "map" || name.starts_with("layout"))
 			return [icons, bar, views, budget, isWhole = name != "map", data = ExampleDataViews(), money = ExampleBudget(), population = Population::Panel(true), people = Population::BuildView(ExampleCity(), {}),
