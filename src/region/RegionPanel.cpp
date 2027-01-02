@@ -76,7 +76,7 @@ City::Box Region::PlaceCity(const City::Box& original, float width, float height
 	constexpr float kMargin = 1.0f;   // nothing of the original may be seen at the edge
 	const float w = std::max(width, original.width + kMargin * 2.0f), h = std::max(height, original.height + kMargin * 2.0f);
 	const float left = std::floor(Dialogs::Position(original.left, original.width, w, screenWidth));
-	return { left, std::floor(std::min(std::max(original.Bottom() + kMargin - h, top), original.top)), w, h };
+	return { left, std::floor(std::min(std::max(original.Bottom() + kMargin - h, top), std::max(original.top, 0.0f))), w, h };
 }
 
 uint32_t Region::Panel::DrawCity(const CityWindow& window, const City::Texts& texts, float scale, float top, bool isBehind)
