@@ -163,8 +163,6 @@ void City::GameInterface::KeepHidden(const BarSpace& space, bool hasNews)
 		HideEverything();
 		break;
 	}
-	// The game shows it when it hides the toolbars by itself.
-	if (IsOnScreen(kRestoreButton)) window_->GetChildWindowFromID(kRestoreButton)->HideWindow();
 	// The game closed it, for example to open the advisors.
 	if (wantsDataViewMap_ && !IsDataViewMapShown()) wantsDataViewMap_ = false;
 	// MOSAIC has its own list of data views. Hiding the outer window leaves the one that does the work as it is.

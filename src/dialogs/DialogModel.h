@@ -88,8 +88,9 @@ namespace Dialogs
 	// Some buttons of the original have a caption of spaces, which means a picture without a text.
 	bool IsBlank(const std::string& text);
 
-	// The icon of MOSAIC for a button that is a picture in the original. `button`: its ID in the UI script. Empty for the others.
-	std::string_view IconOf(uint32_t button);
+	// The icon of MOSAIC for a button that is a picture in the original, by its ID in the UI script and that of the window
+	// around it. Empty for the others.
+	std::string_view IconOf(uint32_t button, uint32_t window);
 	// In place of an icon: the button is only the edge around a picture.
 	constexpr std::string_view kFrameIcon = "frame";
 

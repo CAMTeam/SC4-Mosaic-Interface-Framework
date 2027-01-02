@@ -12,8 +12,7 @@
 namespace
 {
 	constexpr uint32_t kReadLock = 0x40;            // the flag with which the game reads pixels
-	constexpr uint32_t kColourBits = 0x00FFFFFF;    // with 32 bits for a pixel, the rest may be anything
-	constexpr uint32_t kHalfSeen = 128;             // of the alpha
+	constexpr uint32_t kHardlySeen = 16;            // of the alpha
 
 	bool HasAlpha(const cIGZBuffer& image)
 	{
@@ -33,8 +32,9 @@ namespace
 			isDrawn_ = !image.ConvertNativeValueToRGBA(0, part, part, part, part);
 			canRead_ = !isDrawn_ || image.ConvertNativeValueToRGB(0, part, part, part);
 			hasAlpha_ = !isDrawn_ && ::HasAlpha(image);
-			hasKey_ = image.GetTransparentColor(key_);
-			if (isDrawn_ && image.GetBitsPerPixel() > 24) mask_ = kColourBits;
+			uint32_t key = 0;
+			hasKey_ = canRead_ && image.GetTransparentColor(key);
+			if (hasKey_) key_ = ColourOf(key);   // some formats have bits without a meaning (0x00825C90)
 		}
 		~Reader() { if (isOpen_) image_.Unlock(kReadLock); }
 		Reader(const Reader&) = delete;
@@ -45,20 +45,24 @@ namespace
 
 		uint32_t At(int32_t x, int32_t y)
 		{
-			const uint32_t native = image_.GetPixel(static_cast<uint32_t>(x), static_cast<uint32_t>(y));
-			if (hasKey_ && ((native ^ key_) & mask_) == 0) return kNoPixel;
+			const uint32_t colour = ColourOf(image_.GetPixel(static_cast<uint32_t>(x), static_cast<uint32_t>(y)));
+			if (hasKey_ && colour == key_) return kNoPixel;
+			const uint32_t red = colour & 0xFF, green = colour >> 8 & 0xFF, blue = colour >> 16 & 0xFF;
+			return red >= 248 && green < 8 && blue >= 248 ? kNoPixel : colour;   // 16-bit images round the colours
+		}
+
+	private:
+		uint32_t ColourOf(uint32_t native)
+		{
 			uint8_t red = 0, green = 0, blue = 0, alpha = 255;
 			if (isDrawn_) image_.ConvertNativeValueToRGB(native, red, green, blue);
 			else image_.ConvertNativeValueToRGBA(native, red, green, blue, alpha);
-			if (red >= 248 && green < 8 && blue >= 248) return kNoPixel;   // 16-bit images round the colours
 			if (!hasAlpha_) alpha = 255;
 			return red | green << 8 | blue << 16 | static_cast<uint32_t>(alpha) << 24;
 		}
 
-	private:
 		cIGZBuffer& image_;
 		uint32_t key_ = 0;
-		uint32_t mask_ = 0xFFFFFFFF;
 		bool isOpen_ = false, isDrawn_ = false, canRead_ = false, hasAlpha_ = false, hasKey_ = false;
 	};
 
@@ -88,5 +92,10 @@ std::optional<PixelArea> SeenOf(cIGZBuffer& image, const PixelArea& part)
 	if (!IsInside(image, part.left, part.top, part.right - part.left, part.bottom - part.top)) return part;
 	Reader reader(image);
 	if (!reader.CanRead()) return part;
-	return FindSeen(part, [&](int32_t x, int32_t y) { return reader.At(x, y) >> 24 >= kHalfSeen; });
+	const auto seen = FindSeen(part, [&](int32_t x, int32_t y) { return reader.At(x, y) >> 24 >= kHardlySeen; });
+	if (seen || !reader.HasAlpha()) return seen;
+	// As CompleteAlpha: with several colours, its alpha was forgotten.
+	const uint32_t first = reader.At(part.left, part.top);
+	if (FindSeen(part, [&](int32_t x, int32_t y) { const uint32_t colour = reader.At(x, y); return colour >> 24 == 0 && colour != kNoPixel && colour != first; })) return part;
+	return {};
 }

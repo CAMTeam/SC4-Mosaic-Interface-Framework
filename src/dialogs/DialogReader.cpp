@@ -144,7 +144,7 @@ namespace
 		return true;
 	}
 
-	void ReadButton(const cIGZWin& window, cIGZWinBtn& button, Control& control)
+	void ReadButton(cIGZWin& window, cIGZWinBtn& button, Control& control)
 	{
 		control.kind = button.GetStyle() == cIGZWinBtn::Style::RadioCheck ? Kind::Check : Kind::Button;
 		if (button.GetBtnFlag(cIGZWinBtn::BtnFlagShowCaption)) control.text = TextOf(window.GetCaption());
@@ -163,7 +163,11 @@ namespace
 			!(button.GetBuffer(image) && image);
 		if (!control.isLabel)
 		{
-			if (control.text.empty()) control.icon = IconOf(window.GetID());
+			if (control.text.empty())
+			{
+				cIGZWin* const around = window.GetParentWin();
+				control.icon = IconOf(window.GetID(), around ? around->GetID() : 0);
+			}
 			return;
 		}
 		cIGZWinBtn::CaptionStyle alignment = cIGZWinBtn::CaptionStyle::AlignCenter;

@@ -179,7 +179,12 @@ namespace
 		std::vector<uint32_t> text{ kNoPixel, kNoPixel, kNoPixel, 0xFF301010 }, light{ kNoPixel, kNoPixel, 0xFFFFFFFF }, face{ 0xFF101010, 0xFF101010, kNoPixel };
 		Check(FillPaper(text) && IsPaper(text) && text[3] == 0xFF301010, "dark text with nothing behind it");
 		Check(!FillPaper(light) && light[0] == kNoPixel && !FillPaper(face), "white text and a picture stay");
-		Check(IconOf(0xCA2AEDCC) == "news" && IconOf(0x12345678).empty(), "the icon of a button");
+		std::vector<uint32_t> shadow(20, kNoPixel), chart(20, kNoPixel);
+		shadow[0] = shadow[1] = 0xFFFFFFFF; shadow[2] = 0xFF000000;
+		chart[0] = chart[1] = 0xFF2020D0; chart[2] = 0xFF101010;
+		Check(!FillPaper(shadow) && !FillPaper(chart), "white text with a shadow, and coloured lines, stay");
+		Check(IconOf(0xCA2AEDCC, 0) == "news" && IconOf(0x12345678, 0).empty(), "the icon of a button");
+		Check(IconOf(0x4BB92C1F, 0) == "close" && IconOf(0x4BB92C1F, 0x6BB92BCA) == "expand", "a button that is another one in the small legend");
 	}
 
 	void TestStack()

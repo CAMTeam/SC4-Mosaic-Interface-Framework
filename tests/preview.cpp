@@ -286,7 +286,7 @@ namespace
 			control.kind = kind;
 			control.id = dialog.controls.size() + 1;
 			control.area = area;
-			control.icon = IconOf(button);
+			control.icon = IconOf(button, 0);
 			dialog.controls.push_back(control); };
 		add(Kind::Text, { 12, 5, 380, 29 }, 0);
 		dialog.controls[0].text = "Advisors";

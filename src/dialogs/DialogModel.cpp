@@ -106,14 +106,20 @@ bool Dialogs::FillPaper(std::vector<uint32_t>& pixels)
 	constexpr uint32_t kPaper = 0xFFE3E8DE;   // the fill colour of the pages in the UI scripts
 	constexpr uint32_t kDark = 110;           // the highest of red, green and blue
 	constexpr std::size_t kDarkPart = 5;      // one of so many: the edges of smooth letters are light
-	std::size_t seen = 0, dark = 0;
+	constexpr uint32_t kWhite = 240;          // the lowest of them
+	constexpr std::size_t kWhitePart = 20;    // white text with a dark shadow has more
+	constexpr uint32_t kTint = 60;
+	std::size_t seen = 0, dark = 0, white = 0, coloured = 0;
 	for (const uint32_t pixel : pixels)
 	{
 		if (pixel >> 24 < 128) continue;
 		++seen;
-		if (std::max({ pixel & 0xFF, pixel >> 8 & 0xFF, pixel >> 16 & 0xFF }) < kDark) ++dark;
+		const auto [lowest, highest] = std::minmax({ pixel & 0xFF, pixel >> 8 & 0xFF, pixel >> 16 & 0xFF });
+		if (highest < kDark) ++dark;
+		if (lowest >= kWhite) ++white;
+		if (highest - lowest > kTint) ++coloured;
 	}
-	if (seen == 0 || seen * 2 > pixels.size() || dark * kDarkPart < seen) return false;
+	if (seen == 0 || seen * 3 > pixels.size() || dark * kDarkPart < seen || white * kWhitePart > seen || coloured * 2 > seen) return false;
 	for (uint32_t& pixel : pixels) if (pixel >> 24 < 128) pixel = kPaper;
 	return true;
 }
@@ -208,8 +214,10 @@ bool Dialogs::UpdateStack(std::vector<uint64_t>& stack, const std::vector<Placed
 	return isRight;
 }
 
-std::string_view Dialogs::IconOf(uint32_t button)
+std::string_view Dialogs::IconOf(uint32_t button, uint32_t window)
 {
+	constexpr uint32_t kSmallLegend = 0x6BB92BCA, kOpenLegend = 0x4BB92C1F;   // in the driving windows the same button closes
+	if (window == kSmallLegend && button == kOpenLegend) return "expand";
 	constexpr std::pair<uint32_t, std::string_view> kIcons[] = {
 		// Beside the title of a window.
 		{ 0x2BF3269B, "close" }, { 0x4A231510, "close" }, { 0x4BB92C1F, "close" }, { 0x2A1F1F24, "close" }, { 0xAA1F1E85, "close" },
@@ -217,6 +225,7 @@ std::string_view Dialogs::IconOf(uint32_t button)
 		{ 0xCA19DD28, "expand" }, { 0xCBC61567, "expand" },
 		{ 0x0A32CAC3, "collapse" }, { 0x4BB92C21, "collapse" }, { 0xA32CACD4, "collapse" }, { 0xAA1D9734, "collapse" }, { 0xAA3AC40F, "collapse" },
 		{ 0xEBC619FD, "collapse" },
+		{ 0xEBB91356, "collapse" },   // the legend of the trips (0xABB0120F)
 		{ 0x2A1D973E, "back" }, { 0x8A15EFE6, "back" }, { 0xAA1F1E96, "back" },
 		{ 0x2A1F1F40, "refresh" }, { 0x6A1D96C3, "refresh" }, { 0xAA1D969D, "refresh" }, { 0xEA1F1EAC, "refresh" },
 		// News and advisors (0x2A2AED99, 0x4A160034 and 0xCBC905CD).
