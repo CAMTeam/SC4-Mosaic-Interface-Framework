@@ -195,6 +195,26 @@ namespace
 		Check(IconOf(0x4BB92C1F, 0) == "close" && IconOf(0x4BB92C1F, 0x6BB92BCA) == "expand", "a button that is another one in the small legend");
 	}
 
+	void TestWithoutMouse()
+	{
+		Control button;
+		button.kind = Kind::Button;
+		DisableWithoutMouse(button);
+		Check(button.isEnabled, "an ordinary button");
+		button.takesMouse = false;
+		DisableWithoutMouse(button);
+		Check(!button.isEnabled, "a button that the mouse does not reach is switched off");
+		Dialog dialog;
+		dialog.controls.push_back(button);
+		Check(!TakesMouse(dialog), "nothing to click");
+		Control label;
+		label.kind = Kind::Button;
+		label.isLabel = true;
+		label.takesMouse = false;
+		DisableWithoutMouse(label);
+		Check(label.isEnabled, "a text keeps its colour");
+	}
+
 	void TestRows()
 	{
 		// As the window that founds a city.
@@ -266,6 +286,7 @@ int main()
 	TestGround();
 	TestWindow();
 	TestPixels();
+	TestWithoutMouse();
 	TestRows();
 	TestStack();
 	TestMove();

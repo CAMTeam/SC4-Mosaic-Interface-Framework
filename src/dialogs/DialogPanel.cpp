@@ -247,7 +247,7 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 		ImGui::SetCursorScreenPos(from);
 		ImGui::SetNextItemAllowOverlap();
 		const bool isClicked = ImGui::InvisibleButton("label", ImVec2(to.x - from.x, to.y - from.y));
-		if (control.isEnabled && isClicked) Act(frame.action, control, Action::Kind::Click);
+		if (control.isEnabled && control.takesMouse && isClicked) Act(frame.action, control, Action::Kind::Click);
 		if (control.isEnabled) Hint(control.hint, frame.scale);
 		DrawText(frame, control, from, to);
 		return;
