@@ -124,8 +124,8 @@ jobs:
           g++ -std=c++20 -O1 $include tests/preview.cpp $sources -o preview
           font=$(fc-match -f '%{file}' 'DejaVu Sans')
           mkdir pictures
-          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours year query question list polls graph bars dataviews; do ./preview "$font" 1 pictures/$window.ppm $window; done
-          for window in population items buildings departments query list polls graph; do ./preview "$font" 1 pictures/light-$window.ppm $window themes/SC4Mosaic_Theme_Light/LTEXT/*.txt; done
+          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours year query queryheader queryown question list polls graph bars dataviews; do ./preview "$font" 1 pictures/$window.ppm $window; done
+          for window in population items buildings departments query queryheader queryown list polls graph; do ./preview "$font" 1 pictures/light-$window.ppm $window themes/SC4Mosaic_Theme_Light/LTEXT/*.txt; done
 
       - name: Upload the pictures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -43,6 +43,7 @@ namespace Theme
 
 	// For a window over one of the original, which must not be seen.
 	constexpr ImU32 Opaque(ImU32 colour) { return colour | IM_COL32_A_MASK; }
+	constexpr ImU32 WithAlpha(ImU32 colour, ImU32 alpha) { return (colour & ~IM_COL32_A_MASK) | alpha << IM_COL32_A_SHIFT; }
 
 	// A ground that needs dark texts.
 	constexpr bool IsLight(ImU32 ground)
@@ -65,6 +66,9 @@ namespace Theme
 		if ((plain == kDetails[0] || plain == kDetails[1]) && !IsLight(colours.icon)) return solidity | kLightPart;
 		return colour;
 	}
+
+	// A text on a colour that a theme or a plugin has chosen.
+	constexpr ImU32 TextOn(ImU32 ground) { return IsLight(ground) ? IM_COL32(16, 20, 30, 255) : IM_COL32(255, 255, 255, 255); }
 
 	// What ImGui draws itself, such as text fields and scroll bars, for as long as the object lives. Its own colours belong to
 	// every plugin of the player.

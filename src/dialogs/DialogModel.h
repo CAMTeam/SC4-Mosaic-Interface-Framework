@@ -1,7 +1,9 @@
 // A dialog of the game, such as a query window, as MOSAIC draws it. No game and no ImGui here, so the tests can run it.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace Dialogs
@@ -15,7 +17,8 @@ namespace Dialogs
 
 	// Canvas: a control that the game draws itself, such as a list or a page of text. MOSAIC shows its pixels and passes the
 	// mouse on.
-	enum class Kind { Text, Edit, Button, Check, Slider, Picture, Canvas };
+	// Fill: an area in one colour or a line, only for windows with a background of their own.
+	enum class Kind { Text, Edit, Button, Check, Slider, Picture, Canvas, Fill };
 	enum class Align { Left, Centre, Right };
 
 	struct Control
@@ -39,7 +42,21 @@ namespace Dialogs
 		int32_t shiftX = 0, shiftY = 0;
 		bool takesMouse = true;     // a canvas
 		bool isOnlyIfPainted = false;   // a canvas that is empty until the game paints something into it
+		bool isBackground = false;  // a picture behind the others, which never changes
+		bool isTiled = false;       // a background that is repeated until its area is full
+		bool isFrame = false;       // a background in three by three parts: only the corners keep their size
 	};
+
+	// What the creator of a window wants, from the caption of a hidden text in its UI script: "mosaic: header=2A6FB0".
+	struct Look
+	{
+		std::optional<uint32_t> header;   // 0xRRGGBB, behind the title
+		bool hasOwnBackground = false;    // its pictures and the colours of its texts stay
+		bool isOriginal = false;          // MOSAIC leaves the window to the game
+		std::string problem;              // for the log
+	};
+	// Nothing when the caption is an ordinary one.
+	std::optional<Look> ParseLook(std::string_view caption);
 
 	struct Dialog
 	{
@@ -47,6 +64,7 @@ namespace Dialogs
 		Area place;                 // on the screen
 		std::vector<Control> controls;   // from back to front
 		uint32_t stack = 0;         // another number makes a new window of ImGui
+		Look look;
 		bool isModal = true;        // it waits for the player, and nothing else can be used
 	};
 
@@ -103,6 +121,11 @@ namespace Dialogs
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);
+
+	// True when what is behind the texts covers most of the window, so that they can keep the colours which fit to it.
+	bool HasGround(const Dialog& dialog);
+	// The picture repeated side by side.
+	std::vector<uint32_t> Tiled(const std::vector<uint32_t>& pixels, uint32_t width, uint32_t height, uint32_t toWidth, uint32_t toHeight);
 
 	// How many times larger than the original. It must cover the original window, which stays below it: at least 1, even when
 	// that is too large for the screen.

@@ -13,11 +13,14 @@
 //    (0x10) only its caption is painted (0x009B067B).
 //  * GetPrivateBuffer (0x009D419D), GetBuffer of a button (0x009B10BF) and EnumChildren: without a new reference.
 //  * A control without a private buffer is painted into the one around it (0x0099C6F8).
+//  * The picture of a window (cGZWinGen) is drawn in one of three ways (0x0099969D): 0 side by side, 1 once, 2 in three by three
+//    parts of which only the corners keep their size (0x008D8800). Without a picture, the fill flag (0x2000) fills it (0x00999751).
 //  * Lists, drop-down lists, pages of text (cGZWinHTML) and everything else without a model here are shown as the game
 //    paints them. A mouse message has the place in the control, a wheel message also the turn in its last word.
 // Confidence: probable. Not yet tested in game.
 
 #include "dialogs/DialogReader.h"
+#include "core/BufferPixels.h"
 #include "dialogs/PictureControl.h"
 #include "catalogue/CatalogueModel.h"
 
@@ -46,6 +49,7 @@ namespace
 	constexpr uint32_t kSliderReleased = 0x887113A4;
 	constexpr long kWrappedText = 2;
 	constexpr int32_t kNormalColour = 0;   // of the caption of a button
+	constexpr uint32_t kTiledWay = 0, kFrameWay = 2;   // of a picture of a window
 	constexpr int kMostLevels = 3;       // a dialog is a child of the main window, of the one of the city or of the view
 
 	std::string TextOf(const cIGZString* text) { return text ? Catalogue::ToUtf8({ text->ToChar(), text->Strlen() }) : std::string(); }
@@ -152,6 +156,7 @@ namespace
 			control.hint = HintOf(TextOf(&tip));
 		}
 		control.isOn = button.IsOn();
+		button.GetFontColor(kNormalColour, control.colour);
 		cIGZBuffer* image = nullptr;
 		const cIGZWinBtn::Style style = button.GetStyle();
 		control.isLabel = (style == cIGZWinBtn::Style::Standard || style == cIGZWinBtn::Style::Label) && !control.text.empty() && !button.GetBtnFlag(cIGZWinBtn::BtnFlagFill) &&
@@ -160,9 +165,60 @@ namespace
 		cIGZWinBtn::CaptionStyle alignment = cIGZWinBtn::CaptionStyle::AlignCenter;
 		button.GetCaptionStyle(alignment);
 		control.align = alignment == cIGZWinBtn::CaptionStyle::AlignLeft ? Align::Left : alignment == cIGZWinBtn::CaptionStyle::AlignRight ? Align::Right : Align::Centre;
-		button.GetFontColor(kNormalColour, control.colour);
 		control.isWrapped = button.GetBtnFlag(cIGZWinBtn::BtnFlagWrapCaption);
 		control.isInMiddle = true;
+	}
+
+	// The caption of any control in the window, also of one that is not visible, can say how MOSAIC shows it.
+	std::optional<Look> FindLook(cIGZWin& window)
+	{
+		for (const auto& child : ChildrenOf(window))
+		{
+			if (auto look = ParseLook(TextOf(child->GetCaption()))) return look;
+			if (auto inside = FindLook(*child)) return inside;
+		}
+		return {};
+	}
+
+	// The picture of a window, which its controls are in front of. Null when it has none.
+	cIGZBuffer* FrameOf(cIGZWin& window, uint32_t& way)
+	{
+		cIGZBuffer* picture = nullptr;
+		const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
+		// Only the one with two arguments (0x0099911A): the other (0x00999131) crashes when there is no picture.
+		return frame && frame->GetBackgroundBitmap(way, &picture) ? picture : nullptr;
+	}
+
+	void ReadFill(cIGZWin& window, Control& control)
+	{
+		uint8_t red = 0, green = 0, blue = 0;
+		window.GetFillColor(red, green, blue);
+		control.kind = Kind::Fill;
+		control.colour = static_cast<uint32_t>(red) << 16 | static_cast<uint32_t>(green) << 8 | blue;
+	}
+
+	void AddFrame(cIGZWin& window, const Area& area, std::vector<Control>& controls)
+	{
+		uint32_t way = 0;
+		Control frame;
+		if (FrameOf(window, way)) frame.kind = Kind::Picture;
+		else if (const auto source = As<cIGZWinGen>(window, GZIID_cIGZWinGen); source && source->GetWinGenFlag(cIGZWinGen::WinGenFlag_Fill)) ReadFill(window, frame);
+		else return;
+		frame.id = IdOf(window);
+		frame.area = area;
+		frame.isBackground = true;
+		frame.isFrame = way == kFrameWay;
+		frame.isTiled = way == kTiledWay;
+		controls.push_back(frame);
+	}
+
+	// A picture behind the others or a rectangle, which only a window with a background of its own shows. False for the rest.
+	bool ReadBackground(cIGZWin& source, Control& control)
+	{
+		if (control.kind == Kind::Picture) return control.isBackground = true;
+		if (!As<cIGZUnknown>(source, kFlatRect)) return false;
+		ReadFill(source, control);
+		return true;
 	}
 
 	// What MOSAIC draws itself. Empty: the game draws this one. `isShown` is false for what only is a background.
@@ -212,7 +268,7 @@ namespace
 
 	// Adds the controls of `window` from back to front. `frame`: what can be seen of it on the screen. The parts of a canvas
 	// are canvases too: the game has drawn them in its style.
-	void ReadControls(cIGZWin& window, const Area& dialog, const Area& frame, bool isInCanvas, std::vector<Control>& controls)
+	void ReadControls(cIGZWin& window, const Area& dialog, const Area& frame, bool isInCanvas, bool hasOwnBackground, std::vector<Control>& controls)
 	{
 		const auto children = ChildrenOf(window);
 		for (auto child = children.rbegin(); child != children.rend(); ++child)
@@ -239,9 +295,14 @@ namespace
 			}
 			control->id = IdOf(source);
 			control->isEnabled = source.IsEnabled();
+			if (!isShown && hasOwnBackground)
+			{
+				isShown = ReadBackground(source, *control);
+				if (!isShown) AddFrame(source, Inside(whole, dialog), controls);
+			}
 			const bool isWhole = control->isDropDown;   // its field and its arrow are in it
 			if (isShown) controls.push_back(std::move(*control));
-			if (!isWhole) ReadControls(source, dialog, seen, isCanvas, controls);
+			if (!isWhole) ReadControls(source, dialog, seen, isCanvas, hasOwnBackground, controls);
 		}
 	}
 
@@ -256,10 +317,8 @@ namespace
 	Area BackgroundOf(cIGZWin& window)
 	{
 		const Area screen = AreaOf(window), whole{ 0, 0, screen.Width(), screen.Height() };
-		// Only the one with two arguments (0x0099911A): the other (0x00999131) crashes when there is no picture.
 		uint32_t way = 0;
-		cIGZBuffer* picture = nullptr;
-		if (const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen)) if (frame->GetBackgroundBitmap(way, &picture) && picture) return whole;
+		if (FrameOf(window, way)) return whole;
 		Area background;
 		for (const auto& child : ChildrenOf(window))
 		{
@@ -354,6 +413,25 @@ void Dialogs::Corner(const cIGZWin& window, int32_t& left, int32_t& top)
 
 uint64_t Dialogs::IdOf(const cIGZWin& window) { return reinterpret_cast<uintptr_t>(&window); }
 
+namespace
+{
+	bool CanShowBackground(cIGZWin& window, const Dialog& dialog)
+	{
+		return std::all_of(dialog.controls.begin(), dialog.controls.end(), [&](const Control& control) {
+			if (!control.isBackground || control.kind != Kind::Picture) return true;
+			Area part;
+			return ImageOf(window, control, part) && part.Width() <= kLargestPicture && part.Height() <= kLargestPicture; });
+	}
+
+	// Shows the window in the style of MOSAIC instead.
+	void LoseBackground(Dialog& dialog, const char* reason, bool isCanvas)
+	{
+		dialog.look.hasOwnBackground = false;
+		dialog.look.problem = reason;
+		dialog.controls.resize(isCanvas ? 1 : 0);   // a canvas is the window itself
+	}
+}
+
 std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 {
 	Dialog dialog;
@@ -361,6 +439,8 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	dialog.place = AreaOf(window);
 	if (dialog.place.Width() <= 0 || dialog.place.Height() <= 0) return {};
 	dialog.isModal = window.GetFlag(cIGZWin::WinFlag_Modal);
+	if (const auto look = FindLook(window)) dialog.look = *look;
+	if (dialog.look.isOriginal) return {};
 	if (!As<cIGZWinGen>(window, GZIID_cIGZWinGen))
 	{
 		Control whole;
@@ -369,7 +449,16 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 		whole.area = { 0, 0, dialog.place.Width(), dialog.place.Height() };
 		dialog.controls.push_back(whole);
 	}
-	ReadControls(window, dialog.place, dialog.place, !dialog.controls.empty(), dialog.controls);
+	const bool isCanvas = !dialog.controls.empty();
+	if (dialog.look.hasOwnBackground)
+	{
+		if (!isCanvas) AddFrame(window, { 0, 0, dialog.place.Width(), dialog.place.Height() }, dialog.controls);
+		ReadControls(window, dialog.place, dialog.place, isCanvas, true, dialog.controls);
+		// The colours of its texts only fit to the whole background.
+		if (!HasGround(dialog)) LoseBackground(dialog, "background=own, but nothing behind the texts covers most of the window", isCanvas);
+		else if (!CanShowBackground(window, dialog)) LoseBackground(dialog, "background=own, but a picture cannot be read or is larger than 1024 by 1024 pixels", isCanvas);
+	}
+	if (!dialog.look.hasOwnBackground) ReadControls(window, dialog.place, dialog.place, isCanvas, false, dialog.controls);
 	// Something that the game paints only on the screen cannot be read: the original must be seen then.
 	for (const Control& control : dialog.controls)
 	{
@@ -453,7 +542,9 @@ cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWin& window, const Control& con
 	if (const auto picture = As<cIGZWinBMP>(*source, GZIID_cIGZWinBMP))
 	{
 		// What the game has painted, such as the stars of a query window (0x004C5040), or else the image itself.
-		if (cIGZBuffer* const painted = reinterpret_cast<cIGZBuffer*>(source->GetPrivateBuffer()))
+		// Of a background it has the texts in front of it too.
+		cIGZBuffer* const painted = control.isBackground ? nullptr : reinterpret_cast<cIGZBuffer*>(source->GetPrivateBuffer());
+		if (painted)
 		{
 			part = { 0, 0, std::min(painted->Width(), control.area.Width()), std::min(painted->Height(), control.area.Height()) };
 			return Image(painted, Image::kAddRef);
@@ -464,6 +555,15 @@ cRZAutoRefCount<cIGZBuffer> Dialogs::ImageOf(cIGZWin& window, const Control& con
 		part = { area.nX, area.nY, std::min(area.nWidth, area.nX + control.area.Width()), std::min(area.nHeight, area.nY + control.area.Height()) };
 		if (part.Width() <= 0 || part.Height() <= 0) part = { 0, 0, std::min(image->Width(), control.area.Width()), std::min(image->Height(), control.area.Height()) };
 		return image;
+	}
+	if (control.isBackground)
+	{
+		uint32_t way = 0;
+		cIGZBuffer* const frame = FrameOf(*source, way);
+		if (!frame) return {};
+		part = { 0, 0, frame->Width(), frame->Height() };
+		if (!control.isFrame && !control.isTiled) part = Common(part, { 0, 0, control.area.Width(), control.area.Height() });
+		return Image(frame, Image::kAddRef);
 	}
 	const auto button = As<cIGZWinBtn>(*source, GZIID_cIGZWinBtn);
 	cIGZBuffer* image = nullptr;

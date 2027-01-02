@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|question|list|polls|graph|bars|dataviews> [theme.txt [folder with icons]]
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|queryheader|queryown|question|list|polls|graph|bars|dataviews> [theme.txt [folder with icons]]
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -402,6 +402,36 @@ namespace
 				static const Texture texture{ reinterpret_cast<const unsigned char*>(page->data()), 360, 120 };
 				panel->Draw(dialog, [&](uint64_t control) { return control == dialog.controls[0].id ? Dialogs::Picture{ IdOf(texture), 360.0f, 120.0f } : Dialogs::Picture(); }, 1.5f * scale, ImGui::GetIO().DisplaySize.y); };
 		}
+		if (name == "queryheader" || name == "queryown")
+		{
+			Dialogs::Dialog dialog = ExampleQuery();
+			dialog.look = *Dialogs::ParseLook(name == "queryheader" ? "mosaic: header=2E8B57" : "mosaic: background=own");
+			// A frame of 48 by 48, and a drawing behind the texts: yellow and blue, to see every part of it.
+			const auto frame = std::make_shared<std::vector<uint32_t>>(48u * 48u, 0xFF5A3C1Eu), art = std::make_shared<std::vector<uint32_t>>(276u * 268u);
+			for (std::size_t n = 0; n < frame->size(); ++n) if ((n % 48 < 16) != (n / 48 < 16)) (*frame)[n] = 0xFF30B0D0u;
+			for (std::size_t n = 0; n < art->size(); ++n) (*art)[n] = 0xFF301810u + static_cast<uint32_t>(n / 276 / 3) * 0x010000u + (n % 276 + n / 276) / 40 % 2 * 0x080808u;
+			if (dialog.look.hasOwnBackground)
+			{
+				for (Dialogs::Control& control : dialog.controls) control.colour = control.colour == 0x770000 ? 0xFF9080u : 0xF4F8FFu;
+				Dialogs::Control back, picture, band;
+				band.kind = Dialogs::Kind::Fill;
+				band.id = 1002;
+				band.area = { 8, 8, 284, 36 };
+				band.colour = 0x2E6B8F;
+				back.kind = picture.kind = Dialogs::Kind::Picture;
+				back.isBackground = picture.isBackground = back.isFrame = true;
+				back.id = 1000;
+				picture.id = 1001;
+				back.area = { 0, 0, 292, 284 };
+				picture.area = { 8, 8, 284, 276 };
+				dialog.controls.back().isEnabled = dialog.controls[1].isEnabled = false;
+				dialog.controls.insert(dialog.controls.begin(), { back, picture, band });
+			}
+			return [frame, art, dialog, panel = std::make_shared<Dialogs::Panel>()](float scale) {
+				static const Texture frameTexture{ reinterpret_cast<const unsigned char*>(frame->data()), 48, 48 }, artTexture{ reinterpret_cast<const unsigned char*>(art->data()), 276, 268 };
+				panel->Draw(dialog, [](uint64_t control) { return control == 1000 ? Dialogs::Picture{ IdOf(frameTexture), 48.0f, 48.0f } : control == 1001 ? Dialogs::Picture{ IdOf(artTexture), 276.0f, 268.0f } : Dialogs::Picture(); },
+					1.5f * scale, ImGui::GetIO().DisplaySize.y); };
+		}
 		if (name == "query" || name == "question")
 			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
 				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale, ImGui::GetIO().DisplaySize.y); };
@@ -458,7 +488,7 @@ int main(int count, char** arguments)
 	}
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "question" || name == "list" ||
+	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "queryheader" || name == "queryown" || name == "question" || name == "list" ||
 		name == "polls" || name == "graph" || name == "bars" || name == "dataviews";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };

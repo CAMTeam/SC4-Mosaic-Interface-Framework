@@ -39,8 +39,12 @@ namespace
 			control.area.Height() >= Size::kTitle && control.area.Height() <= 40;
 	}
 
-	ImU32 ColourOf(const Control& control)
+	ImU32 Solid(uint32_t rgb) { return IM_COL32(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, 255); }
+
+	ImU32 ColourOf(const Control& control, const Look& look)
 	{
+		if (look.header && IsTitle(control)) return Theme::TextOn(Solid(*look.header));
+		if (look.hasOwnBackground) return control.isEnabled ? Solid(control.colour) : Theme::WithAlpha(Solid(control.colour), 128);
 		if (!control.isEnabled) return Theme::palette.quiet;
 		switch (ToneOf(control.colour))
 		{
@@ -73,8 +77,25 @@ namespace
 		Theme::Tip(text, 10.0f * scale, 300.0f * scale);
 	}
 
+	// On a picture of the creator, a control of MOSAIC needs a ground that hides it.
+	void DrawGround(ImDrawList* draw, const Look& look, ImVec2 from, ImVec2 to)
+	{
+		if (look.hasOwnBackground) draw->AddRectFilled(from, to, Theme::Opaque(Theme::palette.header));
+	}
+
 	// The game does not stretch its pictures either.
 	ImVec2 EndOf(const Picture& picture, ImVec2 from, float scale) { return ImVec2(from.x + picture.width * scale, from.y + picture.height * scale); }
+
+	// As the game draws the frame of a window (0x008D8800): the corners keep their size, the rest fills the space between them.
+	void DrawFrame(ImDrawList* draw, const Picture& picture, ImVec2 from, ImVec2 to, float scale)
+	{
+		const float width = std::min(picture.width * scale / 3.0f, (to.x - from.x) * 0.5f), height = std::min(picture.height * scale / 3.0f, (to.y - from.y) * 0.5f);
+		const float x[] = { from.x, from.x + width, to.x - width, to.x }, y[] = { from.y, from.y + height, to.y - height, to.y };
+		for (int row = 0; row < 3; ++row)
+			for (int column = 0; column < 3; ++column)
+				draw->AddImage(picture.texture, ImVec2(x[column], y[row]), ImVec2(x[column + 1], y[row + 1]),
+					ImVec2(static_cast<float>(column) / 3.0f, static_cast<float>(row) / 3.0f), ImVec2(static_cast<float>(column + 1) / 3.0f, static_cast<float>(row + 1) / 3.0f));
+	}
 
 	void Act(Action& action, const Control& control, Action::Kind kind, int32_t value = 0)
 	{
@@ -114,7 +135,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 		const ImVec2 end(at.x + size.x + 1.0f, at.y + size.y + 1.0f);
 		frame.draw->AddRectFilled(at, end, Theme::Opaque(Theme::palette.panel));
 		for (const Control& control : dialog.controls)
-			if (IsTitle(control)) frame.draw->AddRectFilled(at, ImVec2(end.x, at.y + static_cast<float>(control.area.bottom + 4) * scale), Theme::Opaque(Theme::palette.header));
+			if (IsTitle(control) && (dialog.look.header || !dialog.look.hasOwnBackground)) frame.draw->AddRectFilled(at, ImVec2(end.x, at.y + static_cast<float>(control.area.bottom + 4) * scale), dialog.look.header ? Solid(*dialog.look.header) : Theme::Opaque(Theme::palette.header));
 		frame.draw->AddRect(at, end, Theme::palette.edge);
 		for (const Control& control : dialog.controls)
 		{
@@ -131,6 +152,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 			case Kind::Slider: DrawSlider(frame, control, from, to); break;
 			case Kind::Picture: DrawPicture(frame, control, from, to); break;
 			case Kind::Canvas: DrawCanvas(frame, control, from, to); break;
+			case Kind::Fill: frame.draw->AddRectFilled(from, to, Solid(control.colour)); break;
 			}
 			ImGui::PopID();
 		}
@@ -146,10 +168,10 @@ void Dialogs::Panel::DrawText(Frame& frame, const Control& control, ImVec2 from,
 	const float gutter = Size::kGutter * scale;
 	const bool isTitle = IsTitle(control);
 	const float size = (isTitle ? Size::kTitleText : Size::kText) * scale;
-	const ImU32 colour = ColourOf(control);
+	const ImU32 colour = ColourOf(control, frame.dialog.look);
 	const bool isRow = control.area.Height() <= Size::kLargestRow;
 	// A thin line below a name at the left, as in a table.
-	if (isRow && !isTitle && control.align == Align::Left && control.area.left < frame.dialog.place.Width() / 5 && !control.isWrapped)
+	if (!frame.dialog.look.hasOwnBackground && isRow && !isTitle && control.align == Align::Left && control.area.left < frame.dialog.place.Width() / 5 && !control.isWrapped)
 	{
 		const ImVec2 window = ImGui::GetWindowPos();
 		const float margin = static_cast<float>(control.area.left) * scale;
@@ -182,7 +204,7 @@ void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from,
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f * scale, free * 0.5f));
 	const Theme::ImGuiColours colours;
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, IsTitle(control) ? Theme::kNothing : Theme::palette.card);
-	ImGui::PushStyleColor(ImGuiCol_Text, ColourOf(control));
+	ImGui::PushStyleColor(ImGuiCol_Text, ColourOf(control, frame.dialog.look));
 	ImGui::InputText("##field", text_.data(), std::min<std::size_t>(text_.size(), control.longest ? control.longest + std::size_t(1) : text_.size()));
 	ImGui::PopStyleColor(2);
 	ImGui::PopStyleVar();
@@ -215,6 +237,7 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
 	{
+		DrawGround(frame.draw, frame.dialog.look, from, to);
 		frame.draw->AddRectFilled(from, to, control.isOn ? Theme::palette.open : Theme::palette.card);
 		frame.draw->AddRect(from, to, Theme::palette.edge);
 	}
@@ -235,12 +258,14 @@ void Dialogs::Panel::DrawCheck(Frame& frame, const Control& control, ImVec2 from
 	const float scale = frame.scale;
 	const float box = std::min(14.0f * scale, to.y - from.y);
 	const ImVec2 corner(from.x + scale, (from.y + to.y - box) * 0.5f), end(corner.x + box, corner.y + box);
+	const bool isOwn = frame.dialog.look.hasOwnBackground;
+	const ImU32 colour = isOwn ? ColourOf(control, frame.dialog.look) : control.isEnabled ? Theme::palette.text : Theme::palette.quiet;
 	if (control.isEnabled && Theme::HotArea(frame.draw, "check", from, to)) Act(frame.action, control, Action::Kind::Click);
 	if (control.isEnabled) Hint(control.hint, scale);
 	if (control.isOn) frame.draw->AddRectFilled(ImVec2(corner.x + 3.0f * scale, corner.y + 3.0f * scale), ImVec2(end.x - 3.0f * scale, end.y - 3.0f * scale),
-		control.isEnabled ? Theme::palette.accent : Theme::palette.quiet);
-	frame.draw->AddRect(corner, end, control.isEnabled ? Theme::palette.text : Theme::palette.quiet);
-	Line(frame.draw, control.text, ImVec2(end.x + 6.0f * scale, from.y), to, Align::Left, Size::kText * scale, Size::kSmallestText * scale, ColourOf(control));
+		isOwn || !control.isEnabled ? colour : Theme::palette.accent);
+	frame.draw->AddRect(corner, end, colour);
+	Line(frame.draw, control.text, ImVec2(end.x + 6.0f * scale, from.y), to, Align::Left, Size::kText * scale, Size::kSmallestText * scale, isOwn ? colour : ColourOf(control, frame.dialog.look));
 }
 
 void Dialogs::Panel::DrawSlider(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
@@ -258,6 +283,7 @@ void Dialogs::Panel::DrawSlider(Frame& frame, const Control& control, ImVec2 fro
 	}
 	if (control.isEnabled && ImGui::IsItemDeactivated()) Act(frame.action, control, Action::Kind::Release);
 	const float middle = (from.y + to.y) * 0.5f, half = 2.5f * frame.scale;
+	DrawGround(frame.draw, frame.dialog.look, ImVec2(from.x - 2.0f * half, middle - 9.0f * frame.scale), ImVec2(to.x + 2.0f * half, middle + 9.0f * frame.scale));
 	const float knob = from.x + (to.x - from.x) * std::clamp(part, 0.0f, 1.0f);
 	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(to.x, middle + half), Theme::palette.line);
 	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(knob, middle + half), Theme::palette.accent);
@@ -270,7 +296,8 @@ void Dialogs::Panel::DrawPicture(Frame& frame, const Control& control, ImVec2 fr
 	const Picture picture = frame.pictureOf(control.id);
 	if (!picture.texture) return;
 	frame.draw->PushClipRect(from, to, true);
-	frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
+	if (control.isFrame) DrawFrame(frame.draw, picture, from, to, frame.scale);
+	else frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	frame.draw->PopClipRect();
 }
 

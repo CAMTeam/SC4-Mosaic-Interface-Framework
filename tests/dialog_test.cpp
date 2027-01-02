@@ -89,6 +89,43 @@ namespace
 		Check(!IsArtOnPaper({}, 0) && !IsArtOnPaper({ paper }, 0), "nothing");
 	}
 
+	void TestGround()
+	{
+		const std::vector<uint32_t> tile{ 1, 2, 3, 4 };
+		Check(Tiled(tile, 2, 2, 3, 3) == std::vector<uint32_t>{ 1, 2, 1, 3, 4, 3, 1, 2, 1 }, "side by side");
+		Check(Tiled(tile, 2, 2, 1, 1) == std::vector<uint32_t>{ 1 }, "larger than its place");
+		Check(Tiled({}, 0, 0, 2, 2).empty(), "no picture");
+
+		Dialog dialog;
+		dialog.place = { 50, 50, 150, 150 };
+		Control part;
+		part.area = { 0, 0, 100, 40 };
+		part.kind = Kind::Fill;
+		dialog.controls.push_back(part);
+		Check(!HasGround(dialog), "a band only");
+		part.kind = Kind::Picture;
+		part.area = { 0, 40, 100, 80 };
+		dialog.controls.push_back(part);
+		Check(!HasGround(dialog), "a picture in front");
+		dialog.controls.back().isBackground = true;
+		Check(HasGround(dialog), "a band and a picture behind");
+	}
+
+	void TestLook()
+	{
+		Check(!ParseLook("Close") && !ParseLook("") && !ParseLook("mosaic") && !ParseLook("Mosaic tiles: 5"), "other captions");
+		const auto header = ParseLook("mosaic: header=2A6FB0");
+		Check(header && header->header == 0x2A6FB0u && !header->hasOwnBackground && !header->isOriginal && header->problem.empty(), "a colour for the title");
+		const auto both = ParseLook("  MOSAIC:header = #2a6fb0 ; Background = Own;");
+		Check(both && both->header == 0x2A6FB0u && both->hasOwnBackground && both->problem.empty(), "spaces, capitals and a last semicolon");
+		const auto original = ParseLook("mosaic: window=original");
+		Check(original && original->isOriginal && !original->header, "the window of the game");
+		for (const char* wrong : { "mosaic: header=red", "mosaic: header=2A6FB", "mosaic: header", "mosaic: colour=2A6FB0", "mosaic: background=mine", "mosaic:" })
+			Check(ParseLook(wrong) && !ParseLook(wrong)->problem.empty(), wrong);
+		const auto half = ParseLook("mosaic: header=red; background=own");
+		Check(half && half->hasOwnBackground && half->problem.find("header=red") != std::string::npos, "the rest still counts");
+	}
+
 	void TestWindow()
 	{
 		// The panel of the advisors: 840 by 144, with the picture of its background at the right.
@@ -150,6 +187,8 @@ int main()
 	TestHint();
 	TestCanvas();
 	TestArt();
+	TestLook();
+	TestGround();
 	TestWindow();
 	TestStack();
 	TestScale();

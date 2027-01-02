@@ -32,6 +32,8 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   shown in dark colours.
   The windows of plugins need no change for this: their texts with a tip stay texts, and large drawings without
   colours on the light background of the original windows become dark too. Other pictures stay as they are.
+  Their creators can choose a colour for the title, keep their own background or keep the original window:
+  [for creators](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/query-windows.md).
 - **Advisors, news, building styles, My Sims and vehicles**: the windows of the city view are drawn in the same style over the
   original, which does the work. Only the original window of the budget stays as it is. The headlines are at the top of the screen.
 - **Region view**: its toolbars, menus and the window of a city, in the same way.

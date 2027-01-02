@@ -1,4 +1,5 @@
 #include "dialogs/DialogFeature.h"
+#include "core/Log.h"
 #include "dialogs/DialogReader.h"
 
 #include "cIGZWin.h"
@@ -128,7 +129,9 @@ void Dialogs::Feature::ReadAll(const Originals& originals)
 		const uint64_t id = IdOf(*original);
 		std::optional<Dialog> dialog = Read(*original);
 		if (!dialog) { mirrors_.erase(id); continue; }
-		Mirror& mirror = mirrors_.try_emplace(id, service_).first->second;
+		const auto [place, isNew] = mirrors_.try_emplace(id, service_);
+		Mirror& mirror = place->second;
+		if (isNew && !dialog->look.problem.empty()) Log::Write(Log::Level::Warning, "The caption for MOSAIC in a window: %s", dialog->look.problem.c_str());
 		dialog->stack = mirror.dialog.stack;
 		mirror.dialog = std::move(*dialog);
 		Corner(*original, mirror.left, mirror.top);
