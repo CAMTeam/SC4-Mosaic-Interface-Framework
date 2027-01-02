@@ -294,6 +294,22 @@ style >.a{fill:red}</style><path d="M4 4h16v16z"/>)x")).empty(), "written in ano
 		Check(dialog.place.left == 450 && dialog.place.top == 320 && clicks == 0, "the original goes with the mouse");
 		Hold(ImVec2(600, 395), ImVec2(600, 395), mirror);
 		Check(dialog.place.left == 450 && clicks == 1, "a button is still a button");
+		// Twice as large, at the edge: it is not over the middle of the original.
+		dialog.id = 3;
+		dialog.place = { 0, 300, 200, 400 };
+		ImVec2 corner;
+		const auto large = [&] {
+			const Dialogs::Action action = panel.Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, icons, 2.0f, 0.0f, 800.0f);
+			corner = ImVec2(std::max(static_cast<float>(dialog.place.left) - 100.0f, 0.0f), 0.0f);
+			if (action.kind != Dialogs::Action::Kind::Move) return;
+			dialog.place.left += action.x; dialog.place.right += action.x;
+			dialog.place.top += action.y; dialog.place.bottom += action.y; };
+		Hold(ImVec2(20, 280), ImVec2(80, 280), large);
+		Check(std::abs(corner.x - 60.0f) <= 1.0f, "it follows the mouse at once");
+		const int32_t place = dialog.place.left;
+		dialog.isMovable = false;
+		Hold(ImVec2(100, 280), ImVec2(200, 280), large);
+		Check(dialog.place.left == place, "the headlines stay");
 		ImGui::DestroyContext();
 	}
 }

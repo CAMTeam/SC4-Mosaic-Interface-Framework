@@ -66,6 +66,7 @@ namespace Dialogs
 		std::vector<Control> controls;   // from back to front
 		uint32_t stack = 0;         // another number makes a new window of ImGui
 		Look look;
+		bool isMovable = true;
 		bool isModal = true;        // it waits for the player, and nothing else can be used
 	};
 

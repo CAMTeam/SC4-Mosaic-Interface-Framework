@@ -170,8 +170,18 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 // The player can hold a window wherever there is nothing to use. The original goes too: this one lies over it.
 void Dialogs::Panel::Move(Frame& frame, ImVec2 at, ImVec2 size, float top, float bottom)
 {
+	if (!frame.dialog.isMovable) return;
 	if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) isHeld_ = false;
-	else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive()) isHeld_ = true;
+	else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive())
+	{
+		isHeld_ = true;
+		// Near an edge the original can be beside the middle of this window. It goes there first, or it would move alone for a while.
+		const Area& place = frame.dialog.place;
+		frame.action.x = static_cast<int32_t>(std::lround(at.x + (size.x - static_cast<float>(place.Width())) * 0.5f)) - place.left;
+		frame.action.y = static_cast<int32_t>(std::lround(at.y + (size.y - static_cast<float>(place.Height())) * 0.5f)) - place.top;
+		if (frame.action.x != 0 || frame.action.y != 0) frame.action.kind = Action::Kind::Move;
+		return;
+	}
 	if (!isHeld_ || frame.action.kind != Action::Kind::None) return;
 	const ImVec2 mouse = ImGui::GetIO().MouseDelta;
 	frame.action.x = WayTo(at.x, size.x, mouse.x, 0.0f, ImGui::GetIO().DisplaySize.x);

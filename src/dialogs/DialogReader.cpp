@@ -52,6 +52,7 @@ namespace
 	constexpr uint32_t kTiledWay = 0, kFrameWay = 2;   // of a picture of a window
 	constexpr uint32_t kEstablishCity = 0x6A414973;   // UI script 0x2A41436B
 	constexpr int32_t kTitleBottom = 34;
+	constexpr uint32_t kNewsStrip = 0xCA2AEDC0;       // MOSAIC puts it beside its bars
 	constexpr float kLoose = 1.25f;
 	constexpr int kMostLevels = 3;       // a dialog is a child of the main window, of the one of the city or of the view
 
@@ -411,6 +412,8 @@ namespace
 		return false;
 	}
 
+	bool IsWholeScreen(const Area& area, const Area& screen) { return int64_t(area.Width()) * area.Height() * 10 > int64_t(screen.Width()) * screen.Height() * 8; }
+
 	void FindWindows(cIGZWin& parent, const Area& screen, std::vector<cRZAutoRefCount<cIGZWin>>& windows)
 	{
 		const auto children = ChildrenOf(parent);
@@ -420,8 +423,7 @@ namespace
 			if (!window.IsVisible() || window.GetFlag(cIGZWin::WinFlag_Modal)) continue;
 			const Area area = Common(AreaOf(window), screen);
 			if (area.Width() <= 0 || area.Height() <= 0) continue;
-			const bool isWholeScreen = int64_t(area.Width()) * area.Height() * 10 > int64_t(screen.Width()) * screen.Height() * 8;
-			if (!isWholeScreen && (HasControls(window) || HasPartsThatMeet(window))) windows.push_back(*child);
+			if (!IsWholeScreen(area, screen) && (HasControls(window) || HasPartsThatMeet(window))) windows.push_back(*child);
 			else FindWindows(window, screen, windows);
 		}
 	}
@@ -491,6 +493,7 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	dialog.id = IdOf(window);
 	dialog.place = AreaOf(window);
 	if (dialog.place.Width() <= 0 || dialog.place.Height() <= 0) return {};
+	dialog.isMovable = window.GetID() != kNewsStrip;
 	dialog.isModal = window.GetFlag(cIGZWin::WinFlag_Modal);
 	if (const auto look = FindLook(window)) dialog.look = *look;
 	if (dialog.look.isOriginal) return {};
@@ -539,13 +542,17 @@ std::vector<cRZAutoRefCount<cIGZWin>> Dialogs::OpenWindows(cIGZWin& parent)
 	return windows;
 }
 
+void Dialogs::MoveWithGroup(cIGZWin& window, const cIGZWin& parent, int32_t x, int32_t y)
+{
+	// Parts of one group that come together would become one window (HasPartsThatMeet), so all of them move.
+	cIGZWin* moved = &window;
+	if (!window.GetFlag(cIGZWin::WinFlag_Modal))
+		for (cIGZWin* around = window.GetParentWin(); around && around != &parent && !IsWholeScreen(AreaOf(*around), AreaOf(parent)); around = around->GetParentWin()) moved = around;
+	moved->GZWinOffset(x, y);
+}
+
 void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)
 {
-	if (action.kind == Action::Kind::Move)
-	{
-		window.GZWinOffset(action.x, action.y);
-		return;
-	}
 	const auto control = FindControl(window, action.control);
 	if (!control || !control->IsVisible() || !control->IsEnabled()) return;
 	// The messages would get through to a button that the mouse does not reach.
@@ -580,7 +587,7 @@ void Dialogs::Do(cIGZWinMgr& manager, cIGZWin& window, const Action& action)
 	case Action::Kind::Wheel:
 		SendMouse(manager, *control, Message::MouseWheel, action, static_cast<uint16_t>(action.value));   // 0x0099CE5A
 		break;
-	case Action::Kind::Move:
+	case Action::Kind::Move:   // MoveWithGroup
 	case Action::Kind::None:
 		break;
 	}
