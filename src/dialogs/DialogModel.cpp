@@ -1,6 +1,8 @@
 #include "dialogs/DialogModel.h"
 
 #include <algorithm>
+#include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 
@@ -16,6 +18,56 @@ Dialogs::Tone Dialogs::ToneOf(uint32_t colour)
 }
 
 bool Dialogs::IsBlank(const std::string& text) { return text.find_first_not_of(" \t\r\n") == std::string::npos; }
+
+namespace
+{
+	std::string Trimmed(std::string_view text)
+	{
+		const std::size_t from = text.find_first_not_of(" \t\r\n");
+		if (from == std::string_view::npos) return {};
+		std::string lower(text.substr(from, text.find_last_not_of(" \t\r\n") - from + 1));
+		for (char& letter : lower) letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
+		return lower;
+	}
+
+	// RRGGBB. A # before it is allowed, but the game can take two of them in one caption for a value to fill in.
+	std::optional<uint32_t> ColourFrom(std::string_view text)
+	{
+		if (text.starts_with('#')) text.remove_prefix(1);
+		uint32_t colour = 0;
+		const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), colour, 16);
+		if (text.size() != 6 || error != std::errc() || end != text.data() + text.size()) return {};
+		return colour;
+	}
+}
+
+std::optional<Dialogs::Look> Dialogs::ParseLook(std::string_view caption)
+{
+	constexpr std::string_view kMark = "mosaic:";
+	const std::string text = Trimmed(caption);
+	if (!text.starts_with(kMark)) return {};
+	Look look;
+	bool isEmpty = true;
+	std::string_view rest = std::string_view(text).substr(kMark.size());
+	while (!rest.empty())
+	{
+		const std::size_t end = std::min(rest.find(';'), rest.size());
+		const std::string part = Trimmed(rest.substr(0, end));
+		rest.remove_prefix(std::min(end + 1, rest.size()));
+		if (part.empty()) continue;
+		isEmpty = false;
+		const std::size_t equal = std::min(part.find('='), part.size());
+		const std::string name = Trimmed(std::string_view(part).substr(0, equal));
+		const std::string value = Trimmed(std::string_view(part).substr(std::min(equal + 1, part.size())));
+		const std::optional<uint32_t> colour = name == "header" ? ColourFrom(value) : std::nullopt;
+		if (colour) look.header = colour;
+		else if (name == "background" && value == "own") look.hasOwnBackground = true;
+		else if (name == "window" && value == "original") look.isOriginal = true;
+		else if (look.problem.empty()) look.problem = part;
+	}
+	if (isEmpty) look.problem = kMark;
+	return look;
+}
 
 std::string Dialogs::HintOf(const std::string& tip)
 {
@@ -105,6 +157,7 @@ bool Dialogs::TakesMouse(const Dialog& dialog)
 		switch (control.kind)
 		{
 		case Kind::Text:
+		case Kind::Line:
 		case Kind::Picture: return false;
 		case Kind::Canvas: return control.takesMouse;
 		default: return true;

@@ -30,6 +30,7 @@ namespace Dialogs
 		struct Entry
 		{
 			Pixels pixels;
+			const cIGZBuffer* background = nullptr;   // only compared: the image that the pixels are from
 			bool hasChanged = true;      // since the texture was made
 			std::unique_ptr<ImGuiTexture> texture;
 			uint32_t generation = 0;     // of the graphics device, when the texture was made
