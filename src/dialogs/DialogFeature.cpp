@@ -46,13 +46,6 @@ void Dialogs::Feature::RenderDialogs(float scale)
 	for (const uint64_t id : dialogs_) RenderMirror(id, scale, 0.0f, ImGui::GetIO().DisplaySize.y, id != dialogs_.back());
 }
 
-std::vector<City::Box> Dialogs::Feature::Places() const
-{
-	std::vector<City::Box> places;
-	for (const uint64_t id : windows_) if (const auto found = mirrors_.find(id); found != mirrors_.end()) places.push_back(found->second.panel.Place());
-	return places;
-}
-
 // A dialog that MOSAIC cannot draw must not be covered by the windows behind it.
 bool Dialogs::Feature::IsOriginalInFront() const { return !dialogs_.empty() && !mirrors_.contains(dialogs_.back()); }
 
@@ -67,9 +60,10 @@ void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float top, float b
 	if (action.kind != Action::Kind::None) actions_.push_back(std::move(action));
 }
 
-void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent)
+void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<const uint32_t> without)
 {
 	Originals originals = OpenWindows(parent);
+	std::erase_if(originals, [&](const auto& window) { return std::find(without.begin(), without.end(), window->GetID()) != without.end(); });
 	const std::vector<uint64_t> windows = IdsOf(originals);
 	const Originals waiting = OpenDialogs(manager);
 	const std::vector<uint64_t> dialogs = IdsOf(waiting);

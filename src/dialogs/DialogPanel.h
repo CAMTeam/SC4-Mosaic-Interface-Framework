@@ -1,6 +1,5 @@
 // Draws a dialog of the game with ImGui. It knows nothing of the game: tests/preview.cpp draws it without one.
 #pragma once
-#include "city/Places.h"
 #include "dialogs/DialogModel.h"
 #include "imgui.h"
 
@@ -23,8 +22,6 @@ namespace Dialogs
 	public:
 		// The window stays between `top` and `bottom`, as far as it still covers the original. `isBehind`: another dialog waits for the player.
 		Action Draw(const Dialog& dialog, const PictureOf& pictureOf, float scale, float top, float bottom, bool isBehind = false);
-		// Where it was drawn.
-		const City::Box& Place() const { return place_; }
 		// The dialog closed. The next one can have the same address.
 		void Reset() { dialog_ = writing_ = 0; }
 
@@ -39,7 +36,6 @@ namespace Dialogs
 		void DrawPicture(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawCanvas(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 
-		City::Box place_;
 		uint64_t dialog_ = 0;             // the one of the last frame
 		uint64_t writing_ = 0;            // the field that the player writes in
 		std::array<char, 256> text_{};    // what it has now

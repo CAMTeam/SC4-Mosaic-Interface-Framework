@@ -30,7 +30,17 @@ namespace City
 		MySims,          // enter or leave the mode with the sims of the player
 		News,            // show or hide the news of the game
 		Settings,        // show or hide the settings of MOSAIC
+		Region,          // a button of the original region view
+		RegionSwitch,    // the same for one that can be on or off
 	};
+
+	// Buttons of the UI script 0xAA920991, whose state MOSAIC shows.
+	namespace RegionButton
+	{
+		constexpr uint32_t kDelete = 0x2A5B0002;
+		constexpr uint32_t kNames = 0xCA5CFEE2, kBoundaries = 0xEA5A96E6;
+		constexpr uint32_t kSatellite = 0xABA290E1, kTransport = 0xCBA290EC;
+	}
 
 	struct Action
 	{
@@ -58,4 +68,5 @@ namespace City
 
 	// Before a city is founded only the god tools work, as in the original interface.
 	std::span<const Tool> Toolbar(bool cityIsFounded);
+	std::span<const Tool> RegionToolbar();
 }

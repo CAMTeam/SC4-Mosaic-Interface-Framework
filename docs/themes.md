@@ -9,7 +9,7 @@ A theme is one text in a `.dat`. No code and no tools other than a `.dat` editor
    **Keep the Type and the Group**: MOSAIC finds the theme by them. **Give it a random Instance of its own**, and keep that in later
    versions. When two themes have the same Instance, the player sees only the one that the game loads last.
 3. Change the text, also the `name`, which the player sees in the list. Save, and put the file into the Plugins folder.
-4. Start the game and choose the theme: *MOSAIC settings* in the menu of the toolbar, or the button in a corner of the region view.
+4. Start the game and choose the theme: *MOSAIC settings* in the menu of the toolbar, or in the toolbar of the region view.
    The choice works at once and stays. Only a new or changed file needs a restart.
 
 The tool of [theme-icons.md](theme-icons.md) makes the `.dat` from a text file, with an Instance that comes from the `name`.
@@ -74,7 +74,7 @@ population = right
 The rest follows by itself: the menu of a tool, the budget, the graphs and the buildings open beside the toolbar, and the headlines go
 to the edge without it. Windows of the game move out of the way of the bars. The map cannot be at the bottom left, because the game
 opens windows of its own there. On a screen that is narrower than the toolbar, its left and right make no
-difference. The region view stays as it is.
+difference. The bars of the region view follow too.
 
 ## Good to know
 

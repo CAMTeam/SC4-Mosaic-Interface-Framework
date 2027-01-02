@@ -1,35 +1,25 @@
-// Sources, SimCity 4.exe 1.1.641 (disasm): the window of the region view has the ID 0xEA659793 (0x007B192E) and is a child of
-// the one of the game, 0x6104489A (0x004E10B3). Its toolbars, menus and the window of a city (0x0A551C50) are its children.
-
 #include "region/RegionFeature.h"
+#include "city/StatusReader.h"
+#include "core/Layout.h"
+#include "core/Locale.h"
+#include "region/RegionInterface.h"
 
 #include "cIGZWin.h"
 #include "cIGZWinMgr.h"
-#include "cISC4App.h"
-#include "GZServPtrs.h"
 #include "imgui.h"
 
 #include <Windows.h>
+#include <algorithm>
 #include <utility>
 
 namespace
 {
 	constexpr uint64_t kAnswerMilliseconds = 250;
-	constexpr uint32_t kGameWindow = 0x6104489A, kRegionWindow = 0xEA659793;
-
-	// Null while the game shows something else, such as the picture of a city that loads.
-	cIGZWin* RegionWindow()
-	{
-		const cISC4AppPtr app;
-		cIGZWin* const main = app ? app->GetMainWindow() : nullptr;
-		cIGZWin* const game = main ? main->GetChildWindowFromID(kGameWindow) : nullptr;
-		cIGZWin* const region = game ? game->GetChildWindowFromID(kRegionWindow) : nullptr;
-		return region && region->IsVisible() ? region : nullptr;
-	}
+	constexpr uint64_t kReadMilliseconds = 1000;   // the cities change only in the game itself
 }
 
-Region::Feature::Feature(Ui& ui, cIGZImGuiService& service, std::function<void()> askForWork)
-	: ui_(ui), askForWork_(std::move(askForWork)), windows_(service)
+Region::Feature::Feature(Ui& ui, cIGZImGuiService& service, const IconSet& icons, std::function<void()> askForWork, std::function<void()> toggleSettings)
+	: ui_(ui), askForWork_(std::move(askForWork)), toggleSettings_(std::move(toggleSettings)), bar_(icons), panel_(icons), windows_(service), style_(Locale::WindowsNumberStyle())
 {
 }
 
@@ -42,8 +32,22 @@ void Region::Feature::Render()
 	if (now - askedAt_ > kAnswerMilliseconds) return;
 	const FontScope font(ui_);
 	const float scale = ui_.Scale();
-	windows_.RenderWindows(scale, 0.0f, ImGui::GetIO().DisplaySize.y);
-	windows_.RenderDialogs(scale);
+	if (isShown_ && isOriginal_)
+	{
+		if (bar_.DrawReturnButton(scale)) isOriginal_ = false;
+	}
+	else if (isShown_)
+	{
+		const ImVec2 screen = ImGui::GetIO().DisplaySize;
+		const City::Places places = City::PlacesFor(Theme::layout, { screen.x, screen.y, scale }, City::Bar::ToolbarWidth(City::RegionToolbar(), scale), 0.0f, false);
+		if (!city_) panel_.HideCity();
+		else if (const uint32_t button = panel_.DrawCity(*city_, texts_, scale, places.top, places.bottom)) clicked_ = { City::ActionKind::Region, button };
+		if (const City::Click click = bar_.Draw(status_, marks_, texts_, scale, places); click.action.kind != City::ActionKind::None) clicked_ = click.action;
+		windows_.RenderWindows(scale, places.top, places.windows.bottom);
+		const bool isTransport = std::find(marks_.on.begin(), marks_.on.end(), City::RegionButton::kTransport) != marks_.on.end();
+		if (isTransport) panel_.DrawLegend(texts_, scale, places.windows.bottom);
+		windows_.RenderDialogs(scale);
+	}
 	if (asked_) return;
 	asked_ = true;
 	askForWork_();
@@ -52,15 +56,56 @@ void Region::Feature::Render()
 void Region::Feature::Work()
 {
 	asked_ = false;
-	cIGZWin* const region = RegionWindow();
+	cIGZWin* const region = Interface::Window();
 	cIGZWinMgr* const manager = region ? region->GetWindowManager() : nullptr;
 	isOpen_ = manager != nullptr;
-	if (manager) windows_.Work(*manager, *region);
-	else windows_.Forget();
+	if (!manager) { Close(); return; }
+	if (!hasTexts_) texts_ = City::LoadTexts();
+	hasTexts_ = true;
+	const City::Action action = std::exchange(clicked_, {});
+	if (!windows_.IsDialogOpen()) Do(*region, action);   // the original buttons do not work behind a dialog either
+	if (isOriginal_)
+	{
+		windows_.Forget();
+		if (!showsOriginal_) Interface::Show(*region);
+		showsOriginal_ = true;
+		return;
+	}
+	showsOriginal_ = false;
+	Interface::Hide(*region);
+	Read(*region);
+	windows_.Work(*manager, *region, Interface::OwnWindows());
+}
+
+void Region::Feature::Read(cIGZWin& region)
+{
+	marks_ = Interface::ReadMarks(region);
+	city_ = Interface::ReadCity(region, style_);
+	const uint64_t now = GetTickCount64();
+	if (now < nextRead_) return;
+	nextRead_ = now + kReadMilliseconds;
+	City::RegionData data;
+	if (Interface::Read(data)) status_ = City::BuildStatus(data, style_);
+}
+
+void Region::Feature::Do(cIGZWin& region, const City::Action& action)
+{
+	switch (action.kind)
+	{
+	case City::ActionKind::Region: Interface::Press(region, action.id); break;
+	case City::ActionKind::RegionSwitch: Interface::Switch(region, action.id); break;
+	case City::ActionKind::Settings: toggleSettings_(); break;
+	case City::ActionKind::Original: isOriginal_ = true; break;
+	default: break;
+	}
 }
 
 void Region::Feature::Close()
 {
 	windows_.Forget();
-	asked_ = isOpen_ = isShown_ = false;
+	bar_.Open(nullptr);
+	city_.reset();
+	clicked_ = {};
+	nextRead_ = 0;
+	asked_ = isOpen_ = isShown_ = showsOriginal_ = false;
 }

@@ -386,6 +386,8 @@ void City::GameInterface::Run(const Action& action)
 	case ActionKind::Catalogue:
 	case ActionKind::Map:
 	case ActionKind::Settings:
+	case ActionKind::Region:
+	case ActionKind::RegionSwitch:
 		break;
 	}
 }

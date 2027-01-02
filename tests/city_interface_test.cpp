@@ -90,6 +90,36 @@ namespace
 		return !clicks || kOriginalButtons.contains(action.id);
 	}
 
+	// The buttons of the region view that its click handler knows (0x007AFAA0), from the UI script 0xAA920991.
+	const std::set<uint32_t> kRegionButtons = { 0x2A5B0000, 0x2A5B0001, 0x2A5B0002, 0xCA5CFEE2, 0xEA5A96E6, 0xABA290E1, 0xCBA290EC, 0x8A1DA655, 0xCA1DA670,
+		0x098F4F6C, 0xA98F4F88, 0x0A5510A9, 0x26C10A3E };
+
+	void TestRegion()
+	{
+		const IconSet icons;
+		std::set<uint32_t> buttons;
+		bool hasSettings = false, hasOriginal = false;
+		const auto add = [&](const Action& action) {
+			hasSettings = hasSettings || action.kind == ActionKind::Settings;
+			hasOriginal = hasOriginal || action.kind == ActionKind::Original;
+			if (action.kind == ActionKind::Region || action.kind == ActionKind::RegionSwitch) Check(buttons.insert(action.id).second, "a button of the region only once"); };
+		for (const Tool& tool : RegionToolbar())
+		{
+			Check(icons.Has(tool.icon), tool.icon.data());
+			add(tool.action);
+			for (const Item& item : tool.items) { Check(icons.Has(item.icon), item.icon.data()); add(item.action); }
+		}
+		Check(buttons == kRegionButtons, "every function of the original region view");
+		Check(hasSettings && hasOriginal, "the settings and the way back");
+
+		RegionalCityData data;
+		Check(!BuildCity(data, kEnglish).founded && BuildCity(data, kEnglish).name.empty(), "no city yet");
+		data.founded = true; data.name = "Sarasota"; data.funds = -2500; data.residents = 1234567; data.mayorRating = 46; data.difficulty = 7;
+		const RegionalCity city = BuildCity(data, kEnglish);
+		Check(city.name == "Sarasota" && city.funds == "-\xC2\xA7" "2,500" && city.fundsAreNegative && city.residents == "1,234,567" && city.rating == "73 %" && city.difficulty == 2, "a city");
+		Check(BuildStatus(RegionData{ "Jonica", 21, 7697726, 0, 15 }, kEnglish).population == "7,697,726", "the region");
+	}
+
 	void TestToolbar(bool founded)
 	{
 		const IconSet icons;
@@ -187,6 +217,7 @@ int main()
 	TestStatus();
 	TestToolbar(false);
 	TestToolbar(true);
+	TestRegion();
 	TestIconsOfThemes();
 	TestCatalogue();
 	TestNewCity();

@@ -141,6 +141,27 @@ namespace
 		{ Text::Camera, "camera", {}, kCamera },
 		{ Text::Menu, "menu", {}, kMenu },
 	};
+
+	constexpr Item kRegionMenu[] = {
+		{ Text::GraphicOptions, { ActionKind::Region, 0x098F4F6C }, "screen" },
+		{ Text::AudioOptions, { ActionKind::Region, 0xA98F4F88 }, "sound" },
+		{ Text::PlayOptions, { ActionKind::Region, 0x0A5510A9 }, "options" },
+		{ Text::OriginalInterface, { ActionKind::Original, 0 }, "original" },
+		{ Text::QuitGame, { ActionKind::Region, 0x26C10A3E }, "quit" },
+	};
+	constexpr Tool kRegionToolbar[] = {
+		{ Text::NewRegion, "newregion", { ActionKind::Region, 0x2A5B0000 }, {} },
+		{ Text::LoadRegion, "region", { ActionKind::Region, 0x2A5B0001 }, {} },
+		{ Text::DeleteRegion, "deleteregion", { ActionKind::Region, RegionButton::kDelete }, {} },
+		{ Text::CityNames, "labels", { ActionKind::RegionSwitch, RegionButton::kNames }, {}, true },
+		{ Text::CityBoundaries, "boundaries", { ActionKind::RegionSwitch, RegionButton::kBoundaries }, {} },
+		{ Text::SatelliteView, "satellite", { ActionKind::Region, RegionButton::kSatellite }, {}, true },
+		{ Text::TransportMap, "routequery", { ActionKind::Region, RegionButton::kTransport }, {} },
+		{ Text::Snapshot, "snapshot", { ActionKind::Region, 0x8A1DA655 }, {}, true },
+		{ Text::PhotoAlbum, "album", { ActionKind::Region, 0xCA1DA670 }, {} },
+		{ Text::MosaicSettings, "themes", { ActionKind::Settings, 0 }, {}, true },
+		{ Text::Menu, "menu", {}, kRegionMenu },
+	};
 }
 
 std::span<const Tool> City::Toolbar(bool cityIsFounded)
@@ -148,6 +169,8 @@ std::span<const Tool> City::Toolbar(bool cityIsFounded)
 	if (cityIsFounded) return kCityToolbar;
 	return kNewCityToolbar;
 }
+
+std::span<const Tool> City::RegionToolbar() { return kRegionToolbar; }
 
 Texts City::EnglishTexts()
 {

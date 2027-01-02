@@ -36,7 +36,9 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   [for creators](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/query-windows.md).
 - **Advisors, news, building styles, My Sims and vehicles**: the windows of the city view are drawn in the same style over the
   original, which does the work. Only the original window of the budget stays as it is. The headlines are at the top of the screen.
-- **Region view**: its toolbars, menus and the window of a city, in the same way.
+- **Region view**: the same bars as in a city. The toolbar creates, loads and deletes regions, shows the names and boundaries of the
+  cities, the satellite view and the transportation map, and has the photos, the settings and the game menu. The status bar has the
+  name, the population, the jobs and the number of cities of the region. A click on a city shows its window.
 - **Population panel**: residents by wealth, jobs, education, health, life expectancy and the age distribution. A click on
   the population opens it.
 
@@ -58,8 +60,8 @@ buttons: play them with the original interface.
 ### Themes
 
 A theme is a `.dat` that changes the colours, the transparency, the font, the icons and the layout of MOSAIC. Copy as many as you
-like into the Plugins folder, start the game and choose one in *MOSAIC settings*: in the menu of the toolbar, as god and as mayor, or with
-the button in a corner of the region view. It changes at once, and the choice is kept in `SC4Mosaic_Choices.ini`, next to the DLL.
+like into the Plugins folder, start the game and choose one in *MOSAIC settings*: in the menu of the toolbar, as god and as mayor, or
+in the toolbar of the region view. It changes at once, and the choice is kept in `SC4Mosaic_Choices.ini`, next to the DLL.
 Without the city interface or the region view of MOSAIC (`SC4Mosaic.ini`) the settings are not there either. `SC4Mosaic_Theme_Light.dat` is an
 example. [How to make a theme](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/themes.md), and
 [icons for it](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/theme-icons.md).

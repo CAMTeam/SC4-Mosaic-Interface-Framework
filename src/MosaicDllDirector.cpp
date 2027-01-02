@@ -150,12 +150,10 @@ private:
 	static void OnRenderSettings(void* self) { static_cast<MosaicDllDirector*>(self)->RenderSettings(); }
 	static void OnRenderPopulation(void* self) { static_cast<MosaicDllDirector*>(self)->RenderPopulation(); }
 
-	// In a city the menu of the toolbar opens them, in the region view a button.
 	void RenderSettings()
 	{
 		const bool isInCity = city_ && city_->IsShown() && !city_->IsDialogOpen();
 		const bool isInRegion = !isCityOpen_ && region_ && region_->IsShown();
-		if (isInRegion) themes_->RenderButton(region_->Places());
 		if (isInCity || isInRegion) themes_->Render();
 	}
 
@@ -183,7 +181,7 @@ private:
 		if (settings.cityInterfaceEnabled)
 			city_ = std::make_unique<City::Feature>(*ui_, *imgui_, themes_->Icons(), &PostWorkMessage, [this] { if (population_) population_->Toggle(); },
 				[this] { themes_->Toggle(); });
-		if (settings.regionInterfaceEnabled) region_ = std::make_unique<Region::Feature>(*ui_, *imgui_, &PostWorkMessage);
+		if (settings.regionInterfaceEnabled) region_ = std::make_unique<Region::Feature>(*ui_, *imgui_, themes_->Icons(), &PostWorkMessage, [this] { themes_->Toggle(); });
 		if (!FollowCities())
 		{
 			Log::Write(Log::Level::Error, "The game's messages could not be followed: nothing is installed.");

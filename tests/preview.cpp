@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|queryheader|queryown|question|list|polls|graph|bars|dataviews|layout|layoutwindow|settings> [theme.txt [folder with icons]]
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|queryheader|queryown|question|list|polls|graph|bars|dataviews|layout|layoutwindow|settings|region|regionempty> [theme.txt [folder with icons]]
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -10,6 +10,7 @@
 #include "dialogs/DialogPanel.h"
 #include "map/MapPanel.h"
 #include "population/PopulationPanel.h"
+#include "region/RegionPanel.h"
 #include "statistics/StatisticsPanel.h"
 #include "themes/ThemePanel.h"
 
@@ -347,7 +348,7 @@ namespace
 	City::Places ExamplePlaces(const City::Status& status, float scale, bool isMapOpen)
 	{
 		const ImVec2 screen = ImGui::GetIO().DisplaySize;
-		return City::PlacesFor(Theme::layout, { screen.x, screen.y, scale }, City::Bar::ToolbarWidth(status.founded, scale), Map::Panel::Size(scale), isMapOpen);
+		return City::PlacesFor(Theme::layout, { screen.x, screen.y, scale }, City::Bar::ToolbarWidth(City::Toolbar(status.founded), scale), Map::Panel::Size(scale), isMapOpen);
 	}
 
 	// What to draw in every frame.
@@ -416,9 +417,7 @@ namespace
 			for (std::size_t n = 0; n < found.size(); ++n) found[n] = { static_cast<uint32_t>(n + 1), Theme::Parse(texts[n]) };
 			const auto panel = std::make_shared<Themes::Panel>();
 			panel->Toggle();
-			return [icons, panel, themes = Themes::Arrange(found)](float scale) {
-				const City::Box taken[] = { { 1500.0f * scale, 0.0f, 420.0f * scale, 60.0f * scale } };
-				panel->DrawButton(*icons, City::EnglishTexts(), taken, scale);
+			return [panel, themes = Themes::Arrange(found)](float scale) {
 				panel->Draw(themes, 2, City::EnglishTexts(), scale); };
 		}
 		if (name == "list")
@@ -490,6 +489,21 @@ namespace
 			return [panel, data](float scale) { panel->Draw(data, City::EnglishTexts(), {}, RoomOver(590.0f * scale), scale); };
 		}
 		const auto bar = std::make_shared<City::Bar>(*icons);
+		if (name == "region" || name == "regionempty")
+		{
+			City::RegionalCityData city;
+			city.founded = name == "region";
+			city.name = "Sarasota East Side"; city.mayor = "Ulisse Wolf"; city.funds = -12450; city.residents = 412330; city.commercialJobs = 96100; city.industrialJobs = 20480; city.mayorRating = 46;
+			if (name == "region") bar->Open(&City::RegionToolbar().back());
+			return [icons, bar, panel = Region::Panel(*icons), window = Region::CityWindow{ City::BuildCity(city, {}), {}, city.founded },
+				status = City::BuildStatus(City::RegionData{ "Jonica", 21, 7697726, 2210400, 418900 }, {})](float scale) mutable {
+				const ImVec2 screen = ImGui::GetIO().DisplaySize;
+				const City::Places places = City::PlacesFor(Theme::layout, { screen.x, screen.y, scale }, City::Bar::ToolbarWidth(City::RegionToolbar(), scale), 0.0f, false);
+				window.original = { 840.0f * scale, 420.0f * scale, window.city.founded ? 258.0f : 216.0f, window.city.founded ? 239.0f : 155.0f };
+				bar->Draw(status, { { City::RegionButton::kNames, City::RegionButton::kTransport }, { City::RegionButton::kDelete } }, City::EnglishTexts(), scale, places);
+				panel.DrawLegend(City::EnglishTexts(), scale, places.windows.bottom);
+				panel.DrawCity(window, City::EnglishTexts(), scale, places.top, places.bottom); };
+		}
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
 		// With everything that a theme can move: "layout" with the items of a tool, "layoutwindow" with the budget.
 		const auto views = std::make_shared<DataViews::Panel>();
@@ -533,7 +547,7 @@ int main(int count, char** arguments)
 	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "queryheader" || name == "queryown" || name == "question" || name == "list" ||
 		name == "polls" || name == "graph" || name == "bars" || name == "dataviews" || name == "settings";
 	const bool wide = name != "population" && name != "button";
-	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : name.starts_with("layout") ? 1080 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : name.starts_with("layout") || name.starts_with("region") ? 1080 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)
