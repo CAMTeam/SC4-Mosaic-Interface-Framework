@@ -70,8 +70,10 @@ void Dialogs::Feature::RenderMirror(uint64_t id, float scale, float top, float b
 
 void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<const uint32_t> without)
 {
-	Originals originals = OpenWindows(parent);
-	std::erase_if(originals, [&](const auto& window) { return std::find(without.begin(), without.end(), window->GetID()) != without.end(); });
+	// Copies: std::erase_if would take one reference over by another, and the one of gzcom-dll then keeps its window for good.
+	Originals originals;
+	for (const auto& window : OpenWindows(parent))
+		if (std::find(without.begin(), without.end(), window->GetID()) == without.end()) originals.push_back(window);
 	const std::vector<uint64_t> windows = IdsOf(originals);
 	const Originals waiting = OpenDialogs(manager);
 	const std::vector<uint64_t> dialogs = IdsOf(waiting);
@@ -92,11 +94,12 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<cons
 		if (!isSame) reading_.Wake(now);
 		windows_ = windows;
 		dialogs_ = dialogs;
-		reading_.Done(now);
 		nextPaint_ = now + kPaintMilliseconds;
 		ReadAll(originals);
 		Stack();
-		LogSlow(GetTickCount64() - now, originals.size());
+		const uint64_t took = GetTickCount64() - now;
+		reading_.Done(now, took);
+		LogSlow(took, originals.size());
 	}
 	else if (now >= nextPaint_)
 	{
@@ -196,6 +199,6 @@ void Dialogs::Feature::Forget()
 	stackNumber_ = NewStackNumber();
 	held_.reset();
 	actions_.clear();
-	reading_ = Pace(250);
+	reading_ = Pace(kReadMilliseconds);
 	ForgetPictures();
 }

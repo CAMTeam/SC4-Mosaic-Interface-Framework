@@ -31,7 +31,7 @@
 namespace
 {
 	constexpr std::chrono::milliseconds kFirstPictureTime(4);   // in every frame
-	constexpr uint32_t kCellsAtOnce = 1024;             // of up to 65536: a picture takes about a second
+	constexpr uint32_t kCellsAtOnce = 1024;             // of up to 65536: a later picture takes about a second
 	constexpr uint32_t kNetworkOccupantInterface = 0xA821EF94;
 	constexpr uint32_t kShownNetworks = 0x1F4F;         // without pipes, power lines and subways
 	constexpr std::size_t kTurnOffset = 0x10C;
@@ -108,7 +108,7 @@ void Map::Feature::Render(ImVec2 at, float scale)
 void Map::Feature::Follow(cIGZBuffer* dataView)
 {
 	if (static_cast<cIGZBuffer*>(dataView_) == dataView) return;
-	dataView_ = cRZAutoRefCount<cIGZBuffer>(dataView, cRZAutoRefCount<cIGZBuffer>::kAddRef);
+	dataView_ = dataView;   // not from another cRZAutoRefCount: taking it over would keep the old picture for good (gzcom-dll)
 	if (!dataView || !ReadRawPixels(*dataView, data_)) data_ = {};
 	pictureChanged_ = true;
 }

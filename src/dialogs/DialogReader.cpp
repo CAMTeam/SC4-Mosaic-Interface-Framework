@@ -46,6 +46,7 @@
 
 #include <Windows.h>
 #include <algorithm>
+#include <list>
 #include <set>
 
 namespace
@@ -357,9 +358,10 @@ namespace
 	constexpr uint64_t kKeepMilliseconds = 1000;   // the game could paint into one
 
 	// Never destroyed: when the DLL goes, the game has no images any more.
-	std::vector<SeenPicture>& SeenPictures()
+	// A list: a vector would move the others when one goes, and the reference of gzcom-dll does not let go of what it had then.
+	std::list<SeenPicture>& SeenPictures()
 	{
-		static std::vector<SeenPicture>& pictures = *new std::vector<SeenPicture>();
+		static std::list<SeenPicture>& pictures = *new std::list<SeenPicture>();
 		return pictures;
 	}
 
@@ -367,11 +369,12 @@ namespace
 	std::optional<PixelArea> KeptSeenOf(cIGZBuffer& image, const PixelArea& part)
 	{
 		const uint64_t now = GetTickCount64();
-		std::vector<SeenPicture>& pictures = SeenPictures();
+		std::list<SeenPicture>& pictures = SeenPictures();
 		std::erase_if(pictures, [&](const SeenPicture& picture) { return now - picture.readAt >= kKeepMilliseconds; });
 		for (const SeenPicture& picture : pictures)
 			if (static_cast<cIGZBuffer*>(picture.image) == &image && picture.part == part) return picture.seen;
 		const auto seen = SeenOf(image, part);
+		if (seen == part) return seen;   // found at once, or the picture could not be read this time
 		pictures.push_back({ cRZAutoRefCount<cIGZBuffer>(&image, cRZAutoRefCount<cIGZBuffer>::kAddRef), part, seen, now });
 		return seen;
 	}

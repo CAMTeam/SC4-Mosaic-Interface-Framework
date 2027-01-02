@@ -12,21 +12,25 @@ public:
 	explicit constexpr Pace(uint64_t calm) : calm_(calm) {}
 
 	bool IsDue(uint64_t now) const { return now >= next_; }
-	// Call after every reading.
-	void Done(uint64_t now)
+	// Call after every reading, which began at `now`. One that took long must not come so often that the game stutters.
+	void Done(uint64_t now, uint64_t took = 0)
 	{
 		last_ = now;
-		next_ = now + (now < livelyUntil_ ? std::min(kLively, calm_) : calm_);
+		distance_ = std::max(kLively, took * kRest);
+		next_ = now + (now < livelyUntil_ ? std::min(distance_, calm_) : calm_);
 	}
 	// Something happened. The game answers only after this frame. While the mouse pulls something this comes in every frame, so
 	// the readings still keep their distance.
 	void Wake(uint64_t now)
 	{
 		livelyUntil_ = now + kLivelyFor;
-		next_ = std::min(next_, std::max(now + 1, last_ + kLively));
+		next_ = std::min(next_, std::max(now + 1, last_ + distance_));
 	}
 
 private:
+	static constexpr uint64_t kRest = 5;               // at most a fifth of the time for readings
+
 	uint64_t calm_;
+	uint64_t distance_ = kLively;
 	uint64_t next_ = 0, last_ = 0, livelyUntil_ = 0;
 };

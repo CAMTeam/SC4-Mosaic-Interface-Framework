@@ -25,7 +25,7 @@ Region::Feature::Feature(Ui& ui, cIGZImGuiService& service, const IconSet& icons
 
 void Region::Feature::Render()
 {
-	// While a city loads the game draws, but does not handle messages: without an answer the windows are not there any more.
+	// While a city loads the game draws, but does not give turns (BeforeDrawing): without an answer the windows are not there any more.
 	const uint64_t now = GetTickCount64();
 	if (!asked_) askedAt_ = now;
 	isShown_ = isOpen_ && now - askedAt_ <= kAnswerMilliseconds;

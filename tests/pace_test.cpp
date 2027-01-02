@@ -50,6 +50,16 @@ namespace
 		Check(readings >= 20 && readings <= 31, "not in every frame");
 	}
 
+	void TestSlowReading()
+	{
+		Pace pace(250);
+		pace.Done(1000, 20);
+		pace.Wake(1030);
+		Check(!pace.IsDue(1099) && pace.IsDue(1100), "a slow reading comes less often");
+		pace.Done(1100, 2);
+		Check(pace.IsDue(1133), "until it is fast again");
+	}
+
 	void TestFastAnyway()
 	{
 		Pace pace(10);
@@ -65,6 +75,7 @@ int main()
 	TestCalm();
 	TestLively();
 	TestPulling();
+	TestSlowReading();
 	TestFastAnyway();
 	if (failures == 0) std::printf("All tests of the pace passed.\n");
 	return failures == 0 ? 0 : 1;

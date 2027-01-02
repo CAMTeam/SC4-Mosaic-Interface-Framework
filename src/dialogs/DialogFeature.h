@@ -65,7 +65,8 @@ namespace Dialogs
 		uint32_t stackNumber_;
 		std::vector<Action> actions_;
 		std::optional<Action> held_;           // the canvas that the mouse holds
-		Pace reading_{ 250 };
+		static constexpr uint64_t kReadMilliseconds = 250;
+		Pace reading_{ kReadMilliseconds };
 		uint64_t nextPaint_ = 0;
 	};
 }
