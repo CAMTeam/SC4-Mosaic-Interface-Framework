@@ -43,8 +43,21 @@ class ThemeTests(unittest.TestCase):
         self.refused({"fire.svg": ICON, "icons/fire.svg": ICON}, "twice")
         self.refused({"fire.svg": "no icon"}, "not an SVG")
         self.refused({"fire.svg": ICON.replace("/></svg>", "/>" + " " * 70000 + "</svg>")}, "too long")
-        for part in ('<linearGradient id="a"/>', "<text>A</text>", '<image href="a.png"/>', "<style>path{fill:red}</style>", '<g clip-path="url(#a)"/>', '<use href="#a"/>'):
+        for part in ('<linearGradient id="a"/>', "<text>A</text>", '<image href="a.png"/>', "<style>path{fill:red}</style>", '<g clip-path="url(#a)"/>', '<use href="#a"/>',
+                     '<symbol id="a"/>', '< style>.a{}</style>', '<g clip-path = "url(#a)"/>', '<g style="filter:url(#a)"/>'):
             self.refused({"fire.svg": ICON.replace("</svg>", part + "</svg>")}, "fire.svg")
+
+    def test_colours(self):
+        for colour in ("#fff", "#E8EAF0", "none", "currentColor", "rgb(1, 2, 3)", "red"):
+            self.entries({"fire.svg": ICON.replace("#E8EAF0", colour)})
+        for colour in ("transparent", "orange", "RED", "rgba(1,2,3,0.5)", "#E8EAF080", "url(#a)"):
+            self.refused({"fire.svg": ICON.replace("#E8EAF0", colour)}, "colour")
+        self.refused({"fire.svg": ICON.replace('fill="#E8EAF0"', 'style="stroke:orange;fill:#FFF"')}, "orange")
+
+    def test_allowed(self):
+        inside = ('<!-- <style>.a{}</style> --><title>A</title><metadata>filter</metadata>'
+                  '<g inkscape:mask="a" mask="none" style="fill-rule:evenodd;stroke-width:2;filter:none"/>')
+        self.entries({"fire.SVG": ICON.replace("</svg>", inside + "</svg>")})
 
     def test_same_numbers_as_the_dll(self):
         reader = (ROOT / "src/icons/IconReader.cpp").read_text(encoding="utf-8")

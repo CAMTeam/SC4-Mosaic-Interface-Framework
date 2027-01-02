@@ -22,7 +22,13 @@ ICON_GROUP = 0x8F24023E                 # src/icons/IconReader.cpp
 LONGEST_TEXT = 60000                     # characters: an LTEXT has room for 65535, and IconSet takes no more than this
 
 # What MOSAIC does not draw. A part of the icon would be missing without a word.
-NOT_DRAWN = re.compile(r"<(linearGradient|radialGradient|text|image|style|use|pattern|filter|mask|clipPath)\b|\b(clip-path|mask|filter)=")
+NOT_DRAWN = re.compile(r"<\s*(linearGradient|radialGradient|text|image|style|use|symbol|pattern|filter|mask|clipPath)\b"
+                       r"|(?<![\w:-])(clip-path|mask|filter)\s*[=:](?!\s*[\"']?\s*none)")
+NOTE = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+COLOUR = re.compile(r"(?<![\w:-])(?:fill|stroke)\s*(?:=\s*[\"']|:)\s*([^\"';]*)")
+# The others become grey in MOSAIC.
+KNOWN_COLOUR = re.compile(r"none|currentColor|#[0-9A-Fa-f]{3}|#[0-9A-Fa-f]{6}|rgb\(\s*\d+%?\s*,\s*\d+%?\s*,\s*\d+%?\s*\)"
+                          r"|red|green|blue|yellow|cyan|magenta|black|gr[ae]y|white")
 
 
 class ThemeError(Exception):
@@ -42,12 +48,17 @@ def icon_key(name):
 
 
 def check_icon(path, text):
+    text = NOTE.sub("", text)
     if not re.search(r"<svg\b.*</svg>", text, re.S):
         raise ThemeError(f"{path.name} is not an SVG file")
     found = NOT_DRAWN.search(text)
     if found:
-        raise ThemeError(f"{path.name} has {found.group(0)}: only shapes in plain colours are drawn. Change it in your drawing "
-                         "program, for example turn texts into paths.")
+        raise ThemeError(f"{path.name} has {found.group(0).strip()}: only shapes in plain colours are drawn. Change it in your "
+                         "drawing program: turn texts into paths and remove gradients, also unused ones (Inkscape: File, "
+                         "Clean Up Document).")
+    for colour in COLOUR.findall(text):
+        if not KNOWN_COLOUR.fullmatch(colour.strip()):
+            raise ThemeError(f"{path.name} has the colour {colour.strip()}: write it as #RRGGBB, or none for no colour")
 
 
 def read_text(path):
@@ -57,6 +68,10 @@ def read_text(path):
     return text
 
 
+def svg_files(folder):
+    return sorted(path for path in folder.iterdir() if path.suffix.lower() == ".svg") if folder.is_dir() else []
+
+
 def entries_of(folder):
     """{(type, group, instance): data}"""
     entries = {}
@@ -64,7 +79,7 @@ def entries_of(folder):
     if theme.is_file():
         entries[THEME] = build_dat.encode_ltext(read_text(theme))
     names = icon_names()
-    for path in sorted([*folder.glob("*.svg"), *(folder / "icons").glob("*.svg")]):
+    for path in svg_files(folder) + svg_files(folder / "icons"):
         if path.stem not in names:
             raise ThemeError(f"MOSAIC has no icon with the name {path.stem}. It has: {', '.join(names)}")
         if icon_key(path.stem) in entries:

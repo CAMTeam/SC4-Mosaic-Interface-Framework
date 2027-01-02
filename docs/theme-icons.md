@@ -11,7 +11,8 @@ This needs [Python](https://www.python.org/) 3.8 or later and a copy of this rep
 1. Make a folder, such as `MyTheme`. Put a `theme.txt` into it (see [themes.md](themes.md)) if you want other colours.
 2. Put your `.svg` files into `MyTheme/icons`. The name of a file says which icon it replaces: `fire.svg` is the one of the fire
    brigade. The folder [icons](../icons) has all icons of MOSAIC, which are a good start.
-3. Run `python tools/build_theme.py MyTheme`. It checks the files and writes `MyTheme.dat`.
+3. Run `python tools/build_theme.py MyTheme`. It checks most of this and writes `MyTheme.dat`. The
+   size, the points and the places of the shapes are checked in the game: see the log below.
 4. Copy `MyTheme.dat` into the Plugins folder and restart the game.
 
 ## With a .dat editor
@@ -24,12 +25,18 @@ below.
 - A `viewBox`, best a square such as `0 0 24 24`: the icons of MOSAIC have it. They are shown 20 to 40 pixels high, so few and
   simple shapes look best.
 - Filled and stroked shapes in plain colours: `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon` and groups.
-- No gradients, pictures, `style` sheets, masks or clipping. Turn texts into paths. Save as *plain SVG* in Inkscape.
+- Colours as `#RGB`, `#RRGGBB`, `rgb(1, 2, 3)` or `none`. `currentColor`, which many free icons have, is the light colour below.
+- No gradients, pictures, `<style>` sheets, masks or clipping. Turn texts into paths. Save as *plain SVG* in Inkscape, after
+  *Clean Up Document*.
+- Lines have no dashes, and their ends and corners can look a little different from a browser.
 - No holes: put a shape of another colour on top.
-- Up to 1500 points and 60000 characters. The icons of MOSAIC have up to 87 points.
+- Up to 600 points, 300 of them in one filled shape, and 60000 characters. Every line or curve has three points. The icons of
+  MOSAIC have up to 87. Nothing may be far outside of the picture.
 
 Two colours have a meaning: `#E8EAF0` takes the colour `icon` of the theme, and when that is dark, `#3A3E48` and `#303338` become
 light, for details on it. All other colours stay as they are.
+
+The licence of an icon from somewhere else must allow that you share it.
 
 `SC4Mosaic.log`, next to `SC4Mosaic.dll`, says how many icons were replaced, and why one could not be used. MOSAIC then shows its own.
 
