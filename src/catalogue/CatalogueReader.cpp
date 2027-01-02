@@ -8,7 +8,7 @@
 //    0x4000 to 0x4005 for networks (0x007F3ABE, 0x007F3B20, 0x007F3CB9 to 0x007F3D4B), 0x8A2602BB for plants (0x007EDB32).
 //    That property, or else the instance, is the ID for the tool (0x0078EDD9, 0x0078EE79).
 //  * Terrain and disasters, 0x007EC620 and 0x007F4CF2: exemplars of the groups 0x6A01FC2A and 0x29B6C670 with the kind
-//    0x4A2B2462 or 0x4A2B2464 in 0x8A2602BA (0x0078F00E). A property marks the menu of a terrain tool;
+//    0x4A2B2462 or 0x4A2B2464 in 0x8A2602BA (0x0078F00E), or without it, as all in SimCity_1.dat. A property marks the menu of a terrain tool;
 //    a disaster must have 0x8A416A99 (0x0078F030).
 //  * Submenus: exemplars of the first group with the class 1 (0x8A2602CC). Networks with the class 2 and plants are in the
 //    submenu 0x8A2602CA.
@@ -229,7 +229,9 @@ void Catalogue::CatalogueReader::ReadNetworkOrPlant(const Exemplar& exemplar, co
 void Catalogue::CatalogueReader::ReadGodTool(const Exemplar& exemplar, const cGZPersistResourceKey& key)
 {
 	const bool isDisaster = key.group == kDisasterGroup;
-	if (exemplar.Number(kItemKind) != (isDisaster ? kDisasterItem : kTerrainItem)) return;
+	// None of the exemplars of the game has the kind, so a missing one is right.
+	const uint32_t kind = isDisaster ? kDisasterItem : kTerrainItem;
+	if (exemplar.Number(kItemKind, kind) != kind) return;
 	Item item;
 	item.use = isDisaster ? Use::Disaster : Use::Terrain;
 	item.type = key.instance;

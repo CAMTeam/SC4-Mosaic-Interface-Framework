@@ -39,6 +39,7 @@ namespace City
 		bool IsOpen() const { return open_ != nullptr; }
 
 	private:
+		void DrawNumbers(const Status& status, const Texts& texts, float scale, const Box& place, Click& click);
 		void DrawStatus(const Status& status, const Texts& texts, float scale, const Box& place, Click& click);
 		void DrawStatus(const RegionStatus& status, const Texts& texts, float scale, const Box& place);
 		void DrawToolbar(std::span<const Tool> tools, const Marks& marks, const Texts& texts, float scale, const Places& places, Click& click);
