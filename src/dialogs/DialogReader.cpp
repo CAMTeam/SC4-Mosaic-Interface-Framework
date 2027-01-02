@@ -26,6 +26,7 @@
 
 #include "dialogs/DialogReader.h"
 #include "core/BufferPixels.h"
+#include "core/Log.h"
 #include "dialogs/PictureControl.h"
 #include "catalogue/CatalogueModel.h"
 
@@ -44,6 +45,7 @@
 #include "cRZRect.h"
 
 #include <algorithm>
+#include <set>
 
 namespace
 {
@@ -493,6 +495,25 @@ namespace
 			return ImageOf(window, control, part) && part.Width() <= kLargestPicture && part.Height() <= kLargestPicture; });
 	}
 
+	// Once for each window: one without a ground that is still as large as before has something in it that should not count.
+	void LogNotTrimmed(cIGZWin& window, const Dialog& dialog, const Area& background)
+	{
+		const Area whole = AreaOf(window);
+		if (dialog.place.Width() < whole.Width() || dialog.place.Height() < whole.Height() || IsFilled(window)) return;
+		static std::set<uint32_t> logged;
+		if (!logged.insert(window.GetID()).second) return;
+		const auto frame = As<cIGZWinGen>(window, GZIID_cIGZWinGen);
+		Log::Write(Log::Level::Info, "Window 0x%08X stays %d x %d: class 0x%08X, pictures %d,%d,%d,%d.", window.GetID(), whole.Width(), whole.Height(),
+			frame ? frame->GetCLSID() : 0u, background.left, background.top, background.right, background.bottom);
+		for (const auto& child : ChildrenOf(window))
+		{
+			if (!child->IsVisible()) continue;
+			const Area area = Inside(AreaOf(*child), whole);
+			Log::Write(Log::Level::Info, "  0x%08X at %d,%d,%d,%d%s%s", child->GetID(), area.left, area.top, area.right, area.bottom,
+				As<cIGZWinGen>(*child, GZIID_cIGZWinGen) ? ", frame" : "", As<cIGZWinBMP>(*child, GZIID_cIGZWinBMP) ? ", picture" : "");
+		}
+	}
+
 	// Shows the window in the style of MOSAIC instead.
 	void LoseBackground(Dialog& dialog, const char* reason, bool isCanvas)
 	{
@@ -540,7 +561,12 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	if (dialog.look.hasOwnBackground) for (Control& control : dialog.controls) control.icon = {};
 	// The windows of the options fill the whole screen, and only a group in them can be seen (UI scripts 0x0A7DF315 and 0x8A7E052F).
 	// Those of SC4 Options API are made the same way.
-	if (!dialog.isModal || (!isCanvas && !IsFilled(window))) Trim(dialog, BackgroundOf(window));
+	if (!dialog.isModal || (!isCanvas && !IsFilled(window)))
+	{
+		const Area background = BackgroundOf(window);
+		Trim(dialog, background);
+		LogNotTrimmed(window, dialog, background);
+	}
 	if (!dialog.look.hasOwnBackground && !isCanvas)
 	{
 		if (window.GetID() == kEstablishCity) Loosen(dialog, kTitleBottom, kLoose);
