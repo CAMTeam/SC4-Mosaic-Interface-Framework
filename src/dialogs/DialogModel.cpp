@@ -157,7 +157,7 @@ bool Dialogs::TakesMouse(const Dialog& dialog)
 		switch (control.kind)
 		{
 		case Kind::Text:
-		case Kind::Line:
+		case Kind::Fill:
 		case Kind::Picture: return false;
 		case Kind::Canvas: return control.takesMouse;
 		default: return true;
@@ -212,6 +212,24 @@ bool Dialogs::IsBackground(const Area& picture, const Area& dialog)
 {
 	const int64_t size = int64_t(picture.Width()) * picture.Height();
 	return size * 2 > int64_t(dialog.Width()) * dialog.Height();
+}
+
+bool Dialogs::HasGround(const Dialog& dialog)
+{
+	int64_t covered = 0;
+	for (const Control& control : dialog.controls)
+		if (control.isBackground || control.kind == Kind::Fill) covered += int64_t(control.area.Width()) * control.area.Height();
+	return covered * 2 > int64_t(dialog.place.Width()) * dialog.place.Height();
+}
+
+std::vector<uint32_t> Dialogs::Tiled(const std::vector<uint32_t>& pixels, uint32_t width, uint32_t height, uint32_t toWidth, uint32_t toHeight)
+{
+	std::vector<uint32_t> result;
+	if (width == 0 || height == 0) return result;
+	result.reserve(std::size_t(toWidth) * toHeight);
+	for (uint32_t y = 0; y < toHeight; ++y)
+		for (uint32_t x = 0; x < toWidth; ++x) result.push_back(pixels[std::size_t(y % height) * width + x % width]);
+	return result;
 }
 
 float Dialogs::ScaleOf(const Area& dialog, float wanted, float screenWidth, float screenHeight)

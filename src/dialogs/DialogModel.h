@@ -17,8 +17,8 @@ namespace Dialogs
 
 	// Canvas: a control that the game draws itself, such as a list or a page of text. MOSAIC shows its pixels and passes the
 	// mouse on.
-	// Line: only for windows with a background of their own.
-	enum class Kind { Text, Edit, Button, Check, Slider, Picture, Canvas, Line };
+	// Fill: an area in one colour or a line, only for windows with a background of their own.
+	enum class Kind { Text, Edit, Button, Check, Slider, Picture, Canvas, Fill };
 	enum class Align { Left, Centre, Right };
 
 	struct Control
@@ -43,6 +43,7 @@ namespace Dialogs
 		bool takesMouse = true;     // a canvas
 		bool isOnlyIfPainted = false;   // a canvas that is empty until the game paints something into it
 		bool isBackground = false;  // a picture behind the others, which never changes
+		bool isTiled = false;       // a background that is repeated until its area is full
 		bool isFrame = false;       // a background in three by three parts: only the corners keep their size
 	};
 
@@ -120,6 +121,11 @@ namespace Dialogs
 
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);
+
+	// True when what is behind the texts covers most of the window, so that they can keep the colours which fit to it.
+	bool HasGround(const Dialog& dialog);
+	// The picture repeated side by side.
+	std::vector<uint32_t> Tiled(const std::vector<uint32_t>& pixels, uint32_t width, uint32_t height, uint32_t toWidth, uint32_t toHeight);
 
 	// How many times larger than the original. It must cover the original window, which stays below it: at least 1, even when
 	// that is too large for the screen.

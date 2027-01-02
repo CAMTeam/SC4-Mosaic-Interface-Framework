@@ -5,6 +5,8 @@
 
 class cIGZBuffer;
 
+constexpr int32_t kLargestPicture = 1024;   // width and height
+
 struct Pixels
 {
 	std::vector<uint32_t> colours;   // red, green, blue and alpha

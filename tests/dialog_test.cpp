@@ -89,6 +89,28 @@ namespace
 		Check(!IsArtOnPaper({}, 0) && !IsArtOnPaper({ paper }, 0), "nothing");
 	}
 
+	void TestGround()
+	{
+		const std::vector<uint32_t> tile{ 1, 2, 3, 4 };
+		Check(Tiled(tile, 2, 2, 3, 3) == std::vector<uint32_t>{ 1, 2, 1, 3, 4, 3, 1, 2, 1 }, "side by side");
+		Check(Tiled(tile, 2, 2, 1, 1) == std::vector<uint32_t>{ 1 }, "larger than its place");
+		Check(Tiled({}, 0, 0, 2, 2).empty(), "no picture");
+
+		Dialog dialog;
+		dialog.place = { 50, 50, 150, 150 };
+		Control part;
+		part.area = { 0, 0, 100, 40 };
+		part.kind = Kind::Fill;
+		dialog.controls.push_back(part);
+		Check(!HasGround(dialog), "a band only");
+		part.kind = Kind::Picture;
+		part.area = { 0, 40, 100, 80 };
+		dialog.controls.push_back(part);
+		Check(!HasGround(dialog), "a picture in front");
+		dialog.controls.back().isBackground = true;
+		Check(HasGround(dialog), "a band and a picture behind");
+	}
+
 	void TestLook()
 	{
 		Check(!ParseLook("Close") && !ParseLook("") && !ParseLook("mosaic") && !ParseLook("Mosaic tiles: 5"), "other captions");
@@ -166,6 +188,7 @@ int main()
 	TestCanvas();
 	TestArt();
 	TestLook();
+	TestGround();
 	TestWindow();
 	TestStack();
 	TestScale();

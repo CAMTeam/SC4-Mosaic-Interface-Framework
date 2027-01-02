@@ -131,7 +131,7 @@ void Dialogs::Feature::ReadAll(const Originals& originals)
 		if (!dialog) { mirrors_.erase(id); continue; }
 		const auto [place, isNew] = mirrors_.try_emplace(id, service_);
 		Mirror& mirror = place->second;
-		if (isNew && !dialog->look.problem.empty()) Log::Write(Log::Level::Warning, "A window has a caption for MOSAIC that it does not know: %s", dialog->look.problem.c_str());
+		if (isNew && !dialog->look.problem.empty()) Log::Write(Log::Level::Warning, "The caption for MOSAIC in a window: %s", dialog->look.problem.c_str());
 		dialog->stack = mirror.dialog.stack;
 		mirror.dialog = std::move(*dialog);
 		Corner(*original, mirror.left, mirror.top);

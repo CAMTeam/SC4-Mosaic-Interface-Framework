@@ -2,9 +2,10 @@
 #include "dialogs/DialogReader.h"
 #include "core/Theme.h"
 
-#include "cIGZBuffer.h"
 #include "cIGZImGuiService.h"
 #include "ImGuiTexture.h"
+
+#include <algorithm>
 
 namespace
 {
@@ -26,13 +27,18 @@ void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog, bool onlyMov
 		Area part;
 		const auto image = ImageOf(window, control, part);
 		// A background never changes, and is large.
-		if (const auto before = old.find(control.id); control.isBackground && image && before != old.end() && before->second.background == image)
+		if (const auto before = old.find(control.id); control.isBackground && image && before != old.end() && static_cast<cIGZBuffer*>(before->second.background) == static_cast<cIGZBuffer*>(image))
 		{
 			entries_.try_emplace(control.id, std::move(before->second));
 			continue;
 		}
 		Pixels pixels;
 		if (!image || !ReadPixels(*image, part.left, part.top, part.Width(), part.Height(), pixels)) continue;
+		if (control.isTiled)
+		{
+			const auto width = static_cast<uint32_t>(std::min(control.area.Width(), kLargestPicture)), height = static_cast<uint32_t>(std::min(control.area.Height(), kLargestPicture));
+			pixels = { Tiled(pixels.colours, pixels.width, pixels.height, width, height), width, height };
+		}
 		if (control.isOnlyIfPainted && HasOneColour(pixels.colours)) continue;
 		const bool isLight = isCanvas ? IsPaper(pixels.colours) : control.kind == Kind::Picture && IsArtOnPaper(pixels.colours, pixels.width);
 		if (isLight && !dialog.look.hasOwnBackground) Recolour(pixels.colours, Theme::palette.panel, Theme::palette.strong);
@@ -41,7 +47,7 @@ void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog, bool onlyMov
 		Entry& target = entries_.try_emplace(control.id, std::move(entry)).first->second;
 		if (target.pixels.width == pixels.width && target.pixels.colours == pixels.colours) continue;
 		target.pixels = std::move(pixels);
-		target.background = control.isBackground ? static_cast<cIGZBuffer*>(image) : nullptr;
+		if (control.isBackground) target.background = image;
 		target.hasChanged = true;
 	}
 }

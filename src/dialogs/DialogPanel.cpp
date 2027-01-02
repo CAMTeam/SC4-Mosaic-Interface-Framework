@@ -44,7 +44,7 @@ namespace
 	ImU32 ColourOf(const Control& control, const Look& look)
 	{
 		if (look.header && IsTitle(control)) return Theme::TextOn(Solid(*look.header));
-		if (look.hasOwnBackground) return Solid(control.colour);
+		if (look.hasOwnBackground) return control.isEnabled ? Solid(control.colour) : Theme::WithAlpha(Solid(control.colour), 128);
 		if (!control.isEnabled) return Theme::palette.quiet;
 		switch (ToneOf(control.colour))
 		{
@@ -75,6 +75,12 @@ namespace
 	{
 		if (text.empty() || !ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) return;
 		Theme::Tip(text, 10.0f * scale, 300.0f * scale);
+	}
+
+	// On a picture of the creator, a control of MOSAIC needs a ground that hides it.
+	void DrawGround(ImDrawList* draw, const Look& look, ImVec2 from, ImVec2 to)
+	{
+		if (look.hasOwnBackground) draw->AddRectFilled(from, to, Theme::Opaque(Theme::palette.header));
 	}
 
 	// The game does not stretch its pictures either.
@@ -146,7 +152,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 			case Kind::Slider: DrawSlider(frame, control, from, to); break;
 			case Kind::Picture: DrawPicture(frame, control, from, to); break;
 			case Kind::Canvas: DrawCanvas(frame, control, from, to); break;
-			case Kind::Line: frame.draw->AddRectFilled(from, to, Solid(control.colour)); break;
+			case Kind::Fill: frame.draw->AddRectFilled(from, to, Solid(control.colour)); break;
 			}
 			ImGui::PopID();
 		}
@@ -231,8 +237,7 @@ void Dialogs::Panel::DrawButton(Frame& frame, const Control& control, ImVec2 fro
 	if (picture.texture) frame.draw->AddImage(picture.texture, from, EndOf(picture, from, frame.scale));
 	else if (!control.text.empty() || control.isDropDown)   // some buttons of the original cannot be seen: they only have a tip or lie over a picture
 	{
-		// On a picture it needs a ground that hides it.
-		if (frame.dialog.look.hasOwnBackground) frame.draw->AddRectFilled(from, to, Theme::Opaque(Theme::palette.header));
+		DrawGround(frame.draw, frame.dialog.look, from, to);
 		frame.draw->AddRectFilled(from, to, control.isOn ? Theme::palette.open : Theme::palette.card);
 		frame.draw->AddRect(from, to, Theme::palette.edge);
 	}
@@ -253,12 +258,14 @@ void Dialogs::Panel::DrawCheck(Frame& frame, const Control& control, ImVec2 from
 	const float scale = frame.scale;
 	const float box = std::min(14.0f * scale, to.y - from.y);
 	const ImVec2 corner(from.x + scale, (from.y + to.y - box) * 0.5f), end(corner.x + box, corner.y + box);
+	const bool isOwn = frame.dialog.look.hasOwnBackground;
+	const ImU32 colour = isOwn ? ColourOf(control, frame.dialog.look) : control.isEnabled ? Theme::palette.text : Theme::palette.quiet;
 	if (control.isEnabled && Theme::HotArea(frame.draw, "check", from, to)) Act(frame.action, control, Action::Kind::Click);
 	if (control.isEnabled) Hint(control.hint, scale);
 	if (control.isOn) frame.draw->AddRectFilled(ImVec2(corner.x + 3.0f * scale, corner.y + 3.0f * scale), ImVec2(end.x - 3.0f * scale, end.y - 3.0f * scale),
-		control.isEnabled ? Theme::palette.accent : Theme::palette.quiet);
-	frame.draw->AddRect(corner, end, ColourOf(control, frame.dialog.look));
-	Line(frame.draw, control.text, ImVec2(end.x + 6.0f * scale, from.y), to, Align::Left, Size::kText * scale, Size::kSmallestText * scale, ColourOf(control, frame.dialog.look));
+		isOwn || !control.isEnabled ? colour : Theme::palette.accent);
+	frame.draw->AddRect(corner, end, colour);
+	Line(frame.draw, control.text, ImVec2(end.x + 6.0f * scale, from.y), to, Align::Left, Size::kText * scale, Size::kSmallestText * scale, isOwn ? colour : ColourOf(control, frame.dialog.look));
 }
 
 void Dialogs::Panel::DrawSlider(Frame& frame, const Control& control, ImVec2 from, ImVec2 to)
@@ -276,6 +283,7 @@ void Dialogs::Panel::DrawSlider(Frame& frame, const Control& control, ImVec2 fro
 	}
 	if (control.isEnabled && ImGui::IsItemDeactivated()) Act(frame.action, control, Action::Kind::Release);
 	const float middle = (from.y + to.y) * 0.5f, half = 2.5f * frame.scale;
+	DrawGround(frame.draw, frame.dialog.look, ImVec2(from.x - 2.0f * half, middle - 9.0f * frame.scale), ImVec2(to.x + 2.0f * half, middle + 9.0f * frame.scale));
 	const float knob = from.x + (to.x - from.x) * std::clamp(part, 0.0f, 1.0f);
 	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(to.x, middle + half), Theme::palette.line);
 	frame.draw->AddRectFilled(ImVec2(from.x, middle - half), ImVec2(knob, middle + half), Theme::palette.accent);

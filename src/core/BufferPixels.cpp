@@ -7,13 +7,12 @@
 namespace
 {
 	constexpr uint32_t kReadLock = 0x40;           // the flag with which the game reads pixels
-	constexpr int32_t kLargest = 1024;
 	constexpr uint32_t kNothing = 0x00FF00FF;      // magenta, transparent
 }
 
 bool ReadPixels(cIGZBuffer& image, int32_t left, int32_t top, int32_t width, int32_t height, Pixels& pixels)
 {
-	if (left < 0 || top < 0 || width <= 0 || height <= 0 || width > kLargest || height > kLargest ||
+	if (left < 0 || top < 0 || width <= 0 || height <= 0 || width > kLargestPicture || height > kLargestPicture ||
 		left > image.Width() - width || top > image.Height() - height || !image.Lock(kReadLock)) return false;
 	pixels.width = static_cast<uint32_t>(width);
 	pixels.height = static_cast<uint32_t>(height);

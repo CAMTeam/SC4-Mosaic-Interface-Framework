@@ -413,14 +413,19 @@ namespace
 			if (dialog.look.hasOwnBackground)
 			{
 				for (Dialogs::Control& control : dialog.controls) control.colour = control.colour == 0x770000 ? 0xFF9080u : 0xF4F8FFu;
-				Dialogs::Control back, picture;
+				Dialogs::Control back, picture, band;
+				band.kind = Dialogs::Kind::Fill;
+				band.id = 1002;
+				band.area = { 8, 8, 284, 36 };
+				band.colour = 0x2E6B8F;
 				back.kind = picture.kind = Dialogs::Kind::Picture;
 				back.isBackground = picture.isBackground = back.isFrame = true;
 				back.id = 1000;
 				picture.id = 1001;
 				back.area = { 0, 0, 292, 284 };
 				picture.area = { 8, 8, 284, 276 };
-				dialog.controls.insert(dialog.controls.begin(), { back, picture });
+				dialog.controls.back().isEnabled = dialog.controls[1].isEnabled = false;
+				dialog.controls.insert(dialog.controls.begin(), { back, picture, band });
 			}
 			return [frame, art, dialog, panel = std::make_shared<Dialogs::Panel>()](float scale) {
 				static const Texture frameTexture{ reinterpret_cast<const unsigned char*>(frame->data()), 48, 48 }, artTexture{ reinterpret_cast<const unsigned char*>(art->data()), 276, 268 };

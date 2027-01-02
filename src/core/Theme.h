@@ -43,6 +43,7 @@ namespace Theme
 
 	// For a window over one of the original, which must not be seen.
 	constexpr ImU32 Opaque(ImU32 colour) { return colour | IM_COL32_A_MASK; }
+	constexpr ImU32 WithAlpha(ImU32 colour, ImU32 alpha) { return (colour & ~IM_COL32_A_MASK) | alpha << IM_COL32_A_SHIFT; }
 
 	// A ground that needs dark texts.
 	constexpr bool IsLight(ImU32 ground)
