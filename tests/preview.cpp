@@ -354,7 +354,7 @@ namespace
 	{
 		if (name == "population" || name == "button")
 			return [panel = Population::Panel(name == "population"), view = Population::BuildView(ExampleCity(), {})](float scale) mutable {
-				panel.Draw(view, Population::EnglishTexts(), scale, true, Theme::Side::Left, Population::Panel::StandardTop(scale)); };
+				panel.Draw(view, Population::EnglishTexts(), scale, true, City::Column{ Theme::Side::Left, Population::Panel::StandardTop(scale), 0.0f }); };
 		const auto icons = std::make_shared<IconSet>();
 		if (!iconFolder.empty())
 			for (const auto& entry : std::filesystem::directory_iterator(iconFolder))
@@ -498,7 +498,7 @@ namespace
 				if (!isWhole) return;
 				budget->Draw(money, City::EnglishTexts(), {}, places.windows, scale);
 				views->Draw(data, City::EnglishTexts(), false, places.dataViews, scale);
-				population.Draw(people, Population::EnglishTexts(), scale, false, Theme::layout.population, places.population.top); };
+				population.Draw(people, Population::EnglishTexts(), scale, false, places.population, places.top); };
 		return [icons, bar, status = City::BuildStatus(ExampleStatus(name != "newcity"), {})](float scale) { bar->Draw(status, City::EnglishTexts(), scale, ExamplePlaces(status, scale, false)); };
 	}
 }

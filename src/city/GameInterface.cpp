@@ -10,7 +10,9 @@
 
 #include "city/GameInterface.h"
 #include "city/BudgetLinks.h"
+#include "city/Places.h"
 #include "core/Log.h"
+#include "dialogs/DialogReader.h"
 
 #include "cGZMessage.h"
 #include "cIGZCommandParameterSet.h"
@@ -183,11 +185,17 @@ void City::GameInterface::MoveHeadlines()
 		using Show = void(__thiscall*)(void*);
 		(*reinterpret_cast<Show**>(news))[kShowNewsSlot](news);
 	}
-	const int32_t distance = strip->GetT() - (space_.isToolbarAtTop ? window_->GetH() - space_.bottom - strip->GetH() : space_.top);
-	if (distance == 0) return;
-	strip->GZWinOffset(0, -distance);
-	std::erase_if(lifted_, [](const Lifted& lifted) { return lifted.id == kNewsStrip; });
+	const int32_t top = space_.isToolbarAtTop ? window_->GetH() - space_.bottom - strip->GetH() : space_.top;
+	const int32_t from = strip->GetT();
+	if (from == top) return;
+	strip->GZWinOffset(0, top - from);
+	const auto before = std::find_if(lifted_.begin(), lifted_.end(), [](const Lifted& lifted) { return lifted.id == kNewsStrip; });
+	// Still where it was left, so the size of the bars has changed. Otherwise the game has put it back to its own place.
+	const bool isSecondMove = before != lifted_.end() && before->window == strip && from == headlinesTop_;
+	const int32_t distance = from - top + (isSecondMove ? before->distance : 0);
+	if (before != lifted_.end()) lifted_.erase(before);
 	lifted_.push_back({ strip, kNewsStrip, distance });
+	headlinesTop_ = top;
 }
 
 bool City::GameInterface::IsInMySims() const
@@ -206,10 +214,20 @@ bool City::GameInterface::MoveOutOfBars(cIGZWin* view, uint32_t id, void* child,
 {
 	GameInterface& self = *static_cast<GameInterface*>(context);
 	cIGZWin* const window = static_cast<cIGZWin*>(child);
-	const int32_t top = self.space_.top, bottom = view->GetH() - self.space_.bottom;
-	if (!window->IsVisible() || window->GetH() > bottom - top) return true;
-	// Without a bar at the top the game may put a window over that edge.
-	const int32_t distance = window->GetB() > bottom ? window->GetB() - bottom : top > 0 && window->GetT() < top ? window->GetT() - top : 0;
+	if (!window->IsVisible()) return true;
+	const Span whole{ window->GetT(), window->GetB() };
+	Span seen = whole;
+	// What follows the mouse is not held back at the top.
+	const bool takesMouse = !window->GetFlag(cIGZWin::WinFlag_IgnoreMouse) && !window->GetFlag(cIGZWin::WinFlag_MouseTrans);
+	const int32_t top = takesMouse ? self.space_.top : 0, bottom = view->GetH() - self.space_.bottom;
+	if (top > 0 && whole.top < top)
+	{
+		const Dialogs::Area part = Dialogs::SeenPart(*window);
+		int32_t left = 0, corner = 0;
+		Dialogs::Corner(*window, left, corner);   // on the screen, as the part
+		seen = { whole.top + part.top - corner, whole.top + part.bottom - corner };
+	}
+	const int32_t distance = -WayOutOfBars(whole, seen, top, bottom);
 	if (distance == 0) return true;
 	window->GZWinOffset(0, -distance);
 	for (Lifted& lifted : self.lifted_)

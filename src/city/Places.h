@@ -48,8 +48,16 @@ namespace City
 		Box status, toolbar, map;
 		float top = 0.0f, bottom = 0.0f;   // between the bars
 		Room windows, items;               // the items of an open tool are right beside the toolbar
-		Column dataViews, population;
+		Column dataViews, population;      // the population panel begins there
 	};
+
+	struct Span
+	{
+		int top = 0, bottom = 0;
+	};
+	// How far down a window of the game must go to be between the bars, or up when it is below zero. `seen`: the part of `whole`
+	// that is not invisible. `top` is 0 without a bar there: then the game may put a window over that edge.
+	int WayOutOfBars(const Span& whole, const Span& seen, int top, int bottom);
 
 	// `toolbarWidth`: what its buttons need. `mapSize`: also while the map is hidden.
 	Places PlacesFor(const Theme::Layout& layout, const Screen& screen, float toolbarWidth, float mapSize, bool isMapOpen);

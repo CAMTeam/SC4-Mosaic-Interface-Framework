@@ -89,6 +89,7 @@ namespace City
 		cIGZWin* window_ = nullptr;   // the window of view_
 		std::vector<Lifted> lifted_;
 		BarSpace space_;
+		int32_t headlinesTop_ = -1;   // where MoveHeadlines left them
 		bool wantsDataViewMap_ = false;
 		uint32_t openPanel_ = 0;      // the button of the last panel opened
 	};

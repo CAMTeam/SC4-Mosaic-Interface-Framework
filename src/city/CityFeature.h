@@ -29,8 +29,7 @@ namespace City
 		void Work();
 		// True while the bars are on the screen.
 		bool IsShown() const { return ready_ && !original_; }
-		// Where the population panel is until the player moves it, while the bars are on the screen.
-		float PopulationTop() const { return places_.population.top; }
+		const City::Places& Places() const { return places_; }
 		// Releases the textures. Call while ImGui still exists.
 		void ReleaseTextures();
 
@@ -59,7 +58,7 @@ namespace City
 		cISC4City* city_ = nullptr;
 		uint64_t nextRefresh_ = 0;
 		Action clicked_;
-		Places places_;
+		City::Places places_;
 		BarSpace barSpace_;
 		bool ready_ = false;
 		bool original_ = false;   // the player asked for the original interface

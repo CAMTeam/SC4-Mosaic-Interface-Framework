@@ -28,7 +28,7 @@ namespace Catalogue
 		bool IsOpen() const { return open_; }
 		Category Shown() const { return category_; }
 
-		// `reserved`: what the small map takes at the right. `bottom`: the window ends above it. `complete`: false while the content is still being read.
+		// `complete`: false while the content is still being read.
 		std::optional<Choice> Draw(const Content& content, bool complete, const City::Texts& texts, const IconSet& icons,
 			const PictureOf& pictureOf, Population::NumberStyle style, const City::Room& room, float scale);
 		// Call when the content changes.

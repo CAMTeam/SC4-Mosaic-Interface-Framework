@@ -68,7 +68,8 @@ population = right
 
 The rest follows by itself: the menu of a tool, the budget, the graphs and the buildings open beside the toolbar, and the headlines go
 to the edge without it. Windows of the game move out of the way of the bars. The map cannot be at the bottom left, because the game
-opens windows of its own there. The region view stays as it is.
+opens windows of its own there. On a screen that is narrower than the toolbar, its left and right make no
+difference. The region view stays as it is.
 
 ## Good to know
 

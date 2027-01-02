@@ -67,6 +67,28 @@ namespace
 		Check(Is(PlacesFor(layout, kScreen, kTools, kMap, true).toolbar, 6, 6, 1200, 56), "the toolbar alone");
 	}
 
+	// Between 102 and 978 is free.
+	void TestGameWindows()
+	{
+		const auto move = [](Span whole, Span seen) { return WayOutOfBars(whole, seen, 102, 978); };
+		Check(move({ 200, 500 }, { 200, 500 }) == 0 && move({ 102, 978 }, { 102, 978 }) == 0, "a window that is free already");
+		Check(move({ 900, 1080 }, { 900, 1080 }) == -102, "up");
+		Check(move({ 0, 300 }, { 0, 300 }) == 102, "down");
+		Check(move({ 0, 300 }, { 150, 300 }) == 0, "a group of which nothing is under the bar");
+		Check(move({ 0, 1080 }, { 40, 240 }) == 62, "a group as high as the screen, with something under the bar");
+		Check(move({ 0, 1080 }, { 0, 1080 }) == 0, "larger than the room");
+		Check(WayOutOfBars({ -20, 100 }, { -20, 100 }, 0, 978) == 0, "without a bar at the top");
+		// Once out of the way it stays there, and nothing that fitted is moved over the other bar.
+		for (int top = -50; top < 1080; top += 7)
+			for (int height = 20; height < 1100; height += 61)
+				for (int inner = 0; inner < height; inner += 53)
+				{
+					const Span whole{ top, top + height }, seen{ top + inner, top + height };
+					const int way = move(whole, seen);
+					Check(move({ whole.top + way, whole.bottom + way }, { seen.top + way, seen.bottom + way }) == 0, "only once");
+				}
+	}
+
 	// Whatever a theme chooses, nothing lies on something else, and everything is on the screen.
 	void TestAll()
 	{
@@ -99,6 +121,7 @@ namespace
 
 int main()
 {
+	TestGameWindows();
 	TestStandard();
 	TestNarrow();
 	TestTop();

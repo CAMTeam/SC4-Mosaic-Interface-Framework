@@ -105,10 +105,10 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 		DrawList(frame, ImVec2(at.x, at.y + header), ImVec2(list, size.y - header));
 
 		const ImVec2 page(at.x + list + padding, at.y + header + padding);
-		const ImVec2 room(size.x - list - padding * 2.0f, size.y - header - padding * 2.0f);
+		const ImVec2 area(size.x - list - padding * 2.0f, size.y - header - padding * 2.0f);
 		const auto graph = std::find_if(data.graphs.begin(), data.graphs.end(), [this](const Graph& one) { return one.id == page_; });
-		if (graph != data.graphs.end()) DrawGraph(frame, page, room, *graph);
-		else DrawPolls(frame, page, room);
+		if (graph != data.graphs.end()) DrawGraph(frame, page, area, *graph);
+		else DrawPolls(frame, page, area);
 	}
 	ImGui::End();
 	ImGui::PopStyleVar(5);

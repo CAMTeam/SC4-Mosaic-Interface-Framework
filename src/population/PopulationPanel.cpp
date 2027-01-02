@@ -133,15 +133,15 @@ namespace
 
 float Population::Panel::StandardTop(float scale) { return Size::kTop * scale; }
 
-void Population::Panel::Draw(const View& view, const Texts& texts, float scale, bool ownButton, Theme::Side side, float top)
+void Population::Panel::Draw(const View& view, const Texts& texts, float scale, bool ownButton, const City::Column& place, float barsEnd)
 {
 	if (!open_ && !ownButton) return;
 	ImGui::PushFont(nullptr, Size::kText * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
-	if (open_) DrawWindow(view, texts, scale, side, top);
-	else DrawOpenButton(scale, side);
+	if (open_) DrawWindow(view, texts, scale, place, barsEnd);
+	else DrawOpenButton(scale, place.side);
 	ImGui::PopStyleVar(3);
 	ImGui::PopFont();
 }
@@ -165,15 +165,17 @@ void Population::Panel::DrawOpenButton(float scale, Theme::Side side)
 	ImGui::End();
 }
 
-void Population::Panel::DrawWindow(const View& view, const Texts& texts, float scale, Theme::Side side, float top)
+void Population::Panel::DrawWindow(const View& view, const Texts& texts, float scale, const City::Column& place, float barsEnd)
 {
 	const ImVec2 size(Size::kWidth * scale, PanelHeight(view, scale));
 	const float header = Size::kHeader * scale;
-	ImGui::SetNextWindowPos(ImVec2(LeftOf(side, size.x, scale), top), top == top_ ? ImGuiCond_FirstUseEver : ImGuiCond_Always);
-	top_ = top;
+	ImGui::SetNextWindowPos(ImVec2(LeftOf(place.side, size.x, scale), place.top), ImGuiCond_FirstUseEver);
 	ImGui::SetNextWindowSize(size);
-	if (ImGui::Begin("##SC4MosaicPopulation", nullptr, kWindowFlags))
+	// The place that the player chose is saved by the name: with a theme that has the panel at the other side it is another one.
+	const char* const name = place.side == Theme::Side::Left ? "##SC4MosaicPopulation" : "##SC4MosaicPopulationRight";
+	if (ImGui::Begin(name, nullptr, kWindowFlags))
 	{
+		if (barsEnd > 0.0f && ImGui::GetWindowPos().y < barsEnd) ImGui::SetWindowPos(ImVec2(ImGui::GetWindowPos().x, barsEnd));
 		const ImVec2 at = ImGui::GetWindowPos();
 		const ImVec2 end(at.x + size.x, at.y + size.y);
 		const float left = at.x + Size::kPadding * scale;

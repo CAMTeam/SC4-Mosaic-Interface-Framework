@@ -68,3 +68,11 @@ Places City::PlacesFor(const Theme::Layout& layout, const Screen& screen, float 
 	places.population = column(layout.population, true);   // the player can move it: it must not jump when the map opens
 	return places;
 }
+
+int City::WayOutOfBars(const Span& whole, const Span& seen, int top, int bottom)
+{
+	const int room = bottom - top;
+	if (whole.bottom > bottom && whole.bottom - whole.top <= room) return bottom - whole.bottom;
+	if (top > 0 && seen.top < top && seen.bottom - seen.top <= room) return std::min(top - seen.top, std::max(bottom - seen.bottom, 0));
+	return 0;
+}

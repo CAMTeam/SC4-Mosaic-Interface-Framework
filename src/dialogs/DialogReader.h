@@ -24,6 +24,8 @@ namespace Dialogs
 	// Where the window begins on the screen.
 	void Corner(const cIGZWin& window, int32_t& left, int32_t& top);
 	uint64_t IdOf(const cIGZWin& window);
+	// The part of a window that is not invisible, on the screen.
+	Area SeenPart(cIGZWin& window);
 
 	// Nothing when the window has no size, or a control that cannot be shown: the original is seen then.
 	std::optional<Dialog> Read(cIGZWin& window);
