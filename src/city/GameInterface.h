@@ -19,6 +19,7 @@ namespace City
 	{
 		int32_t top = 0, bottom = 0;
 		bool isToolbarAtTop = false;   // the headlines are at the other edge
+		int32_t screenHeight = 0;
 		bool operator==(const BarSpace&) const = default;
 	};
 
@@ -67,6 +68,7 @@ namespace City
 			const cIGZWin* window;   // only compared: the window may be gone
 			uint32_t id;
 			int32_t distance;
+			int32_t top;             // where it was left
 		};
 
 		static bool MoveOutOfBars(cIGZWin* view, uint32_t id, void* child, void* context);

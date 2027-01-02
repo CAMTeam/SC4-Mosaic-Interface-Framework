@@ -25,6 +25,7 @@ std::vector<Themes::Entry> Themes::Arrange(std::vector<Entry> found)
 	std::sort(found.begin(), found.end(), [](const Entry& a, const Entry& b) {
 		const std::string first = Lower(a.file.name), second = Lower(b.file.name);
 		return first != second ? first < second : a.id < b.id; });
+	found.erase(std::unique(found.begin(), found.end(), [](const Entry& a, const Entry& b) { return a.id == b.id; }), found.end());
 	Entry standard;
 	standard.file.name = kStandardName;
 	found.insert(found.begin(), std::move(standard));

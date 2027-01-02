@@ -59,7 +59,8 @@ buttons: play them with the original interface.
 
 A theme is a `.dat` that changes the colours, the transparency, the font, the icons and the layout of MOSAIC. Copy as many as you
 like into the Plugins folder, start the game and choose one in *MOSAIC settings*: in the menu of the toolbar, as god and as mayor, or with
-the button in a corner of the region view. It changes at once, and the choice is kept in `SC4Mosaic.ini`. `SC4Mosaic_Theme_Light.dat` is an
+the button in a corner of the region view. It changes at once, and the choice is kept in `SC4Mosaic_Choices.ini`, next to the DLL.
+Without the city interface or the region view of MOSAIC (`SC4Mosaic.ini`) the settings are not there either. `SC4Mosaic_Theme_Light.dat` is an
 example. [How to make a theme](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/themes.md), and
 [icons for it](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/theme-icons.md).
 

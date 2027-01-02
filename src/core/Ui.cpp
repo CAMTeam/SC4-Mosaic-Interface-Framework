@@ -40,12 +40,9 @@ void Ui::UseFont(const std::string& file)
 {
 	wanted_ = file;
 	if (!isReady_) return;   // RegisterFont comes later
-	uint32_t font = wanted_.empty() ? 0 : Register(wanted_);
-	if (!wanted_.empty() && font == 0) Log::Write(Log::Level::Warning, "The font %s of the theme was not found.", wanted_.c_str());
-	if (font == 0) font = Register(kFontFile);
-	if (font == font_) return;
-	if (Font()) fontBefore_ = font_;
-	font_ = font;
+	standard_ = Register(kFontFile);
+	font_ = wanted_.empty() ? standard_ : Register(wanted_);
+	if (font_ == 0 && !wanted_.empty()) Log::Write(Log::Level::Warning, "The font %s of the theme was not found.", wanted_.c_str());
 }
 
 void Ui::RegisterFont()
@@ -59,7 +56,7 @@ void Ui::ReleaseFonts()
 {
 	for (const auto& [file, id] : fonts_) service_.UnregisterFont(id);
 	fonts_.clear();
-	font_ = fontBefore_ = 0;
+	font_ = standard_ = 0;
 }
 
 float Ui::Scale() const
@@ -69,7 +66,7 @@ float Ui::Scale() const
 
 ImFont* Ui::Font() const
 {
-	for (const uint32_t id : { font_, fontBefore_ })
+	for (const uint32_t id : { font_, standard_ })
 		if (void* const font = id != 0 ? service_.GetFont(id) : nullptr) return static_cast<ImFont*>(font);
 	return nullptr;
 }

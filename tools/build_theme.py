@@ -50,8 +50,8 @@ def number_of(name):
 def theme_number(text, folder_name):
     """Every theme has an Instance of its own, which also is the Group of its icons. It comes from the name, so the next
     version of a theme has the same one and the choice of the player stays."""
-    found = re.search(r"^[ \t]*name[ \t]*=[ \t]*(.+?)[ \t\r]*$", text, re.M | re.I)
-    return number_of("MOSAIC theme " + (found.group(1) if found else folder_name).lower())
+    found = re.findall(r"^[ \t]*name[ \t]*=[ \t]*([^ \t\r\n].*?)[ \t\r]*$", text, re.M | re.I)   # the last one counts, as in the DLL
+    return number_of("MOSAIC theme " + (found[-1] if found else folder_name).lower())
 
 
 def icon_key(name, group=ICON_GROUP):

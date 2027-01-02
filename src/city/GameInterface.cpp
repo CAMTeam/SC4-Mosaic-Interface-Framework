@@ -191,7 +191,7 @@ void City::GameInterface::MoveHeadlines()
 	if (from == top) return;
 	strip->GZWinOffset(0, top - from);
 	std::erase_if(lifted_, [](const Lifted& lifted) { return lifted.id == kNewsStrip; });
-	lifted_.push_back({ strip, kNewsStrip, from - top });
+	lifted_.push_back({ strip, kNewsStrip, from - top, top });
 }
 
 bool City::GameInterface::IsInMySims() const
@@ -231,9 +231,10 @@ bool City::GameInterface::MoveOutOfBars(cIGZWin* view, uint32_t id, void* child,
 		if (lifted.id != id) continue;
 		lifted.distance = lifted.window == window ? lifted.distance + distance : distance;   // a menu is a new window every time
 		lifted.window = window;
+		lifted.top = window->GetT();
 		return true;
 	}
-	self.lifted_.push_back({ window, id, distance });
+	self.lifted_.push_back({ window, id, distance, window->GetT() });
 	return true;
 }
 
@@ -242,7 +243,8 @@ void City::GameInterface::PutBack()
 	for (const Lifted& lifted : lifted_)
 	{
 		cIGZWin* const window = window_->GetChildWindowFromID(lifted.id);
-		if (window && window == lifted.window) window->GZWinOffset(0, lifted.distance);
+		// Not when the game has given it another place since.
+		if (window && window == lifted.window && window->GetT() == lifted.top) window->GZWinOffset(0, lifted.distance);
 	}
 	lifted_.clear();
 }

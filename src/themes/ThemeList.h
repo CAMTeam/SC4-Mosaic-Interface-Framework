@@ -21,11 +21,12 @@ namespace Themes
 	};
 
 	// Puts MOSAIC first and the others in the order of their names. One without a name gets its number.
+	// The same one can be there twice, when two plugins have it.
 	std::vector<Entry> Arrange(std::vector<Entry> found);
 	// The entry with this number, or that of MOSAIC when the theme is not there any more. `themes` is from Arrange.
 	const Entry& Find(const std::vector<Entry>& themes, uint32_t id);
 
-	// As in SC4Mosaic.ini.
+	// As in SC4Mosaic_Choices.ini.
 	std::string Written(uint32_t id);
 	uint32_t Parse(std::string_view written);
 

@@ -47,5 +47,5 @@ void Themes::Feature::Work()
 	const std::optional<uint32_t> wanted = std::exchange(wanted_, std::nullopt);
 	if (!wanted) return;
 	Use(*wanted);
-	if (!Settings::SaveTheme(Written(chosen_))) Log::Write(Log::Level::Warning, "SC4Mosaic.ini cannot be written: the theme is not kept for the next start.");
+	if (!Settings::SaveTheme(Written(chosen_))) Log::Write(Log::Level::Warning, "SC4Mosaic_Choices.ini cannot be written: the theme is not kept for the next start.");
 }

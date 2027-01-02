@@ -41,6 +41,8 @@ class ThemeTests(unittest.TestCase):
         self.assertEqual(number("; note\r\n Name =  My Theme \r\naccent = #112233", "a"), number("name=my theme", "b"))
         self.assertNotEqual(number("name = A", "a"), number("name = B", "a"))
         self.assertEqual(number("accent = #112233", "A"), number("name = a", ""))
+        self.assertEqual(number("name = \naccent = #112233", "A"), number("", "A"))
+        self.assertEqual(number("name = A\nname = B", ""), number("name = B", ""))
 
     def test_only_icons(self):
         self.assertEqual(set(self.entries({"fire.svg": ICON})), {build_theme.icon_key("fire")})

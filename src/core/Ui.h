@@ -23,7 +23,7 @@ public:
 	void ReleaseFonts();
 
 	float Scale() const;
-	// The one before until the service has loaded a new one. Null when there is none yet.
+	// That of MOSAIC until the service has loaded the one of the theme, or when it cannot. Null when there is none yet.
 	ImFont* Font() const;
 
 private:
@@ -34,7 +34,7 @@ private:
 
 	std::string wanted_;
 	std::map<std::string, uint32_t> fonts_;   // by file. They stay: ImGui keeps every font that it has loaded
-	uint32_t font_ = 0, fontBefore_ = 0;
+	uint32_t font_ = 0, standard_ = 0;
 	bool isReady_ = false;
 };
 

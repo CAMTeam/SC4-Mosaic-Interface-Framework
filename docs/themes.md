@@ -51,7 +51,7 @@ Without them it stays as solid as in MOSAIC. A note needs a line of its own, and
 | `age-children`, `age-teens`, `age-adults`, `age-seniors` | the ages in the population panel | `#4092D0`, `#96C8E8`, `#60BA4A`, `#ACB84A` |
 
 `font` is the name of a font file of Windows, from `C:\Windows\Fonts`, such as `verdana.ttf`. When the player does not have it,
-MOSAIC uses Segoe UI. Try it: a file that is there but is no usable font gives the plain font of ImGui. `name` is for the list in the game.
+or when it cannot be used, MOSAIC uses Segoe UI. `name` is for the list in the game.
 
 ## The layout
 

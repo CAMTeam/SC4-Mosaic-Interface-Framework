@@ -23,6 +23,8 @@ namespace
 		Check(themes.size() == 5 && themes[0].id == kStandard && themes[0].file.name == "MOSAIC", "MOSAIC is always there, and first");
 		Check(themes[1].file.name == "0x000000AB" && themes[2].id == 7 && themes[3].id == 3 && themes[4].id == 5, "by name, capitals or not");
 		Check(Find(themes, 7).file.name == "Light" && Find(themes, 99).id == kStandard, "a theme that is gone");
+		const std::vector<Entry> twice = Arrange({ entry(7, "Light"), entry(5, "Orange"), entry(7, "Light") });
+		Check(twice.size() == 3 && twice[1].id == 7 && twice[2].id == 5, "the same theme in two files");
 		Check(Arrange({}).size() == 1, "no themes");
 	}
 
