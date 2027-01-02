@@ -176,6 +176,23 @@ bool Dialogs::HasOneColour(const std::vector<uint32_t>& pixels)
 	return std::all_of(pixels.begin(), pixels.end(), [&](uint32_t pixel) { return pixel == pixels.front(); });
 }
 
+void Dialogs::DisableWithoutMouse(Control& control)
+{
+	if (control.takesMouse) return;
+	switch (control.kind)
+	{
+	case Kind::Button:
+		// Plugins use these for texts, which keep their colour.
+		if (!control.isLabel) control.isEnabled = false;
+		break;
+	case Kind::Edit: case Kind::Check: case Kind::Slider:
+		control.isEnabled = false;
+		break;
+	default:
+		break;
+	}
+}
+
 bool Dialogs::TakesMouse(const Dialog& dialog)
 {
 	return std::any_of(dialog.controls.begin(), dialog.controls.end(), [](const Control& control) {
@@ -185,7 +202,7 @@ bool Dialogs::TakesMouse(const Dialog& dialog)
 		case Kind::Fill:
 		case Kind::Picture: return false;
 		case Kind::Canvas: return control.takesMouse;
-		default: return true;
+		default: return control.takesMouse;
 		} });
 }
 

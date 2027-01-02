@@ -41,7 +41,7 @@ namespace Dialogs
 		int32_t value = 0, lowest = 0, highest = 0;   // of a slider
 		// Of a canvas that reaches out of the window around it: where the visible part begins.
 		int32_t shiftX = 0, shiftY = 0;
-		bool takesMouse = true;     // a canvas
+		bool takesMouse = true;     // false when the original lets the mouse through: then it cannot be used
 		bool isOnlyIfPainted = false;   // a canvas that is empty until the game paints something into it
 		bool isBackground = false;  // a picture behind the others, which never changes
 		bool isTiled = false;       // a background that is repeated until its area is full
@@ -112,6 +112,9 @@ namespace Dialogs
 	bool IsArtOnPaper(const std::vector<uint32_t>& pixels, uint32_t width);
 
 	bool HasOneColour(const std::vector<uint32_t>& pixels);
+
+	// A button that lets the mouse through is how creators switch one off, such as Save and Exit in "Save Warning (Disable)".
+	void DisableWithoutMouse(Control& control);
 
 	// True when there is something to click. Other windows, such as a text beside the mouse, must not take the mouse away
 	// from the city.
