@@ -4,6 +4,8 @@
 #include "catalogue/CatalogueModel.h"
 #include "city/StatusModel.h"
 #include "city/Tools.h"
+#include "core/Movable.h"
+#include "dialogs/DialogPanel.h"
 #include "icons/IconSet.h"
 #include "region/RegionPanel.h"
 
@@ -220,6 +222,96 @@ style >.a{fill:red}</style><path d="M4 4h16v16z"/>)x")).empty(), "written in ano
 			Check(hasSettings, "a theme can be chosen as god and as mayor");
 		}
 	}
+
+	// Moves the mouse in small steps with the button held, and calls `draw` in every frame.
+	template<class Draw> void Hold(ImVec2 from, ImVec2 to, Draw draw)
+	{
+		ImGuiIO& io = ImGui::GetIO();
+		const auto frame = [&](ImVec2 mouse, bool isDown) {
+			io.AddMousePosEvent(mouse.x, mouse.y);
+			io.AddMouseButtonEvent(0, isDown);
+			ImGui::NewFrame();
+			draw();
+			ImGui::EndFrame(); };
+		constexpr int kSteps = 10;
+		for (int n = 0; n < 3; ++n) frame(from, false);
+		for (int n = 0; n <= kSteps; ++n) frame(ImVec2(from.x + (to.x - from.x) * static_cast<float>(n) / kSteps, from.y + (to.y - from.y) * static_cast<float>(n) / kSteps), true);
+		for (int n = 0; n < 2; ++n) frame(to, false);
+	}
+
+	void TestMoving()
+	{
+		ImGui::CreateContext();
+		ImGuiIO& io = ImGui::GetIO();
+		io.IniFilename = nullptr;
+		io.DisplaySize = ImVec2(1000.0f, 800.0f);
+		io.DeltaTime = 1.0f / 60.0f;
+		io.ConfigInputTrickleEventQueue = false;
+		unsigned char* pixels = nullptr;
+		int width = 0, height = 0;
+		io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+
+		Movable movable;
+		ImVec2 at;
+		const auto window = [&] {
+			const ImVec2 size(200.0f, 100.0f);
+			at = movable.Place(ImVec2(100.0f, 100.0f), size);
+			ImGui::SetNextWindowPos(at);
+			ImGui::SetNextWindowSize(size);
+			ImGui::Begin("window", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove);
+			ImGui::SetCursorScreenPos(ImVec2(at.x + 170.0f, at.y));
+			ImGui::InvisibleButton("close", ImVec2(30.0f, 30.0f));
+			movable.Follow(30.0f);
+			ImGui::End(); };
+		Hold(ImVec2(110, 110), ImVec2(160, 150), window);
+		Check(at.x == 150.0f && at.y == 140.0f, "a window goes with the mouse");
+		Hold(ImVec2(160, 200), ImVec2(260, 210), window);
+		Check(at.x == 150.0f && at.y == 140.0f, "only by its title");
+		Hold(ImVec2(330, 150), ImVec2(400, 210), window);
+		Check(at.x == 150.0f && at.y == 140.0f, "not by a button");
+		Hold(ImVec2(160, 150), ImVec2(-500, 2000), window);
+		Check(at.x == 0.0f && at.y == 700.0f, "it stays on the screen");
+
+		// One of the game: every step is passed on to the original.
+		Dialogs::Dialog dialog;
+		dialog.id = 1;
+		dialog.place = { 400, 300, 600, 400 };
+		dialog.controls.resize(1);
+		dialog.controls[0].kind = Dialogs::Kind::Button;
+		dialog.controls[0].id = 2;
+		dialog.controls[0].text = "Close";
+		dialog.controls[0].area = { 100, 60, 190, 90 };
+		Dialogs::Panel panel;
+		const IconSet icons;
+		int clicks = 0;
+		const auto mirror = [&] {
+			const Dialogs::Action action = panel.Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, icons, 1.0f, 0.0f, 800.0f);
+			if (action.kind == Dialogs::Action::Kind::Click) ++clicks;
+			if (action.kind != Dialogs::Action::Kind::Move) return;
+			dialog.place.left += action.x; dialog.place.right += action.x;
+			dialog.place.top += action.y; dialog.place.bottom += action.y; };
+		Hold(ImVec2(420, 320), ImVec2(470, 340), mirror);
+		Check(dialog.place.left == 450 && dialog.place.top == 320 && clicks == 0, "the original goes with the mouse");
+		Hold(ImVec2(600, 395), ImVec2(600, 395), mirror);
+		Check(dialog.place.left == 450 && clicks == 1, "a button is still a button");
+		// Twice as large, at the edge: it is not over the middle of the original.
+		dialog.id = 3;
+		dialog.place = { 0, 300, 200, 400 };
+		ImVec2 corner;
+		const auto large = [&] {
+			const Dialogs::Action action = panel.Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, icons, 2.0f, 0.0f, 800.0f);
+			corner = ImVec2(std::max(static_cast<float>(dialog.place.left) - 100.0f, 0.0f), 0.0f);
+			if (action.kind != Dialogs::Action::Kind::Move) return;
+			dialog.place.left += action.x; dialog.place.right += action.x;
+			dialog.place.top += action.y; dialog.place.bottom += action.y; };
+		Hold(ImVec2(20, 280), ImVec2(80, 280), large);
+		Check(std::abs(corner.x - 60.0f) <= 1.0f, "it follows the mouse at once");
+		const int32_t place = dialog.place.left;
+		dialog.isMovable = false;
+		Hold(ImVec2(100, 280), ImVec2(200, 280), large);
+		Check(dialog.place.left == place, "the headlines stay");
+		ImGui::DestroyContext();
+	}
 }
 
 int main()
@@ -233,6 +325,7 @@ int main()
 	TestCatalogue();
 	TestNewCity();
 	TestWayBack();
+	TestMoving();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
 	return failures ? 1 : 0;
 }

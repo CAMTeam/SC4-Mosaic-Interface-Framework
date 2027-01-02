@@ -29,6 +29,7 @@ namespace Dialogs
 	private:
 		struct Frame;
 
+		void Move(Frame& frame, ImVec2 at, ImVec2 size, float top, float bottom);
 		void DrawText(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawEdit(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawButton(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
@@ -38,6 +39,7 @@ namespace Dialogs
 		void DrawPicture(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 		void DrawCanvas(Frame& frame, const Control& control, ImVec2 from, ImVec2 to);
 
+		bool isHeld_ = false;             // the player moves the window
 		uint64_t dialog_ = 0;             // the one of the last frame
 		uint64_t writing_ = 0;            // the field that the player writes in
 		std::array<char, 256> text_{};    // what it has now

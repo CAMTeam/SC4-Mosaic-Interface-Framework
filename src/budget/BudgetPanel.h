@@ -3,6 +3,7 @@
 #include "budget/BudgetModel.h"
 #include "city/Places.h"
 #include "city/CityTexts.h"
+#include "core/Movable.h"
 #include "imgui.h"
 
 #include <set>
@@ -68,6 +69,7 @@ namespace Budget
 		float DrawNewLoan(Frame& frame, ImVec2 at, float width);
 		float DrawLoanList(Frame& frame, ImVec2 at, float width);
 
+		Movable movable_;
 		bool open_ = false;
 		bool showsYear_ = false;
 		uint32_t wantedGroup_ = 0;   // to scroll to, 0 for none

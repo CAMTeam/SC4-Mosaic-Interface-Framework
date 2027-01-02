@@ -3,6 +3,7 @@
 #pragma once
 #include "city/CityTexts.h"
 #include "city/Places.h"
+#include "core/Movable.h"
 #include "imgui.h"
 #include "statistics/StatisticsModel.h"
 
@@ -60,6 +61,9 @@ namespace Statistics
 		void DrawLegend(Frame& frame, ImVec2 at, ImVec2 size, const Graph& graph, const Axis& axis, std::optional<std::size_t> pointed);
 		std::vector<bool> ShownPlots(const Graph& graph) const;
 
+		Movable& Window() { return IsPolls() ? pollsWindow_ : graphsWindow_; }
+
+		Movable pollsWindow_, graphsWindow_;
 		bool open_ = false;
 		uint32_t page_ = kPollsPage;
 		std::size_t period_ = 0;

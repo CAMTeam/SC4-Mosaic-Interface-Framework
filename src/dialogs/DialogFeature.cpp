@@ -70,8 +70,10 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<cons
 	originals.insert(originals.end(), waiting.begin(), waiting.end());
 
 	const uint64_t now = GetTickCount64();
-	if (!actions_.empty()) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
-	PassOn(manager, originals);
+	// Moving a window changes nothing in it.
+	const bool hasUsed = std::any_of(actions_.begin(), actions_.end(), [](const Action& action) { return action.kind != Action::Kind::Move; });
+	if (hasUsed) nextRead_ = std::min(nextRead_, now + kAnswerMilliseconds);
+	PassOn(manager, parent, originals);
 	Follow(originals);
 
 	// At once when a window opens or closes, so that the original is hardly seen.
@@ -94,13 +96,17 @@ void Dialogs::Feature::Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<cons
 }
 
 // Only the front dialog can be used while there is one.
-void Dialogs::Feature::PassOn(cIGZWinMgr& manager, const Originals& originals)
+void Dialogs::Feature::PassOn(cIGZWinMgr& manager, const cIGZWin& parent, const Originals& originals)
 {
 	const std::vector<Action> actions = std::exchange(actions_, {});
 	const bool hasDialog = !originals.empty() && originals.back()->GetFlag(cIGZWin::WinFlag_Modal);
 	for (const Action& action : actions)
 		for (const auto& original : originals)
-			if (IdOf(*original) == action.dialog && (!hasDialog || original == originals.back())) Do(manager, *original, action);
+		{
+			if (IdOf(*original) != action.dialog || (hasDialog && original != originals.back())) continue;
+			if (action.kind == Action::Kind::Move) MoveWithGroup(*original, parent, action.x, action.y);
+			else Do(manager, *original, action);
+		}
 }
 
 // A window can move, such as the one of a city with its region.

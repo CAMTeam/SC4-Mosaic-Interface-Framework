@@ -2,6 +2,7 @@
 #pragma once
 #include "catalogue/CatalogueModel.h"
 #include "city/Places.h"
+#include "core/Movable.h"
 #include "icons/IconSet.h"
 #include "population/PopulationModel.h"
 
@@ -43,6 +44,7 @@ namespace Catalogue
 		std::optional<Choice> DrawContent(const Content& content, bool complete, const City::Texts& texts, const IconSet& icons,
 			const PictureOf& pictureOf, Population::NumberStyle style, ImVec2 at, ImVec2 size, float scale);
 
+		Movable movable_;
 		bool open_ = false;
 		bool stale_ = true;
 		bool scrollToTop_ = false;

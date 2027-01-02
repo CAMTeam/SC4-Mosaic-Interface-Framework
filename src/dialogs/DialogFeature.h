@@ -50,7 +50,7 @@ namespace Dialogs
 
 		bool IsOriginalInFront() const;
 		void RenderMirror(uint64_t id, float scale, float top, float bottom, bool isBehind);
-		void PassOn(cIGZWinMgr& manager, const Originals& originals);
+		void PassOn(cIGZWinMgr& manager, const cIGZWin& parent, const Originals& originals);
 		void Follow(const Originals& originals);
 		void ReadAll(const Originals& originals);
 		void Stack();
