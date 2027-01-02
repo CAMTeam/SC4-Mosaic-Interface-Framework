@@ -50,6 +50,9 @@ namespace
 	constexpr long kWrappedText = 2;
 	constexpr int32_t kNormalColour = 0;   // of the caption of a button
 	constexpr uint32_t kTiledWay = 0, kFrameWay = 2;   // of a picture of a window
+	constexpr uint32_t kEstablishCity = 0x6A414973;   // UI script 0x2A41436B
+	constexpr int32_t kTitleBottom = 34;
+	constexpr float kLoose = 1.25f;
 	constexpr int kMostLevels = 3;       // a dialog is a child of the main window, of the one of the city or of the view
 
 	std::string TextOf(const cIGZString* text) { return text ? Catalogue::ToUtf8({ text->ToChar(), text->Strlen() }) : std::string(); }
@@ -513,6 +516,11 @@ std::optional<Dialog> Dialogs::Read(cIGZWin& window)
 	// The creator of the window has drawn its buttons for its background.
 	if (dialog.look.hasOwnBackground) for (Control& control : dialog.controls) control.icon = {};
 	if (!dialog.isModal) Trim(dialog, BackgroundOf(window));
+	if (!dialog.look.hasOwnBackground && !isCanvas)
+	{
+		if (window.GetID() == kEstablishCity) Loosen(dialog, kTitleBottom, kLoose);
+		AlignNames(dialog);
+	}
 	return dialog;
 }
 

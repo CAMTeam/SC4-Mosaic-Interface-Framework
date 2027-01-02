@@ -2,6 +2,7 @@
 #include "core/Pixels.h"
 #include "dialogs/DialogModel.h"
 
+#include <cstdlib>
 #include <algorithm>
 #include <cstdio>
 
@@ -187,6 +188,28 @@ namespace
 		Check(IconOf(0x4BB92C1F, 0) == "close" && IconOf(0x4BB92C1F, 0x6BB92BCA) == "expand", "a button that is another one in the small legend");
 	}
 
+	void TestRows()
+	{
+		// As the window that founds a city.
+		Dialog dialog;
+		dialog.place = { 100, 100, 534, 334 };
+		dialog.controls.resize(3);
+		dialog.controls[0].text = "City Name";
+		dialog.controls[0].area = { 17, 41, 169, 66 };
+		dialog.controls[1].kind = Kind::Edit;
+		dialog.controls[1].area = { 171, 41, 415, 60 };
+		dialog.controls[2].kind = Kind::Button;
+		dialog.controls[2].area = { 9, 197, 189, 227 };
+		Loosen(dialog, 34, 1.25f);
+		Check(dialog.place.top == 75 && dialog.place.bottom == 359, "larger, around the original");
+		Check(dialog.controls[1].area.top == 43 && dialog.controls[1].area.Height() == 19, "a field near the title keeps its size");
+		Check(dialog.controls[2].area.top == 238 && dialog.controls[2].area.bottom <= dialog.place.Height(), "the buttons are still inside");
+		AlignNames(dialog);
+		const Area name = dialog.controls[0].area, field = dialog.controls[1].area;
+		Check(std::abs(name.top + name.bottom - field.top - field.bottom) <= 1, "a name in the middle of its field");
+		Check(dialog.controls[2].area.top == 238, "only names move");
+	}
+
 	void TestStack()
 	{
 		const Placed bar{ 1, { 139, 613, 1020, 752 } }, sims{ 2, { 149, 613, 1010, 747 } }, news{ 3, { 130, 10, 570, 60 } };
@@ -228,6 +251,7 @@ int main()
 	TestGround();
 	TestWindow();
 	TestPixels();
+	TestRows();
 	TestStack();
 	TestScale();
 	TestPosition();

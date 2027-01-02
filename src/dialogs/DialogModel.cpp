@@ -265,6 +265,42 @@ void Dialogs::Trim(Dialog& dialog, const Area& background)
 	dialog.place = { left + used.left, top + used.top, left + used.right, top + used.bottom };
 }
 
+void Dialogs::AlignNames(Dialog& dialog)
+{
+	constexpr int32_t kLargestRow = 26;
+	for (Control& name : dialog.controls)
+	{
+		if (name.kind != Kind::Text || name.text.empty() || name.area.Height() > kLargestRow) continue;
+		const Control* nearest = nullptr;
+		for (const Control& field : dialog.controls)
+		{
+			if (field.kind != Kind::Edit && field.kind != Kind::Check) continue;
+			const int32_t middle = (field.area.top + field.area.bottom) / 2;
+			if (field.area.left < name.area.left + name.area.Width() / 2 || middle < name.area.top || middle >= name.area.bottom) continue;
+			if (!nearest || field.area.left < nearest->area.left) nearest = &field;
+		}
+		if (!nearest) continue;
+		const int32_t move = (nearest->area.top + nearest->area.bottom - name.area.top - name.area.bottom) / 2;
+		name.area.top += move;
+		name.area.bottom += move;
+	}
+}
+
+void Dialogs::Loosen(Dialog& dialog, int32_t top, float factor)
+{
+	const auto distance = [&](int32_t y) { return y <= top ? 0 : static_cast<int32_t>(std::lround(static_cast<float>(y - top) * (factor - 1.0f))); };
+	const int32_t more = distance(dialog.place.Height());
+	for (Control& control : dialog.controls)
+	{
+		const int32_t move = distance(control.area.top);
+		control.area.top += move;
+		control.area.bottom += move;
+	}
+	// It stays in the middle of the original, and covers it.
+	dialog.place.top -= more / 2;
+	dialog.place.bottom += more - more / 2;
+}
+
 bool Dialogs::IsBackground(const Area& picture, const Area& dialog)
 {
 	const int64_t size = int64_t(picture.Width()) * picture.Height();

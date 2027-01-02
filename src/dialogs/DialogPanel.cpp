@@ -206,12 +206,13 @@ void Dialogs::Panel::DrawEdit(Frame& frame, const Control& control, ImVec2 from,
 	ImGui::PushFont(nullptr, (IsTitle(control) ? Size::kTitleText : Size::kText) * scale);
 	const float free = std::max(to.y - from.y - ImGui::GetTextLineHeight(), 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f * scale, free * 0.5f));
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
 	const Theme::ImGuiColours colours;
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, IsTitle(control) ? Theme::kNothing : Theme::palette.card);
 	ImGui::PushStyleColor(ImGuiCol_Text, ColourOf(control, frame.dialog.look));
 	ImGui::InputText("##field", text_.data(), std::min<std::size_t>(text_.size(), control.longest ? control.longest + std::size_t(1) : text_.size()));
 	ImGui::PopStyleColor(2);
-	ImGui::PopStyleVar();
+	ImGui::PopStyleVar(2);
 	ImGui::PopFont();
 	if (ImGui::IsItemHovered() || ImGui::IsItemActive()) frame.draw->AddLine(ImVec2(from.x, to.y), to, Theme::palette.accent);
 	if (ImGui::IsItemActive()) writing_ = control.id;

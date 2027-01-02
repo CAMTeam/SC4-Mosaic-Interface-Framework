@@ -305,6 +305,39 @@ namespace
 		return dialog;
 	}
 
+	// The window that founds a city, with the places of its UI script.
+	Dialogs::Dialog ExampleFounding()
+	{
+		using namespace Dialogs;
+		Dialog dialog;
+		dialog.id = 8;
+		dialog.place = { 700, 150, 1134, 384 };
+		const auto add = [&](Kind kind, Area area, const char* text) {
+			Control control;
+			control.kind = kind;
+			control.id = dialog.controls.size() + 1;
+			control.area = area;
+			control.text = text;
+			control.isWrapped = area.Height() > 40;
+			dialog.controls.push_back(control); };
+		add(Kind::Text, { 20, 6, 410, 34 }, "Establish City");
+		add(Kind::Text, { 17, 41, 169, 66 }, "City Name");
+		add(Kind::Text, { 17, 70, 169, 95 }, "Mayor Name");
+		add(Kind::Text, { 16, 98, 168, 123 }, "Difficulty Level");
+		add(Kind::Edit, { 171, 41, 415, 60 }, "New City");
+		add(Kind::Edit, { 171, 70, 415, 89 }, "Defacto");
+		add(Kind::Check, { 170, 100, 243, 116 }, "Easy");
+		add(Kind::Check, { 255, 100, 328, 116 }, "Medium");
+		add(Kind::Check, { 340, 100, 413, 116 }, "Hard");
+		add(Kind::Text, { 65, 121, 415, 187 }, "You will not be able to use the tools of the god or change the difficulty once the city is established. Make sure that the landscape is ready.");
+		add(Kind::Button, { 9, 197, 189, 227 }, "Establish City");
+		add(Kind::Button, { 245, 197, 425, 227 }, "Cancel");
+		dialog.controls[6].isOn = true;
+		Loosen(dialog, 34, 1.25f);
+		AlignNames(dialog);
+		return dialog;
+	}
+
 	Dialogs::Dialog ExampleQuestion()
 	{
 		using namespace Dialogs;
@@ -500,6 +533,9 @@ namespace
 		if (name == "advisors")
 			return [icons, panel = std::make_shared<Dialogs::Panel>()](float scale) {
 				panel->Draw(ExampleAdvisors(), [](uint64_t) { return Dialogs::Picture(); }, *icons, 1.5f * scale, 0.0f, ImGui::GetIO().DisplaySize.y); };
+		if (name == "founding")
+			return [icons, panel = std::make_shared<Dialogs::Panel>()](float scale) {
+				panel->Draw(ExampleFounding(), [](uint64_t) { return Dialogs::Picture(); }, *icons, 1.5f * scale, 0.0f, ImGui::GetIO().DisplaySize.y); };
 		if (name == "query" || name == "question")
 			return [icons, panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
 				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, *icons, 1.5f * scale, 0.0f, ImGui::GetIO().DisplaySize.y); };
@@ -579,7 +615,7 @@ int main(int count, char** arguments)
 	}
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
-	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "queryheader" || name == "queryown" || name == "question" || name == "list" ||
+	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "queryheader" || name == "queryown" || name == "question" || name == "founding" || name == "list" ||
 		name == "polls" || name == "graph" || name == "bars" || name == "dataviews" || name == "settings";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : name.starts_with("layout") || name.starts_with("region") ? 1080 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };

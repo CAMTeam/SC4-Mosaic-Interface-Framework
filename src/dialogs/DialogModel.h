@@ -129,6 +129,11 @@ namespace Dialogs
 	// shown when the game paints into it does not count.
 	void Trim(Dialog& dialog, const Area& background);
 
+	// Puts every name in one row into the middle of the field or the box at its right, which the original does only nearly.
+	void AlignNames(Dialog& dialog);
+	// More room between the rows below `top`, for a window of the original that is too tight for the larger font.
+	void Loosen(Dialog& dialog, int32_t top, float factor);
+
 	// The background of the original window, or a picture so large that it can only be one.
 	bool IsBackground(const Area& picture, const Area& dialog);
 
