@@ -40,6 +40,8 @@ void Dialogs::Pictures::Read(cIGZWin& window, const Dialog& dialog, bool onlyMov
 			pixels = { Tiled(pixels.colours, pixels.width, pixels.height, width, height), width, height };
 		}
 		if (control.isOnlyIfPainted && HasOneColour(pixels.colours)) continue;
+		// An empty panel of the original, such as the one behind the sliders of the audio options.
+		if (control.kind == Kind::Picture && !dialog.look.hasOwnBackground && HasOneColour(pixels.colours) && IsPaper(pixels.colours)) continue;
 		const bool isLight = isCanvas ? IsPaper(pixels.colours) || (!control.isOnlyIfPainted && !dialog.look.hasOwnBackground && FillPaper(pixels.colours)) : control.kind == Kind::Picture && IsArtOnPaper(pixels.colours, pixels.width);
 		if (isLight && !dialog.look.hasOwnBackground) Recolour(pixels.colours, Theme::palette.panel, Theme::palette.strong);
 		Entry entry;
