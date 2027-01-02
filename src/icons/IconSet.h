@@ -26,6 +26,8 @@ public:
 	bool Has(std::string_view name) const;
 	std::vector<std::string> Names() const;
 
+	// The icons of MOSAIC again.
+	void Reset();
 	// Takes another drawing for an icon of the set. Returns why not, or nothing when it is done.
 	std::string Replace(std::string_view name, std::string svg);
 	// The number of an icon in the .dat of a theme: the FNV-1a hash of its name, so every new icon has one.

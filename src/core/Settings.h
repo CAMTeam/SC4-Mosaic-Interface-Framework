@@ -1,5 +1,6 @@
 // SC4Mosaic.ini, next to the DLL. The defaults here are the ones written in the file.
 #pragma once
+#include <string>
 
 struct Settings
 {
@@ -10,5 +11,10 @@ struct Settings
 	// 0 = chosen from the height of the game window.
 	float scale = 0.0f;
 
+	// The theme, as themes/ThemeList.h writes it. The player chooses it in the game.
+	std::string theme;
+
 	static Settings Load();
+	// False when the file cannot be written.
+	static bool SaveTheme(const std::string& theme);
 };

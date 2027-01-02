@@ -19,6 +19,7 @@ namespace City
 	{
 		int32_t top = 0, bottom = 0;
 		bool isToolbarAtTop = false;   // the headlines are at the other edge
+		bool operator==(const BarSpace&) const = default;
 	};
 
 	// Never call these while the screen is drawn: they change windows, and a command can open a dialog.
@@ -89,7 +90,6 @@ namespace City
 		cIGZWin* window_ = nullptr;   // the window of view_
 		std::vector<Lifted> lifted_;
 		BarSpace space_;
-		int32_t headlinesTop_ = -1;   // where MoveHeadlines left them
 		bool wantsDataViewMap_ = false;
 		uint32_t openPanel_ = 0;      // the button of the last panel opened
 	};

@@ -99,6 +99,12 @@ jobs:
             src/core/ThemeFile.cpp -o theme_test
           ./theme_test themes/SC4Mosaic_Theme_Light/LTEXT/*.txt
 
+      - name: Test the list of themes
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -Isrc -isystem vendor/sc4-render-services/vendor/imgui tests/theme_list_test.cpp \
+            src/themes/ThemeList.cpp -o theme_list_test
+          ./theme_list_test
+
       - name: Test the layout
         run: |
           g++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/places_test.cpp src/city/Places.cpp -o places_test
@@ -121,7 +127,7 @@ jobs:
             src/catalogue/Submenus.cpp src/budget/BudgetModel.cpp src/budget/BudgetPanel.cpp
             src/dialogs/DialogModel.cpp src/dialogs/DialogPanel.cpp src/map/MapModel.cpp src/map/MapPanel.cpp src/population/PopulationModel.cpp src/population/PopulationPanel.cpp
             src/statistics/StatisticsModel.cpp src/statistics/StatisticsPanel.cpp
-            src/dataviews/DataViewModel.cpp src/dataviews/DataViewPanel.cpp
+            src/dataviews/DataViewModel.cpp src/dataviews/DataViewPanel.cpp src/themes/ThemeList.cpp src/themes/ThemePanel.cpp
             $imgui/imgui.cpp $imgui/imgui_draw.cpp $imgui/imgui_tables.cpp $imgui/imgui_widgets.cpp"
           include="-Isrc -Ivendor/nanosvg/src -I$imgui"
           g++ -std=c++20 -O1 $include tests/city_interface_test.cpp $sources -o city_test
@@ -129,8 +135,8 @@ jobs:
           g++ -std=c++20 -O1 $include tests/preview.cpp $sources -o preview
           font=$(fc-match -f '%{file}' 'DejaVu Sans')
           mkdir pictures
-          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours year query queryheader queryown question list polls graph bars dataviews layout layoutwindow; do ./preview "$font" 1 pictures/$window.ppm $window; done
-          for window in population items buildings departments query queryheader queryown list polls graph; do ./preview "$font" 1 pictures/light-$window.ppm $window themes/SC4Mosaic_Theme_Light/LTEXT/*.txt; done
+          for window in population button city items newcity buildings nothing submenus submenu terrain map taxes departments ordinances loans neighbours year query queryheader queryown question list polls graph bars dataviews layout layoutwindow settings; do ./preview "$font" 1 pictures/$window.ppm $window; done
+          for window in population items buildings departments query queryheader queryown list polls graph settings; do ./preview "$font" 1 pictures/light-$window.ppm $window themes/SC4Mosaic_Theme_Light/LTEXT/*.txt; done
 
       - name: Draw layouts of themes
         run: |

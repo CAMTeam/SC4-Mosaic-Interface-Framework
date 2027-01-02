@@ -1,8 +1,8 @@
 // What MOSAIC's windows share: the ImGui service, the font and the scale.
 #pragma once
 #include <cstdint>
+#include <map>
 #include <string>
-#include <utility>
 
 class cIGZImGuiService;
 struct ImFont;
@@ -10,26 +10,32 @@ struct ImFont;
 class Ui
 {
 public:
-	// A scale of 0 follows the height of the game window. `font`: a file of Windows from the theme, or empty.
-	Ui(cIGZImGuiService& service, float scale, std::string font) : service_(service), scale_(scale), font_(std::move(font)) {}
+	// A scale of 0 follows the height of the game window.
+	Ui(cIGZImGuiService& service, float scale) : service_(service), scale_(scale) {}
 	Ui(const Ui&) = delete;
 	Ui& operator=(const Ui&) = delete;
 
-	// Call these from a panel's on_init or later: while the game starts, ImGui is not there yet.
+	// A file of Windows from the theme, or empty for that of MOSAIC. Also while the game runs, but not between the windows of a frame.
+	void UseFont(const std::string& file);
+	// Call from a panel's on_init: while the game starts, ImGui is not there yet.
 	void RegisterFont();
 	// Not in a destructor: when the game quits after an error, the service may be gone before this DLL's objects.
-	void ReleaseFont();
+	void ReleaseFonts();
 
 	float Scale() const;
-	// Null until the service has loaded the font, or when Windows has none of the two.
+	// The one before until the service has loaded a new one. Null when there is none yet.
 	ImFont* Font() const;
 
 private:
 	cIGZImGuiService& service_;
 	float scale_;
-	std::string font_;
-	bool asked_ = false;
-	bool hasFont_ = false;
+	// Returns the number of the font in the service, 0 when Windows does not have the file.
+	uint32_t Register(const std::string& file);
+
+	std::string wanted_;
+	std::map<std::string, uint32_t> fonts_;   // by file. They stay: ImGui keeps every font that it has loaded
+	uint32_t font_ = 0, fontBefore_ = 0;
+	bool isReady_ = false;
 };
 
 // MOSAIC's font, for as long as the object lives.

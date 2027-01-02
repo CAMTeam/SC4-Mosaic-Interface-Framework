@@ -17,8 +17,8 @@ import sys
 import build_dat
 
 LTEXT = build_dat.TYPE_LTEXT
-THEME = (LTEXT, 0xDFA10FE8, 0x6E66DCCA)   # src/core/ThemeReader.cpp
-ICON_GROUP = 0x8F24023E                 # src/icons/IconReader.cpp
+THEME_GROUP = 0xDFA10FE8                 # src/themes/ThemeReader.cpp
+ICON_GROUP = 0x8F24023E                 # the same: icons without a theme
 LONGEST_TEXT = 60000                     # characters: an LTEXT has room for 65535, and IconSet takes no more than this
 
 # What MOSAIC does not draw. A part of the icon would be missing without a word.
@@ -39,12 +39,24 @@ def icon_names():
     return sorted(path.stem for path in (pathlib.Path(__file__).resolve().parent.parent / "icons").glob("*.svg"))
 
 
-def icon_key(name):
-    """Type, Group and Instance. The Instance is the FNV-1a hash of the name, as IconSet::InstanceOf."""
+def number_of(name):
+    """The FNV-1a hash, as IconSet::InstanceOf."""
     number = 0x811C9DC5
-    for letter in name.encode("ascii"):
+    for letter in name.encode("utf-8"):
         number = (number ^ letter) * 0x01000193 & 0xFFFFFFFF
-    return LTEXT, ICON_GROUP, number
+    return number
+
+
+def theme_number(text, folder_name):
+    """Every theme has an Instance of its own, which also is the Group of its icons. It comes from the name, so the next
+    version of a theme has the same one and the choice of the player stays."""
+    found = re.search(r"^[ \t]*name[ \t]*=[ \t]*(.+?)[ \t\r]*$", text, re.M | re.I)
+    return number_of("MOSAIC theme " + (found.group(1) if found else folder_name).lower())
+
+
+def icon_key(name, group=ICON_GROUP):
+    """Type, Group and Instance."""
+    return LTEXT, group, number_of(name)
 
 
 def check_icon(path, text):
@@ -76,17 +88,21 @@ def entries_of(folder):
     """{(type, group, instance): data}"""
     entries = {}
     theme = folder / "theme.txt"
+    group = ICON_GROUP
     if theme.is_file():
-        entries[THEME] = build_dat.encode_ltext(read_text(theme))
+        text = read_text(theme)
+        group = theme_number(text, folder.name)
+        entries[(LTEXT, THEME_GROUP, group)] = build_dat.encode_ltext(text)
     names = icon_names()
     for path in svg_files(folder) + svg_files(folder / "icons"):
         if path.stem not in names:
             raise ThemeError(f"MOSAIC has no icon with the name {path.stem}. It has: {', '.join(names)}")
-        if icon_key(path.stem) in entries:
+        key = icon_key(path.stem, group)
+        if key in entries:
             raise ThemeError(f"{path.name} is there twice")
         text = read_text(path)
         check_icon(path, text)
-        entries[icon_key(path.stem)] = build_dat.encode_ltext(text)
+        entries[key] = build_dat.encode_ltext(text)
     if not entries:
         raise ThemeError(f"{folder} has no theme.txt and no .svg files")
     return entries
@@ -104,8 +120,9 @@ def main():
     except (ThemeError, UnicodeDecodeError) as error:
         raise SystemExit(f"error: {error}")
     build_dat.write_dbpf(entries, str(output))
-    icons = len(entries) - (THEME in entries)
-    print(f"{output}: {'theme, ' if THEME in entries else ''}{icons} icons")
+    themes = [instance for _, group, instance in entries if group == THEME_GROUP]
+    name = f"theme 0x{themes[0]:08X}, " if themes else ""
+    print(f"{output}: {name}{len(entries) - len(themes)} icons")
 
 
 if __name__ == "__main__":

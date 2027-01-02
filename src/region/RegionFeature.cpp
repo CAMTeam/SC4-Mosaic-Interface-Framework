@@ -38,6 +38,7 @@ void Region::Feature::Render()
 	// While a city loads the game draws, but does not handle messages: without an answer the windows are not there any more.
 	const uint64_t now = GetTickCount64();
 	if (!asked_) askedAt_ = now;
+	isShown_ = isOpen_ && now - askedAt_ <= kAnswerMilliseconds;
 	if (now - askedAt_ > kAnswerMilliseconds) return;
 	const FontScope font(ui_);
 	const float scale = ui_.Scale();
@@ -53,6 +54,7 @@ void Region::Feature::Work()
 	asked_ = false;
 	cIGZWin* const region = RegionWindow();
 	cIGZWinMgr* const manager = region ? region->GetWindowManager() : nullptr;
+	isOpen_ = manager != nullptr;
 	if (manager) windows_.Work(*manager, *region);
 	else windows_.Forget();
 }
@@ -60,5 +62,5 @@ void Region::Feature::Work()
 void Region::Feature::Close()
 {
 	windows_.Forget();
-	asked_ = false;
+	asked_ = isOpen_ = isShown_ = false;
 }

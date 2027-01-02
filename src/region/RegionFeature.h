@@ -16,6 +16,9 @@ namespace Region
 		// Call only while no city is open.
 		void Render();
 		void Work();
+		// True while the region view is on the screen and no dialog waits for the player.
+		bool IsShown() const { return isShown_ && !windows_.IsDialogOpen(); }
+		std::vector<City::Box> Places() const { return windows_.Places(); }
 		// Call when a city opens, and while ImGui still exists.
 		void Close();
 
@@ -24,6 +27,8 @@ namespace Region
 		std::function<void()> askForWork_;
 		Dialogs::Feature windows_;
 		bool asked_ = false;
+		bool isOpen_ = false;    // at the last look
+		bool isShown_ = false;
 		uint64_t askedAt_ = 0;
 	};
 }

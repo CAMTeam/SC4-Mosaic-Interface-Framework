@@ -103,8 +103,11 @@ namespace
 
 void IconSet::Delete::operator()(NSVGimage* image) const { nsvgDelete(image); }
 
-IconSet::IconSet()
+IconSet::IconSet() { Reset(); }
+
+void IconSet::Reset()
 {
+	images_.clear();
 	for (std::size_t n = 0; n < kIconFileCount; ++n)
 	{
 		std::string svg = kIconFiles[n].svg;   // nsvgParse changes its input

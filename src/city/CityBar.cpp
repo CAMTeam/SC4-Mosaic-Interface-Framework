@@ -330,8 +330,8 @@ void City::Bar::DrawItems(const Texts& texts, float scale, const Room& room, Cli
 		}
 	}
 	ImGui::End();
-	// A tool of the game's own menus is chosen there: its items here would be in the way.
+	// What opens somewhere else: the items here would be in the way.
 	const ActionKind kind = click.action.kind;
-	if (kind == ActionKind::Button || kind == ActionKind::Original || kind == ActionKind::Catalogue)
+	if (kind == ActionKind::Button || kind == ActionKind::Original || kind == ActionKind::Catalogue || kind == ActionKind::Settings)
 		open_ = nullptr;
 }

@@ -8,16 +8,17 @@
 //  * Graphs and opinion polls (src/statistics).
 //  * Data views (src/dataviews).
 //  * Every other window of the game (src/dialogs), also in the region view (src/region).
+//  * Settings with the themes (src/themes).
 //
 // All are drawn with the ImGui service of SC4RenderServices.dll. The game's code is not patched.
 
 #include "city/CityFeature.h"
 #include "core/Log.h"
 #include "core/Settings.h"
-#include "core/ThemeReader.h"
 #include "core/Ui.h"
 #include "population/PopulationFeature.h"
 #include "region/RegionFeature.h"
+#include "themes/ThemeFeature.h"
 #include "version.h"
 
 #include "cIGZFrameWork.h"
@@ -41,6 +42,8 @@ namespace
 	constexpr uint32_t kCityPanelID = 0x5E3F5DA4;
 	constexpr int32_t kCityOrder = 190;         // under the population panel
 	constexpr int32_t kPopulationOrder = 200;
+	constexpr uint32_t kSettingsPanelID = 0x37820CFB;
+	constexpr int32_t kSettingsOrder = 210;     // over the others
 
 	// Each build of the game has a different byte here (from SC4Fix).
 	bool IsSupportedGame()
@@ -128,6 +131,7 @@ public:
 			SetCity(nullptr);
 			break;
 		case kMessageWork:
+			if (themes_) themes_->Work();
 			if (city_) city_->Work();
 			if (region_ && !isCityOpen_) region_->Work();
 			break;
@@ -143,7 +147,17 @@ private:
 		MosaicDllDirector& director = *static_cast<MosaicDllDirector*>(self);
 		if (!director.isCityOpen_) director.region_->Render();
 	}
+	static void OnRenderSettings(void* self) { static_cast<MosaicDllDirector*>(self)->RenderSettings(); }
 	static void OnRenderPopulation(void* self) { static_cast<MosaicDllDirector*>(self)->RenderPopulation(); }
+
+	// In a city the menu of the toolbar opens them, in the region view a button.
+	void RenderSettings()
+	{
+		const bool isInCity = city_ && city_->IsShown() && !city_->IsDialogOpen();
+		const bool isInRegion = !isCityOpen_ && region_ && region_->IsShown();
+		if (isInRegion) themes_->RenderButton(region_->Places());
+		if (isInCity || isInRegion) themes_->Render();
+	}
 
 	void RenderPopulation()
 	{
@@ -154,6 +168,7 @@ private:
 	void SetCity(cISC4City* city)
 	{
 		isCityOpen_ = city != nullptr;
+		if (themes_) themes_->Close();
 		if (region_) region_->Close();
 		if (city_) city_->SetCity(city);
 		if (population_) population_->SetCity(city);
@@ -161,11 +176,13 @@ private:
 
 	bool Install(const Settings& settings)
 	{
-		ui_ = std::make_unique<Ui>(*imgui_, settings.scale, Theme::Use());
+		ui_ = std::make_unique<Ui>(*imgui_, settings.scale);
+		themes_ = std::make_unique<Themes::Feature>(*ui_, Themes::Parse(settings.theme), &PostWorkMessage);
 		if (settings.populationPanelEnabled)
 			population_ = std::make_unique<Population::Feature>(*ui_, settings.populationPanelStartsOpen);
 		if (settings.cityInterfaceEnabled)
-			city_ = std::make_unique<City::Feature>(*ui_, *imgui_, &PostWorkMessage, [this] { if (population_) population_->Toggle(); });
+			city_ = std::make_unique<City::Feature>(*ui_, *imgui_, themes_->Icons(), &PostWorkMessage, [this] { if (population_) population_->Toggle(); },
+				[this] { themes_->Toggle(); });
 		if (settings.regionInterfaceEnabled) region_ = std::make_unique<Region::Feature>(*ui_, *imgui_, &PostWorkMessage);
 		if (!FollowCities())
 		{
@@ -174,7 +191,8 @@ private:
 		}
 		const bool installed = (!region_ || Register("Region view", kRegionPanelID, kCityOrder, &OnRenderRegion)) &&
 			(!city_ || Register("City interface", kCityPanelID, kCityOrder, &OnRenderCity)) &&
-			(!population_ || Register("Population panel", kPopulationPanelID, kPopulationOrder, &OnRenderPopulation));
+			(!population_ || Register("Population panel", kPopulationPanelID, kPopulationOrder, &OnRenderPopulation)) &&
+			((!city_ && !region_) || Register("Settings", kSettingsPanelID, kSettingsOrder, &OnRenderSettings));
 		return installed;
 	}
 
@@ -209,12 +227,14 @@ private:
 		imgui_->UnregisterPanel(kCityPanelID);
 		imgui_->UnregisterPanel(kPopulationPanelID);
 		imgui_->UnregisterPanel(kRegionPanelID);
+		imgui_->UnregisterPanel(kSettingsPanelID);
 		if (city_) city_->ReleaseTextures();
 		if (region_) region_->Close();
 		region_.reset();
 		city_.reset();
 		population_.reset();
-		if (ui_) ui_->ReleaseFont();
+		themes_.reset();
+		if (ui_) ui_->ReleaseFonts();
 		ui_.reset();
 		imgui_->Release();
 		imgui_ = nullptr;
@@ -222,6 +242,7 @@ private:
 
 	cIGZImGuiService* imgui_ = nullptr;
 	std::unique_ptr<Ui> ui_;
+	std::unique_ptr<Themes::Feature> themes_;
 	std::unique_ptr<Population::Feature> population_;
 	std::unique_ptr<City::Feature> city_;
 	std::unique_ptr<Region::Feature> region_;

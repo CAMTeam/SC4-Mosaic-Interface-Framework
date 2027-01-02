@@ -97,6 +97,7 @@ namespace
 		{ Text::GraphicOptions, Command(0x6A935E2D), "screen" },
 		{ Text::AudioOptions, Command(0x6A935E34), "sound" },
 		{ Text::PlayOptions, Command(0x6A935E2A), "options" },
+		{ Text::MosaicSettings, { ActionKind::Settings, 0 }, "themes" },
 		{ Text::PhotoAlbum, Command(0x6A935E45), "album" },
 		{ Text::Snapshot, Command(0x6A935E4B), "snapshot" },
 		{ Text::OriginalInterface, { ActionKind::Original, 0 }, "original" },

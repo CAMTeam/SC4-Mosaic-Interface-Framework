@@ -116,6 +116,7 @@ Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pict
 	const ImVec2 at(std::floor(Position(static_cast<float>(dialog.place.left), width, size.x, screen.x)),
 		std::floor(highest + Position(static_cast<float>(dialog.place.top) - highest, height, size.y, bottom - highest)));
 
+	place_ = { at.x, at.y, size.x, size.y };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(ImVec2(size.x + 1.0f, size.y + 1.0f));   // nothing of the original may be seen at the edge
 	const bool isNew = dialog_ != dialog.id;
