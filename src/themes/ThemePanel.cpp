@@ -19,7 +19,6 @@ namespace
 		constexpr float kText = 17.0f;
 		constexpr float kSmallText = 14.0f;
 		constexpr float kSample = 84.0f;
-		constexpr float kButton = 44.0f;
 	}
 
 	constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBackground |
@@ -122,26 +121,4 @@ std::optional<uint32_t> Themes::Panel::Draw(const std::vector<Entry>& themes, ui
 	}
 	ImGui::End();
 	return clicked;
-}
-
-void Themes::Panel::DrawButton(const IconSet& icons, const City::Texts& texts, std::span<const City::Box> taken, float scale)
-{
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const float size = Size::kButton * scale;
-	button_ = FreeCorner(taken, button_, screen.x, screen.y, size, City::BarSize::kGap * scale);
-	const ImVec2 at(button_->left, button_->top), end(button_->Right(), button_->Bottom());
-	const StyleScope style(scale);
-	ImGui::SetNextWindowPos(at);
-	ImGui::SetNextWindowSize(ImVec2(size, size));
-	if (ImGui::Begin("##SC4MosaicSettingsButton", nullptr, kWindowFlags | ImGuiWindowFlags_NoBringToFrontOnFocus))
-	{
-		ImDrawList* const draw = ImGui::GetWindowDrawList();
-		draw->AddRectFilled(at, end, open_ ? Theme::palette.header : Theme::palette.panel);
-		const bool isClicked = Theme::HotArea(draw, "settings", at, end);
-		if (ImGui::IsItemHovered()) Theme::Tip(Get(texts, Text::MosaicSettings), 8.0f * scale, 300.0f * scale);
-		draw->AddRect(at, end, Theme::palette.edge);
-		icons.Draw(draw, "themes", ImVec2((at.x + end.x) * 0.5f, (at.y + end.y) * 0.5f), size * 0.6f);
-		if (isClicked) Toggle();
-	}
-	ImGui::End();
 }

@@ -34,27 +34,12 @@ namespace
 		Check(Written(kStandard) == "MOSAIC" && Parse("MOSAIC") == kStandard, "MOSAIC");
 		for (const char* wrong : { "", "0x", "12", "0xG", "0x123456789", "0x12 ", "-1" }) Check(Parse(wrong) == kStandard, wrong);
 	}
-
-	void TestCorner()
-	{
-		const City::Box topRight{ 1870, 6, 44, 44 }, bottomRight{ 1870, 1030, 44, 44 };
-		const auto at = [](const std::vector<City::Box>& taken, std::optional<City::Box> last = {}) { return FreeCorner(taken, last, 1920, 1080, 44, 6); };
-		const auto isSame = [](const City::Box& a, const City::Box& b) { return a.left == b.left && a.top == b.top; };
-		Check(isSame(at({}), topRight), "nothing in the way");
-		const City::Box bar{ 0, 0, 1920, 60 };
-		Check(isSame(at({ bar }), bottomRight), "a bar at the top");
-		Check(isSame(at({}, bottomRight), bottomRight), "it does not jump back");
-		Check(isSame(at({ City::Box{ 1800, 900, 120, 180 } }, bottomRight), topRight), "unless something opens there");
-		Check(isSame(at({}, City::Box{ 500, 1030, 44, 44 }), topRight), "after a change of the screen");
-		Check(isSame(at({ City::Box{ 0, 0, 1920, 1080 } }), topRight), "no place at all");
-	}
 }
 
 int main()
 {
 	TestList();
 	TestWritten();
-	TestCorner();
 	if (failures == 0) std::puts("all checks passed");
 	return failures == 0 ? 0 : 1;
 }

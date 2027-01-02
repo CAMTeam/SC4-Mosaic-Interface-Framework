@@ -51,6 +51,7 @@ The crosses and arrows in the windows and the person in the population panel are
 | `airport` | `0x96972CB0` |
 | `album` | `0x64FB286C` |
 | `animals` | `0xED88E86A` |
+| `boundaries` | `0xFEBDB93F` |
 | `budget` | `0x39BAA088` |
 | `buildingstyles` | `0xDD4E7B6F` |
 | `bulldoze` | `0xC9D7D6FC` |
@@ -59,6 +60,7 @@ The crosses and arrows in the windows and the person in the population panel are
 | `dataviews` | `0x20CB1431` |
 | `day` | `0xE44F21FD` |
 | `dayandnight` | `0x122CA040` |
+| `deleteregion` | `0xD81613B6` |
 | `dezone` | `0xA0EC349C` |
 | `disasters` | `0xAA7E5ADF` |
 | `edges` | `0x3596845D` |
@@ -76,6 +78,7 @@ The crosses and arrows in the windows and the person in the population panel are
 | `health` | `0x6B98ED8F` |
 | `helicopter` | `0xB38C6BF0` |
 | `highway` | `0x93FF431C` |
+| `importcity` | `0xBCD47A3B` |
 | `labels` | `0xBDDA148A` |
 | `landmark` | `0xCB872EF5` |
 | `landscape` | `0x20B9B4F2` |
@@ -85,6 +88,7 @@ The crosses and arrows in the windows and the person in the population panel are
 | `menu` | `0x99E4DD3A` |
 | `mood` | `0xFB84BDFE` |
 | `mysims` | `0xD23EC693` |
+| `newregion` | `0x73187129` |
 | `news` | `0x4BC7BC46` |
 | `night` | `0xE6DE9F61` |
 | `obliterate` | `0x56EBBA62` |
@@ -107,6 +111,7 @@ The crosses and arrows in the windows and the person in the population panel are
 | `rotateleft` | `0x75D95587` |
 | `rotateright` | `0x75A875B8` |
 | `routequery` | `0x1C833DE2` |
+| `satellite` | `0xBEBEACEA` |
 | `save` | `0xCCFF7E48` |
 | `screen` | `0x55C54C11` |
 | `seaport` | `0xD9B4B287` |

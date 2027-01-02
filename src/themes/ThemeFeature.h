@@ -1,6 +1,7 @@
 // The settings of MOSAIC in the game: finds the themes and uses the one that the player chooses, at once.
 #pragma once
 #include "core/Ui.h"
+#include "icons/IconSet.h"
 #include "themes/ThemePanel.h"
 
 #include <functional>
@@ -19,8 +20,6 @@ namespace Themes
 		void Close() { panel_.Close(); }
 
 		void Render();
-		// Where there is no toolbar with the settings in its menu.
-		void RenderButton(std::span<const City::Box> taken);
 		void Work();
 
 	private:

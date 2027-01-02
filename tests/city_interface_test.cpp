@@ -5,6 +5,7 @@
 #include "city/StatusModel.h"
 #include "city/Tools.h"
 #include "icons/IconSet.h"
+#include "region/RegionPanel.h"
 
 #include <cmath>
 #include <cstdio>
@@ -88,6 +89,45 @@ namespace
 		if (action.kind == ActionKind::Command) return kViewCommands.contains(action.id);
 		if (action.kind == ActionKind::Direct) return kMenuButtons.contains(action.id);
 		return !clicks || kOriginalButtons.contains(action.id);
+	}
+
+	// The buttons of the region view that its click handler knows (0x007AFAA0), from the UI script 0xAA920991.
+	const std::set<uint32_t> kRegionButtons = { 0x2A5B0000, 0x2A5B0001, 0x2A5B0002, 0xCA5CFEE2, 0xEA5A96E6, 0xABA290E1, 0xCBA290EC, 0x8A1DA655, 0xCA1DA670,
+		0x098F4F6C, 0xA98F4F88, 0x0A5510A9, 0x26C10A3E };
+
+	void TestRegion()
+	{
+		const IconSet icons;
+		std::set<uint32_t> buttons;
+		bool hasSettings = false, hasOriginal = false;
+		const auto add = [&](const Action& action) {
+			hasSettings = hasSettings || action.kind == ActionKind::Settings;
+			hasOriginal = hasOriginal || action.kind == ActionKind::Original;
+			if (action.kind == ActionKind::Region || action.kind == ActionKind::RegionSwitch) Check(buttons.insert(action.id).second, "a button of the region only once"); };
+		for (const Tool& tool : RegionToolbar())
+		{
+			Check(icons.Has(tool.icon), tool.icon.data());
+			add(tool.action);
+			for (const Item& item : tool.items) { Check(icons.Has(item.icon), item.icon.data()); add(item.action); }
+		}
+		Check(buttons == kRegionButtons, "every function of the original region view");
+		Check(hasSettings && hasOriginal, "the settings and the way back");
+
+		// Those of the window of a city, from the UI scripts 0xCA539340 and 0x0A8CD184.
+		using namespace Region::CityButton;
+		Check(kPlay == 0x4A560000 && kClose == 0x4A560001 && kImport == 0x4A560002 && kDelete == 0x4A560003, "the buttons of a city");
+		const Box original{ 800, 400, 258, 239 };
+		const Box place = Region::PlaceCity(original, 450, 470, 1920, 0);
+		Check(place.Bottom() <= original.Bottom() + 1 && place.top <= original.top && place.left <= original.left && place.Right() >= original.Right(), "it grows upwards and covers the original");
+		Check(Region::PlaceCity({ 800, 60, 258, 239 }, 450, 470, 1920, 40).top == 40, "no room above: down");
+		Check(Region::PlaceCity({ 800, 20, 258, 239 }, 450, 470, 1920, 40).top == 20, "the original under a bar");
+
+		RegionalCityData data;
+		Check(!BuildCity(data, kEnglish).founded && BuildCity(data, kEnglish).name.empty(), "no city yet");
+		data.founded = true; data.name = "Sarasota"; data.funds = -2500; data.residents = 1234567; data.mayorRating = 46; data.difficulty = 7;
+		const RegionalCity city = BuildCity(data, kEnglish);
+		Check(city.name == "Sarasota" && city.funds == "-\xC2\xA7" "2,500" && city.fundsAreNegative && city.residents == "1,234,567" && city.rating == "73 %" && city.difficulty == 2, "a city");
+		Check(BuildStatus(RegionData{ "Jonica", 21, 7697726, 0, 15 }, kEnglish).population == "7,697,726", "the region");
 	}
 
 	void TestToolbar(bool founded)
@@ -187,6 +227,7 @@ int main()
 	TestStatus();
 	TestToolbar(false);
 	TestToolbar(true);
+	TestRegion();
 	TestIconsOfThemes();
 	TestCatalogue();
 	TestNewCity();

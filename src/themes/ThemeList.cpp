@@ -14,8 +14,6 @@ namespace
 		for (char& letter : text) letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
 		return text;
 	}
-
-	bool Meet(const City::Box& a, const City::Box& b) { return a.left < b.Right() && b.left < a.Right() && a.top < b.Bottom() && b.top < a.Bottom(); }
 }
 
 std::vector<Themes::Entry> Themes::Arrange(std::vector<Entry> found)
@@ -53,16 +51,4 @@ uint32_t Themes::Parse(std::string_view written)
 	uint32_t id = kStandard;
 	const auto [end, error] = std::from_chars(written.data(), written.data() + written.size(), id, 16);
 	return error == std::errc() && end == written.data() + written.size() ? id : kStandard;
-}
-
-City::Box Themes::FreeCorner(std::span<const City::Box> taken, const std::optional<City::Box>& last, float width, float height, float size, float gap)
-{
-	const auto isFree = [&](const City::Box& box) { return std::none_of(taken.begin(), taken.end(), [&](const City::Box& other) { return Meet(box, other); }); };
-	const float right = width - gap - size, bottom = height - gap - size;
-	const City::Box corners[] = { { right, gap, size, size }, { right, bottom, size, size }, { gap, bottom, size, size }, { gap, gap, size, size },
-		{ right, (height - size) * 0.5f, size, size }, { gap, (height - size) * 0.5f, size, size } };
-	const auto isSame = [](const City::Box& a, const City::Box& b) { return a.left == b.left && a.top == b.top && a.width == b.width; };
-	if (last && isFree(*last) && std::any_of(std::begin(corners), std::end(corners), [&](const City::Box& corner) { return isSame(corner, *last); })) return *last;
-	const auto corner = std::find_if(std::begin(corners), std::end(corners), isFree);
-	return corner != std::end(corners) ? *corner : corners[0];
 }

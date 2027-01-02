@@ -36,12 +36,6 @@ void Themes::Feature::Render()
 	askForWork_();
 }
 
-void Themes::Feature::RenderButton(std::span<const City::Box> taken)
-{
-	const FontScope font(ui_);
-	panel_.DrawButton(icons_, texts_, taken, ui_.Scale());
-}
-
 void Themes::Feature::Work()
 {
 	const std::optional<uint32_t> wanted = std::exchange(wanted_, std::nullopt);

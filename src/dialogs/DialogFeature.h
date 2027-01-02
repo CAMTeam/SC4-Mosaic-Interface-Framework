@@ -9,6 +9,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 
 class cIGZWin;
 class cIGZWinMgr;
@@ -26,11 +27,10 @@ namespace Dialogs
 		void RenderDialogs(float scale);
 		// Passes on what the player did and reads the windows again: the dialogs that wait, and the others inside `parent`.
 		// Call outside of drawing, also while a dialog is open.
-		void Work(cIGZWinMgr& manager, cIGZWin& parent);
+		// `without`: the IDs of windows that are left out.
+		void Work(cIGZWinMgr& manager, cIGZWin& parent, std::span<const uint32_t> without = {});
 		// True while a dialog waits for the player, also when it is shown as the original.
 		bool IsDialogOpen() const { return !dialogs_.empty(); }
-		// Where the windows were drawn in the last frame, without the dialogs.
-		std::vector<City::Box> Places() const;
 		// Nothing is shown any more. Call outside of drawing or while nothing of it was drawn in this frame.
 		void Forget();
 		// Releases the textures. Call while ImGui still exists.
