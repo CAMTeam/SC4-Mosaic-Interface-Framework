@@ -17,5 +17,8 @@ struct Pixels
 // when the part is empty, too large or outside of the image, or when its colours cannot be read.
 bool ReadPixels(cIGZBuffer& image, int32_t left, int32_t top, int32_t width, int32_t height, Pixels& pixels);
 
+// All of `image` as it is, with the alpha that is in it.
+bool ReadRawPixels(cIGZBuffer& image, Pixels& pixels);
+
 // Where something of this part of `image` can be seen. All of it when that cannot be found out.
 std::optional<PixelArea> SeenOf(cIGZBuffer& image, const PixelArea& part);

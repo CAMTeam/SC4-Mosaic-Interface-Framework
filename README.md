@@ -19,7 +19,7 @@ for SimCity 4 Deluxe / Rush Hour 1.1.641, part of the Colossus Addon Mod (CAM). 
   the values of every month; a click on a name hides its line.
 - **Data views**: a list of all data views with the legend and, if wanted, the window with the map of the city, those of
   [SC4 Data View Extensions](https://github.com/0xC0000054/sc4-data-view-extensions) and of other plugins with a *Data View Button Cell* too.
-- **Small map**: terrain, water, zones and networks. A click moves the view. The button in the toolbar hides it.
+- **Small map**: terrain, water, zones and networks, and the colours of the data view that is shown. A click moves the view. The button in the toolbar hides it.
 - **Budget**: taxes, departments, ordinances, loans and the deals with neighbour cities in one window. The ordinances
   that bring money and the ones that cost money are in two lists. The departments have all their lines, as in the
   original; a click on the name of one with an arrow sets the funding of each school, hospital, station or power plant.

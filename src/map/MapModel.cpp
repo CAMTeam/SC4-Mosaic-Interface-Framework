@@ -67,3 +67,21 @@ void Map::Picture::Reset(uint32_t width, uint32_t height)
 	next_ = 0;
 	pixels_.assign(static_cast<std::size_t>(width) * height, 0xFF000000u);
 }
+
+std::vector<uint32_t> Map::Mix(const std::vector<uint32_t>& city, uint32_t width, uint32_t height, const std::vector<uint32_t>& data, uint32_t dataWidth, uint32_t dataHeight)
+{
+	std::vector<uint32_t> mixed;
+	mixed.reserve(data.size());
+	for (uint32_t y = 0; y < dataHeight; ++y)
+		for (uint32_t x = 0; x < dataWidth; ++x)
+		{
+			const uint32_t over = data[std::size_t(y) * dataWidth + x];
+			const uint32_t under = city[std::size_t(y * height / dataHeight) * width + x * width / dataWidth];
+			const uint32_t rest = 256 - (over >> 24);
+			uint32_t pixel = 0xFF000000u;
+			for (const int shift : { 0, 8, 16 })
+				pixel |= std::min(((under >> shift & 0xFF) * rest + 128) / 256 + (over >> shift & 0xFF), 255u) << shift;
+			mixed.push_back(pixel);
+		}
+	return mixed;
+}

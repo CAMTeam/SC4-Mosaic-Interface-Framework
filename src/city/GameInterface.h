@@ -8,6 +8,7 @@
 #include <optional>
 #include <vector>
 
+class cIGZBuffer;
 class cIGZWin;
 class cIGZWinMgr;
 class cISC4View3DWin;
@@ -54,6 +55,8 @@ namespace City
 		void ShowDataView(uint32_t mode);
 		// The one that the player or the game chose. 0: none.
 		uint32_t ShownDataView() const;
+		// The colours of the shown data view for the whole city, as the original has them on its map. Null when there are none.
+		cIGZBuffer* DataViewPicture() const;
 		// The window of the original, which has a map of the whole city, the kinds of crime, and morning and evening traffic.
 		void ShowDataViewMap(bool show);
 		bool IsDataViewMapShown() const;

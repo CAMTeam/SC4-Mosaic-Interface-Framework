@@ -28,6 +28,10 @@ namespace Map
 	Point CityToMap(Point city, uint32_t turn);
 	Point MapToCity(Point map, uint32_t turn);
 
+	// The data view over the picture of the city, as the game mixes them (0x007A6936): the colours of `data` already have their
+	// alpha in them. The result is as large as `data`.
+	std::vector<uint32_t> Mix(const std::vector<uint32_t>& city, uint32_t width, uint32_t height, const std::vector<uint32_t>& data, uint32_t dataWidth, uint32_t dataHeight);
+
 	// The picture of the city, filled a part at a time: a large city has 65536 cells.
 	class Picture
 	{

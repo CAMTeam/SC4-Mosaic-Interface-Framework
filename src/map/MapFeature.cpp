@@ -3,6 +3,8 @@
 //    for every cell with a network occupant that has one of the networks 0x1F4F (filter 0x007A7970).
 //  * Its click, 0x007A72B0: the view looks at the point with SetViewTargetPosition of the camera control (0x007CD810, also
 //    used by the camera sample of sc4-render-services). The quarter turns are at +0x10C of the camera control (0x007A72D6).
+//  * The data view, 0x007A2F60: the window of the data views makes a new picture of the whole city about every second while it
+//    counts as visible, and gives it to its own map (0x007A4829). It is north up, as the picture here.
 //  * The frame of what the screen shows, 0x007A79B0: the terrain under the four corners of the view.
 // Confidence: probable. Not yet tested in game.
 
@@ -70,6 +72,8 @@ void Map::Feature::SetCity(cISC4City* city)
 {
 	picture_.Reset(city ? city->CellCountX() : 0, city ? city->CellCountZ() : 0);
 	view_ = {};
+	dataView_.Reset();
+	data_ = {};
 	target_.reset();
 	pictureChanged_ = false;
 	pictureComplete_ = false;
@@ -83,16 +87,33 @@ void Map::Feature::Render(ImVec2 at, float scale)
 	if (pictureComplete_)
 	{
 		void* id = pictureChanged_ ? nullptr : texture_->GetID();
-		if (!id && texture_->Create(&service_, picture_.Width(), picture_.Height(), picture_.Pixels().data())) id = texture_->GetID();
+		if (!id && data_.colours.empty())
+		{
+			if (texture_->Create(&service_, picture_.Width(), picture_.Height(), picture_.Pixels().data())) id = texture_->GetID();
+		}
+		else if (!id)
+		{
+			const std::vector<uint32_t> mixed = Mix(picture_.Pixels(), picture_.Width(), picture_.Height(), data_.colours, data_.width, data_.height);
+			if (texture_->Create(&service_, data_.width, data_.height, mixed.data())) id = texture_->GetID();
+		}
 		pictureChanged_ = false;
 		view_.picture = (ImTextureID)(intptr_t)id;
 	}
 	if (const std::optional<Point> target = panel_.Draw(view_, at, scale)) target_ = target;
 }
 
-void Map::Feature::Work(cISC4City& city, cISC4View3DWin& view)
+void Map::Feature::Follow(cIGZBuffer* dataView)
+{
+	if (static_cast<cIGZBuffer*>(dataView_) == dataView) return;
+	dataView_ = cRZAutoRefCount<cIGZBuffer>(dataView, cRZAutoRefCount<cIGZBuffer>::kAddRef);
+	if (!dataView || !ReadRawPixels(*dataView, data_)) data_ = {};
+	pictureChanged_ = true;
+}
+
+void Map::Feature::Work(cISC4City& city, cISC4View3DWin& view, cIGZBuffer* dataView)
 {
 	if (!panel_.IsOpen()) return;
+	Follow(dataView);
 	cISTETerrain* const terrain = city.GetTerrain();
 	cISC4ZoneManager* const zones = city.GetZoneManager();
 	cISC4OccupantManager* const occupants = city.GetOccupantManager();

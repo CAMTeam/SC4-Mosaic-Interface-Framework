@@ -51,6 +51,8 @@ namespace
 			return red >= 248 && green < 8 && blue >= 248 ? kNoPixel : colour;   // 16-bit images round the colours
 		}
 
+		uint32_t RawAt(int32_t x, int32_t y) { return ColourOf(image_.GetPixel(static_cast<uint32_t>(x), static_cast<uint32_t>(y))); }
+
 	private:
 		uint32_t ColourOf(uint32_t native)
 		{
@@ -84,6 +86,21 @@ bool ReadPixels(cIGZBuffer& image, int32_t left, int32_t top, int32_t width, int
 	for (int32_t y = top; y < top + height; ++y)
 		for (int32_t x = left; x < left + width; ++x) pixels.colours.push_back(reader.At(x, y));
 	if (reader.HasAlpha()) CompleteAlpha(pixels.colours);
+	return true;
+}
+
+bool ReadRawPixels(cIGZBuffer& image, Pixels& pixels)
+{
+	const int32_t width = image.Width(), height = image.Height();
+	if (width <= 0 || height <= 0 || width > kLargestPicture || height > kLargestPicture) return false;
+	Reader reader(image);
+	if (!reader.CanRead()) return false;
+	pixels = {};
+	pixels.width = static_cast<uint32_t>(width);
+	pixels.height = static_cast<uint32_t>(height);
+	pixels.colours.reserve(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+	for (int32_t y = 0; y < height; ++y)
+		for (int32_t x = 0; x < width; ++x) pixels.colours.push_back(reader.RawAt(x, y));
 	return true;
 }
 
