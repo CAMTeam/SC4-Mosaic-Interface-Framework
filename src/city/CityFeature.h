@@ -20,7 +20,8 @@ namespace City
 	{
 	public:
 		// `askForWork` must make the game call Work() soon, outside of drawing.
-		Feature(Ui& ui, cIGZImGuiService& service, std::function<void()> askForWork, std::function<void()> togglePopulation);
+		Feature(Ui& ui, cIGZImGuiService& service, const IconSet& icons, std::function<void()> askForWork, std::function<void()> togglePopulation,
+			std::function<void()> toggleSettings);
 
 		// nullptr when no city is open.
 		void SetCity(cISC4City* city);
@@ -29,6 +30,8 @@ namespace City
 		void Work();
 		// True while the bars are on the screen.
 		bool IsShown() const { return ready_ && !original_; }
+		// True while a dialog waits for the player.
+		bool IsDialogOpen() const { return dialogs_.IsDialogOpen(); }
 		const City::Places& Places() const { return places_; }
 		// Releases the textures. Call while ImGui still exists.
 		void ReleaseTextures();
@@ -43,7 +46,8 @@ namespace City
 		Ui& ui_;
 		std::function<void()> askForWork_;
 		std::function<void()> togglePopulation_;
-		IconSet icons_;
+		std::function<void()> toggleSettings_;
+		const IconSet& icons_;
 		Bar bar_;
 		Catalogue::Feature catalogue_;
 		Map::Feature map_;

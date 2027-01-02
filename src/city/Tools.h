@@ -29,6 +29,7 @@ namespace City
 		DataViews,       // show or hide the list of the data views
 		MySims,          // enter or leave the mode with the sims of the player
 		News,            // show or hide the news of the game
+		Settings,        // show or hide the settings of MOSAIC
 	};
 
 	struct Action

@@ -41,7 +41,6 @@ set(MOSAIC_SOURCES
   src/core/ModulePath.cpp
   src/core/Settings.cpp
   src/core/ThemeFile.cpp
-  src/core/ThemeReader.cpp
   src/core/Ui.cpp
   src/dataviews/DataViewFeature.cpp
   src/dataviews/DataViewModel.cpp
@@ -52,7 +51,6 @@ set(MOSAIC_SOURCES
   src/dialogs/DialogPanel.cpp
   src/dialogs/DialogPictures.cpp
   src/dialogs/DialogReader.cpp
-  src/icons/IconReader.cpp
   src/icons/IconSet.cpp
   src/map/MapFeature.cpp
   src/map/MapModel.cpp
@@ -68,6 +66,10 @@ set(MOSAIC_SOURCES
   src/statistics/StatisticsModel.cpp
   src/statistics/StatisticsPanel.cpp
   src/statistics/StatisticsReader.cpp
+  src/themes/ThemeFeature.cpp
+  src/themes/ThemeList.cpp
+  src/themes/ThemePanel.cpp
+  src/themes/ThemeReader.cpp
 )
 set(GZCOM_SOURCES
   ${GZCOM}/src/cRZBaseString.cpp

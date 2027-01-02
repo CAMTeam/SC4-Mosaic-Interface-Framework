@@ -1,0 +1,1 @@
+Themes are .dat files in the Plugins folder. New ones are found when the game starts.

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <set>
+#include <utility>
 
 using namespace City;
 
@@ -97,14 +98,14 @@ namespace
 			Check(icons.Has(tool.icon), tool.icon.data());
 			Check(tool.items.empty() != (tool.action.kind == ActionKind::None), "a tool has either items or an action");
 			Check(IsKnown(tool.action), "the button is on an original toolbar");
-			std::set<uint32_t> ids;
+			std::set<std::pair<ActionKind, uint32_t>> actions;
 			for (const Item& item : tool.items)
 			{
 				Check(item.action.kind != ActionKind::None, "every item does something");
 				Check(IsKnown(item.action), "the button of an item is on an original toolbar");
 				Check(item.icon.empty() != (item.colour == 0), "an item has an icon or a colour");
 				Check(item.icon.empty() || icons.Has(item.icon), item.icon.data());
-				Check(ids.insert(item.action.id).second, "no action twice in one tool");
+				Check(actions.insert({ item.action.kind, item.action.id }).second, "no action twice in one tool");
 			}
 		}
 	}
@@ -167,10 +168,15 @@ style >.a{fill:red}</style><path d="M4 4h16v16z"/>)x")).empty(), "written in ano
 	{
 		for (const bool founded : { false, true })
 		{
-			bool found = false;
+			bool found = false, hasSettings = false;
 			for (const Tool& tool : Toolbar(founded))
-				for (const Item& item : tool.items) found = found || item.action.kind == ActionKind::Original;
+				for (const Item& item : tool.items)
+				{
+					found = found || item.action.kind == ActionKind::Original;
+					hasSettings = hasSettings || item.action.kind == ActionKind::Settings;
+				}
 			Check(found, "the original interface can always be brought back");
+			Check(hasSettings, "a theme can be chosen as god and as mayor");
 		}
 	}
 }

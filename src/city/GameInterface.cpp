@@ -158,6 +158,7 @@ void City::GameInterface::KeepHidden(const BarSpace& space)
 	if (wantsDataViewMap_ && !IsDataViewMapShown()) wantsDataViewMap_ = false;
 	// MOSAIC has its own list of data views. Hiding the outer window leaves the one that does the work as it is.
 	if (!wantsDataViewMap_ && IsOnScreen(kDataViews)) window_->GetChildWindowFromID(kDataViews)->HideWindow();
+	if (space_ != space) PutBack();   // another theme or size of the screen: from the places of the game to the new ones
 	space_ = space;
 	MoveHeadlines();
 	window_->EnumChildren(kWindowInterface, &MoveOutOfBars, this);
@@ -189,13 +190,8 @@ void City::GameInterface::MoveHeadlines()
 	const int32_t from = strip->GetT();
 	if (from == top) return;
 	strip->GZWinOffset(0, top - from);
-	const auto before = std::find_if(lifted_.begin(), lifted_.end(), [](const Lifted& lifted) { return lifted.id == kNewsStrip; });
-	// Still where it was left, so the size of the bars has changed. Otherwise the game has put it back to its own place.
-	const bool isSecondMove = before != lifted_.end() && before->window == strip && from == headlinesTop_;
-	const int32_t distance = from - top + (isSecondMove ? before->distance : 0);
-	if (before != lifted_.end()) lifted_.erase(before);
-	lifted_.push_back({ strip, kNewsStrip, distance });
-	headlinesTop_ = top;
+	std::erase_if(lifted_, [](const Lifted& lifted) { return lifted.id == kNewsStrip; });
+	lifted_.push_back({ strip, kNewsStrip, from - top, top });
 }
 
 bool City::GameInterface::IsInMySims() const
@@ -235,9 +231,10 @@ bool City::GameInterface::MoveOutOfBars(cIGZWin* view, uint32_t id, void* child,
 		if (lifted.id != id) continue;
 		lifted.distance = lifted.window == window ? lifted.distance + distance : distance;   // a menu is a new window every time
 		lifted.window = window;
+		lifted.top = window->GetT();
 		return true;
 	}
-	self.lifted_.push_back({ window, id, distance });
+	self.lifted_.push_back({ window, id, distance, window->GetT() });
 	return true;
 }
 
@@ -246,7 +243,8 @@ void City::GameInterface::PutBack()
 	for (const Lifted& lifted : lifted_)
 	{
 		cIGZWin* const window = window_->GetChildWindowFromID(lifted.id);
-		if (window && window == lifted.window) window->GZWinOffset(0, lifted.distance);
+		// Not when the game has given it another place since.
+		if (window && window == lifted.window && window->GetT() == lifted.top) window->GZWinOffset(0, lifted.distance);
 	}
 	lifted_.clear();
 }
@@ -387,6 +385,7 @@ void City::GameInterface::Run(const Action& action)
 	case ActionKind::MySims:
 	case ActionKind::Catalogue:
 	case ActionKind::Map:
+	case ActionKind::Settings:
 		break;
 	}
 }

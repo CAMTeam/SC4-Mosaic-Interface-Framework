@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|queryheader|queryown|question|list|polls|graph|bars|dataviews|layout|layoutwindow> [theme.txt [folder with icons]]
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|queryheader|queryown|question|list|polls|graph|bars|dataviews|layout|layoutwindow|settings> [theme.txt [folder with icons]]
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -11,6 +11,7 @@
 #include "map/MapPanel.h"
 #include "population/PopulationPanel.h"
 #include "statistics/StatisticsPanel.h"
+#include "themes/ThemePanel.h"
 
 #include "imgui.h"
 
@@ -407,6 +408,19 @@ namespace
 				}
 				panel->Draw(data, City::EnglishTexts(), {}, RoomOver(590.0f * scale), scale); };
 		}
+		if (name == "settings")
+		{
+			std::vector<Themes::Entry> found(3);
+			const char* const texts[] = { "name = Light\npanel = #F5F6F8F4\nheader = #D6DEEAFA\naccent = #0A62A0\nstrong = #10141E\ntext = #343A48\ngood = #147A32\nbad = #B41E1E", "name = Orange\naccent = #FF8800",
+				"name = A theme with a name that is much too long for its row" };
+			for (std::size_t n = 0; n < found.size(); ++n) found[n] = { static_cast<uint32_t>(n + 1), Theme::Parse(texts[n]) };
+			const auto panel = std::make_shared<Themes::Panel>();
+			panel->Toggle();
+			return [icons, panel, themes = Themes::Arrange(found)](float scale) {
+				const City::Box taken[] = { { 1500.0f * scale, 0.0f, 420.0f * scale, 60.0f * scale } };
+				panel->DrawButton(*icons, City::EnglishTexts(), taken, scale);
+				panel->Draw(themes, 2, City::EnglishTexts(), scale); };
+		}
 		if (name == "list")
 		{
 			// A light page of the game with dark letters, made dark as in the game.
@@ -517,7 +531,7 @@ int main(int count, char** arguments)
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
 	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "queryheader" || name == "queryown" || name == "question" || name == "list" ||
-		name == "polls" || name == "graph" || name == "bars" || name == "dataviews";
+		name == "polls" || name == "graph" || name == "bars" || name == "dataviews" || name == "settings";
 	const bool wide = name != "population" && name != "button";
 	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : name.starts_with("layout") ? 1080 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);

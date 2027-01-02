@@ -29,10 +29,20 @@ class ThemeTests(unittest.TestCase):
 
     def test_theme_and_icons(self):
         entries = self.entries({"theme.txt": "name = A", "fire.svg": ICON, "icons/police.svg": ICON, "notes.md": "no icon"})
-        self.assertEqual(set(entries), {build_theme.THEME, build_theme.icon_key("fire"), build_theme.icon_key("police")})
-        data = entries[build_theme.icon_key("fire")]
+        number = build_theme.theme_number("name = A", "")
+        fire = build_theme.icon_key("fire", number)
+        self.assertEqual(set(entries), {(build_theme.LTEXT, build_theme.THEME_GROUP, number), fire, build_theme.icon_key("police", number)})
+        data = entries[fire]
         self.assertEqual(struct.unpack("<H", data[:2])[0], len(ICON))
         self.assertEqual(data[4:].decode("utf-16-le"), ICON)
+
+    def test_every_theme_has_its_own_number(self):
+        number = build_theme.theme_number
+        self.assertEqual(number("; note\r\n Name =  My Theme \r\naccent = #112233", "a"), number("name=my theme", "b"))
+        self.assertNotEqual(number("name = A", "a"), number("name = B", "a"))
+        self.assertEqual(number("accent = #112233", "A"), number("name = a", ""))
+        self.assertEqual(number("name = \naccent = #112233", "A"), number("", "A"))
+        self.assertEqual(number("name = A\nname = B", ""), number("name = B", ""))
 
     def test_only_icons(self):
         self.assertEqual(set(self.entries({"fire.svg": ICON})), {build_theme.icon_key("fire")})
@@ -60,11 +70,9 @@ class ThemeTests(unittest.TestCase):
         self.entries({"fire.SVG": ICON.replace("</svg>", inside + "</svg>")})
 
     def test_same_numbers_as_the_dll(self):
-        reader = (ROOT / "src/icons/IconReader.cpp").read_text(encoding="utf-8")
-        self.assertIn(f"0x{build_theme.ICON_GROUP:08X}", reader)
-        theme = (ROOT / "src/core/ThemeReader.cpp").read_text(encoding="utf-8")
-        for number in build_theme.THEME[1:]:
-            self.assertIn(f"0x{number:08X}", theme)
+        reader = (ROOT / "src/themes/ThemeReader.cpp").read_text(encoding="utf-8")
+        for number in (build_theme.ICON_GROUP, build_theme.THEME_GROUP, build_theme.LTEXT):
+            self.assertIn(f"0x{number:08X}", reader)
         # tests/city_interface_test.cpp has the same one.
         self.assertEqual(build_theme.icon_key("fire")[2], 0x8EAB16D9)
 

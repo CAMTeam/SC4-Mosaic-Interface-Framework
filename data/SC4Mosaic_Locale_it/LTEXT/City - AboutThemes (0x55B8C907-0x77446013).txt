@@ -1,0 +1,1 @@
+I temi sono file .dat nella cartella Plugins. Quelli nuovi vengono trovati all'avvio del gioco.

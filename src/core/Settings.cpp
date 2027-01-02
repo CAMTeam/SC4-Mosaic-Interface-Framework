@@ -7,6 +7,12 @@
 
 namespace
 {
+	constexpr const wchar_t* kFile = L"SC4Mosaic.ini";
+	// What the player chooses in the game. Not in the file above: an update of MOSAIC replaces that one.
+	constexpr const wchar_t* kChoicesFile = L"SC4Mosaic_Choices.ini";
+	constexpr const wchar_t* kThemeSection = L"Theme";
+	constexpr const wchar_t* kThemeKey = L"Chosen";
+
 	std::wstring Read(const std::filesystem::path& ini, const wchar_t* section, const wchar_t* key, const wchar_t* fallback)
 	{
 		wchar_t value[32]{};
@@ -31,15 +37,22 @@ namespace
 	}
 }
 
+bool Settings::SaveTheme(const std::string& theme)
+{
+	const std::filesystem::path ini = ModulePath::NextToDll(kChoicesFile);
+	return !ini.empty() && WritePrivateProfileStringW(kThemeSection, kThemeKey, std::wstring(theme.begin(), theme.end()).c_str(), ini.c_str());
+}
+
 Settings Settings::Load()
 {
 	Settings settings;
-	const std::filesystem::path ini = ModulePath::NextToDll(L"SC4Mosaic.ini");
+	const std::filesystem::path ini = ModulePath::NextToDll(kFile);
 	if (ini.empty()) return settings;
 	settings.scale = ReadScale(ini, settings.scale);
 	settings.cityInterfaceEnabled = ReadBool(ini, L"CityInterface", L"Enabled", settings.cityInterfaceEnabled);
 	settings.regionInterfaceEnabled = ReadBool(ini, L"RegionInterface", L"Enabled", settings.regionInterfaceEnabled);
 	settings.populationPanelEnabled = ReadBool(ini, L"PopulationPanel", L"Enabled", settings.populationPanelEnabled);
 	settings.populationPanelStartsOpen = ReadBool(ini, L"PopulationPanel", L"StartOpen", settings.populationPanelStartsOpen);
+	for (const wchar_t letter : Read(ModulePath::NextToDll(kChoicesFile), kThemeSection, kThemeKey, L"")) settings.theme += letter < 128 ? static_cast<char>(letter) : '?';
 	return settings;
 }

@@ -13,12 +13,13 @@ This needs [Python](https://www.python.org/) 3.8 or later and a copy of this rep
    brigade. The folder [icons](../icons) has all icons of MOSAIC, which are a good start.
 3. Run `python tools/build_theme.py MyTheme`. It checks most of this and writes `MyTheme.dat`. The
    size, the points and the places of the shapes are checked in the game: see the log below.
-4. Copy `MyTheme.dat` into the Plugins folder and restart the game.
+4. Copy `MyTheme.dat` into the Plugins folder, restart the game and choose the theme in *MOSAIC settings*.
 
 ## With a .dat editor
 
-Every icon is an LTEXT with the whole text of the SVG file: Type `0x2026960B`, Group `0x8F24023E`, and the Instance of the table
-below.
+Every icon is an LTEXT with the whole text of the SVG file: Type `0x2026960B`, and the Instance of the table below. Its Group is the
+Instance of the theme that it belongs to. With the Group `0x8F24023E` it belongs to no theme and is there with every theme that has
+no icon of its own for it, without a choice of the player.
 
 ## What an SVG may have
 
@@ -118,6 +119,7 @@ The crosses and arrows in the windows and the person in the population panel are
 | `speed3` | `0x1EBA5EC9` |
 | `terraform` | `0x9ACCE517` |
 | `terraineffects` | `0x2CD20970` |
+| `themes` | `0x76B22013` |
 | `transit` | `0x0F5E0B54` |
 | `utilities` | `0x29E3B8D7` |
 | `valley` | `0x309B1B82` |

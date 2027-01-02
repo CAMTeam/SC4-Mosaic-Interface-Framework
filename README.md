@@ -51,15 +51,17 @@ buttons: play them with the original interface.
 2. Copy `SC4Mosaic.dll` and `SC4Mosaic.ini` to the top level of the Plugins folder, not into a subfolder.
 3. Copy the `SC4Mosaic_Locale_*.dat` files anywhere in Plugins. Languages: English and Italian (machine translation);
    the others show English.
-4. `SC4Mosaic_Theme_Light.dat` is not needed: it makes all windows light, see *Themes*.
+4. `SC4Mosaic_Theme_Light.dat` is not needed: it is a theme to choose, see *Themes*.
 
 `SC4Mosaic.ini` sets the size and turns the city interface, the region view or the population panel off. `SC4Mosaic.log`, next to the DLL, says what was installed.
 
 ### Themes
 
-A theme is a `.dat` that changes the colours, the transparency, the font, the icons and the layout of MOSAIC. Copy one into the Plugins folder and restart
-the game; without it MOSAIC looks as usual. With more than one, the game uses the one it loads last. `SC4Mosaic_Theme_Light.dat`
-is an example. [How to make a theme](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/themes.md), and
+A theme is a `.dat` that changes the colours, the transparency, the font, the icons and the layout of MOSAIC. Copy as many as you
+like into the Plugins folder, start the game and choose one in *MOSAIC settings*: in the menu of the toolbar, as god and as mayor, or with
+the button in a corner of the region view. It changes at once, and the choice is kept in `SC4Mosaic_Choices.ini`, next to the DLL.
+Without the city interface or the region view of MOSAIC (`SC4Mosaic.ini`) the settings are not there either. `SC4Mosaic_Theme_Light.dat` is an
+example. [How to make a theme](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/themes.md), and
 [icons for it](https://github.com/CAMTeam/SC4-Mosaic-Interface-Framework/blob/staging/docs/theme-icons.md).
 
 ## Building

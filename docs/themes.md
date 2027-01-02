@@ -5,11 +5,16 @@ This is about the colours, the font and the layout. [theme-icons.md](theme-icons
 A theme is one text in a `.dat`. No code and no tools other than a `.dat` editor such as *Reader* are needed.
 
 1. Copy `SC4Mosaic_Theme_Light.dat` and give the copy a name of your own.
-2. Open it in the editor and open its only entry (LTEXT, Type `0x2026960B`, Group `0xDFA10FE8`, Instance `0x6E66DCCA`).
-   **Keep these three numbers**: MOSAIC finds the theme by them.
-3. Change the text, save, and put the file into the Plugins folder without another theme. Restart the game.
+2. Open it in the editor and open its only entry (LTEXT, Type `0x2026960B`, Group `0xDFA10FE8`).
+   **Keep the Type and the Group**: MOSAIC finds the theme by them. **Give it a random Instance of its own**, and keep that in later
+   versions. When two themes have the same Instance, the player sees only the one that the game loads last.
+3. Change the text, also the `name`, which the player sees in the list. Save, and put the file into the Plugins folder.
+4. Start the game and choose the theme: *MOSAIC settings* in the menu of the toolbar, or the button in a corner of the region view.
+   The choice works at once and stays. Only a new or changed file needs a restart.
 
-`SC4Mosaic.log`, next to `SC4Mosaic.dll`, says which theme was found and lists the lines with a mistake. A mistake only affects
+The tool of [theme-icons.md](theme-icons.md) makes the `.dat` from a text file, with an Instance that comes from the `name`.
+
+`SC4Mosaic.log`, next to `SC4Mosaic.dll`, says which themes were found and lists the lines with a mistake. A mistake only affects
 its own line.
 
 ## The text
@@ -46,7 +51,7 @@ Without them it stays as solid as in MOSAIC. A note needs a line of its own, and
 | `age-children`, `age-teens`, `age-adults`, `age-seniors` | the ages in the population panel | `#4092D0`, `#96C8E8`, `#60BA4A`, `#ACB84A` |
 
 `font` is the name of a font file of Windows, from `C:\Windows\Fonts`, such as `verdana.ttf`. When the player does not have it,
-MOSAIC uses Segoe UI. Try it: a file that is there but is no usable font gives the plain font of ImGui. `name` is for the log.
+or when it cannot be used, MOSAIC uses Segoe UI. `name` is for the list in the game.
 
 ## The layout
 
