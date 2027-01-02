@@ -96,7 +96,7 @@ namespace
 	// its own, counts as visible while the data views are open (0x0079DE40), and is the view manager (0x007E60B0).
 	constexpr uint32_t kDataViews = 0xAA32BCE6;
 	constexpr uint32_t kDataViewWindow = 0x00004200;
-	constexpr uint32_t kDataViewMap = 0x00004203;       // its map (0x007A2FF4)
+	constexpr uint32_t kDataViewMap = 0x00004203;       // the map that it fills (0x007A2FF4), in 0x8A2871C3
 	constexpr uint32_t kSmallMapInterface = 0xCA318385;  // of every map (0x007A6654)
 	constexpr uintptr_t kSmallMapTable = 0x00AB838C;     // vtable of the interface (0x007A8945)
 	constexpr std::size_t kSmallMapPictureOffset = 0x1C; // the picture over the city (0x007A7080)
@@ -293,7 +293,9 @@ uint32_t City::GameInterface::ShownDataView() const
 cIGZBuffer* City::GameInterface::DataViewPicture() const
 {
 	if (ShownDataView() == 0) return nullptr;
-	cIGZWin* const map = DataViewWindow()->GetChildWindowFromIDRecursive(kDataViewMap);
+	// The map is not in the window that does the work, but in another one beside it, which is hidden until the map is opened.
+	cIGZWin* const dataViews = window_->GetChildWindowFromID(kDataViews);
+	cIGZWin* const map = dataViews ? dataViews->GetChildWindowFromIDRecursive(kDataViewMap) : nullptr;
 	cIGZUnknown* small = nullptr;
 	if (!map || !map->QueryInterface(kSmallMapInterface, reinterpret_cast<void**>(&small)) || !small) return nullptr;
 	const bool isKnown = *reinterpret_cast<const uintptr_t*>(small) == kSmallMapTable;
