@@ -19,7 +19,7 @@ namespace Region
 	};
 
 	// Where the window of a city of this size is. Its lower edge is that of the original, which is at the middle of the chosen
-	// place: a second click there plays the city. It covers the original and is not above `top` when there is room.
+	// place: a second click there plays the city. It covers what is seen of the original and is not above `top` when there is room.
 	City::Box PlaceCity(const City::Box& original, float width, float height, float screenWidth, float top);
 
 	class Panel

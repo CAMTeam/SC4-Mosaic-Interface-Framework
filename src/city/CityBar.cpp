@@ -188,8 +188,7 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 	if (BeginAt("##SC4MosaicStatus", ImVec2(place.left, place.top), ImVec2(place.width, height)))
 	{
 		ImDrawList* const draw = ImGui::GetWindowDrawList();
-		const float top = place.top, end = place.Bottom(), right = place.Right();
-		const bool isAtTop = top <= 0.0f;
+		const float top = place.top, end = place.Bottom();
 		const float middle = top + height * 0.5f;
 		const float pad = Size::kPadding * scale;
 		const float icon = Size::kStatusIcon * scale;
@@ -209,43 +208,55 @@ void City::Bar::DrawStatus(const Status& status, const Texts& texts, float scale
 		x = TextAt(draw, x + pad, middle, Theme::palette.strong, status.date);
 		TextAt(draw, x + pad * 1.5f, middle, Theme::palette.accent, status.cityName);
 
-		// Right, from the edge: population, funds and balance, rating.
-		x = right - pad;
-		const float populationEnd = x;
-		x -= TextWidth(status.population);
-		TextAt(draw, x, middle, Theme::palette.strong, status.population);
-		x -= icon + pad * 0.5f;
-		const float populationStart = x - pad * 0.5f;
-		if (HotArea(draw, "population", ImVec2(populationStart, top), ImVec2(populationEnd + pad * 0.5f, end))) click.population = true;
-		icons_.Draw(draw, "people", ImVec2(x + icon * 0.5f, middle), icon);
-
-		const std::string balance = status.balance + " " + Get(texts, Text::MonthlyBalance);
-		x = populationStart - pad - TextWidth(balance);
-		TextAt(draw, x, middle, status.balanceIsNegative ? Theme::palette.bad : Theme::palette.good, balance);
-		x -= pad * 0.75f + TextWidth(status.funds);
-		TextAt(draw, x, middle, status.fundsAreNegative ? Theme::palette.bad : Theme::palette.strong, status.funds);
-		x -= icon + pad * 0.5f;
-		icons_.Draw(draw, "budget", ImVec2(x + icon * 0.5f, middle), icon);
-
-		x -= pad * 1.5f + TextWidth(status.rating);
-		TextAt(draw, x, middle, Theme::palette.strong, status.rating);
-		x -= icon + pad * 0.5f;
-		icons_.Draw(draw, "mood", ImVec2(x + icon * 0.5f, middle), icon);
-
-		// Middle: demand.
-		const char* const letters[] = { "R", "C", "I" };
-		const float step = (Size::kDemandBar + 34.0f) * scale;
-		x = (right - step * 3.0f) * 0.5f;
-		for (std::size_t n = 0; n < 3; ++n, x += step)
-		{
-			TextAt(draw, x, middle, Theme::palette.demands[n], letters[n]);
-			DrawDemand(draw, status, n, x + 16.0f * scale, middle, scale);
-			ImGui::SetCursorScreenPos(ImVec2(x, top));
-			ImGui::InvisibleButton(letters[n], ImVec2(step - 8.0f * scale, height));
-			if (ImGui::IsItemHovered()) Hint(std::string(letters[n]) + "  " + status.demands[n], x + step * 0.5f, isAtTop ? end + 4.0f * scale : top - 4.0f * scale, isAtTop, scale);
-		}
+		// A new city has no numbers yet. The original does not show them to a god either.
+		if (status.founded) DrawNumbers(status, texts, scale, place, click);
 	}
 	ImGui::End();
+}
+
+// The population, the money, the rating and the demand, inside the window of the status bar.
+void City::Bar::DrawNumbers(const Status& status, const Texts& texts, float scale, const Box& place, Click& click)
+{
+	ImDrawList* const draw = ImGui::GetWindowDrawList();
+	const float top = place.top, end = place.Bottom(), right = place.Right(), height = place.height;
+	const bool isAtTop = top <= 0.0f;
+	const float middle = top + height * 0.5f, pad = Size::kPadding * scale, icon = Size::kStatusIcon * scale;
+
+	// Right, from the edge: population, funds and balance, rating.
+	float x = right - pad;
+	const float populationEnd = x;
+	x -= TextWidth(status.population);
+	TextAt(draw, x, middle, Theme::palette.strong, status.population);
+	x -= icon + pad * 0.5f;
+	const float populationStart = x - pad * 0.5f;
+	if (HotArea(draw, "population", ImVec2(populationStart, top), ImVec2(populationEnd + pad * 0.5f, end))) click.population = true;
+	icons_.Draw(draw, "people", ImVec2(x + icon * 0.5f, middle), icon);
+
+	const std::string balance = status.balance + " " + Get(texts, Text::MonthlyBalance);
+	x = populationStart - pad - TextWidth(balance);
+	TextAt(draw, x, middle, status.balanceIsNegative ? Theme::palette.bad : Theme::palette.good, balance);
+	x -= pad * 0.75f + TextWidth(status.funds);
+	TextAt(draw, x, middle, status.fundsAreNegative ? Theme::palette.bad : Theme::palette.strong, status.funds);
+	x -= icon + pad * 0.5f;
+	icons_.Draw(draw, "budget", ImVec2(x + icon * 0.5f, middle), icon);
+
+	x -= pad * 1.5f + TextWidth(status.rating);
+	TextAt(draw, x, middle, Theme::palette.strong, status.rating);
+	x -= icon + pad * 0.5f;
+	icons_.Draw(draw, "mood", ImVec2(x + icon * 0.5f, middle), icon);
+
+	// Middle: demand.
+	const char* const letters[] = { "R", "C", "I" };
+	const float step = (Size::kDemandBar + 34.0f) * scale;
+	x = (right - step * 3.0f) * 0.5f;
+	for (std::size_t n = 0; n < 3; ++n, x += step)
+	{
+		TextAt(draw, x, middle, Theme::palette.demands[n], letters[n]);
+		DrawDemand(draw, status, n, x + 16.0f * scale, middle, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, top));
+		ImGui::InvisibleButton(letters[n], ImVec2(step - 8.0f * scale, height));
+		if (ImGui::IsItemHovered()) Hint(std::string(letters[n]) + "  " + status.demands[n], x + step * 0.5f, isAtTop ? end + 4.0f * scale : top - 4.0f * scale, isAtTop, scale);
+	}
 }
 
 void City::Bar::DrawStatus(const RegionStatus& status, const Texts& texts, float scale, const Box& place)

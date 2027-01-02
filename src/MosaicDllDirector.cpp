@@ -159,6 +159,7 @@ private:
 
 	void RenderPopulation()
 	{
+		if (city_ && city_->IsNewCity()) return;   // nobody lives there yet
 		population_->ShowOwnButton(!city_ || !city_->IsShown());
 		population_->Render(city_ && city_->IsShown() ? &city_->Places() : nullptr);
 	}

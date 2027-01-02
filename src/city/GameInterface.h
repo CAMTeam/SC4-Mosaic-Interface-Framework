@@ -40,7 +40,8 @@ namespace City
 		void ShowOriginal();
 		// Hides the original toolbars again if the game has shown them, and moves its other windows, such as the advisors, out
 		// of the space of the bars.
-		void KeepHidden(const BarSpace& space);
+		// `hasNews`: false as god in a new city, where the original has none.
+		void KeepHidden(const BarSpace& space, bool hasNews);
 
 		void Run(const Action& action);
 		// Closes the window of the dashboard that is open, if any.
@@ -77,6 +78,7 @@ namespace City
 		bool IsOnScreen(uint32_t id) const;
 		bool IsPanelOpen() const;
 		bool IsInMySims() const;
+		void HideHeadlines();
 		void MoveHeadlines();
 		cIGZWin* DataViewWindow() const;
 		void ClosePanels();

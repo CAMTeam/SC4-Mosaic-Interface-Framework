@@ -39,6 +39,15 @@ namespace
 		window.DoMessage(message);
 	}
 
+	// The object of the news belongs to the one of the view. Does nothing when there is none.
+	void CallNews(cISC4View3DWin& view, std::size_t offset, std::size_t slot)
+	{
+		void* const news = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(&view) + offset);
+		if (!news) return;
+		using Function = void(__thiscall*)(void*);
+		(*reinterpret_cast<Function**>(news))[slot](news);
+	}
+
 	constexpr uint32_t kAppWindow = 0x6104489A;
 	constexpr uint32_t kViewWindow = 0x9A47B417;
 	constexpr uint32_t kWindowInterface = 0x22BA0121;   // compared by cGZWin::EnumChildren, 0x0099D743
@@ -58,7 +67,7 @@ namespace
 	constexpr uint32_t kToggleMySims = 0x6A935CA8;      // command, see Tools.cpp
 	constexpr uint32_t kNewsStrip = 0xCA2AEDC0;
 	constexpr std::size_t kNewsOffset = 0x2DC;          // the object of the news in the one of the view (0x007E92C0)
-	constexpr std::size_t kShowNewsSlot = 5;            // of its vtable 0x00AB5164
+	constexpr std::size_t kShowNewsSlot = 5, kHideNewsSlot = 6;   // of its vtable 0x00AB5164
 	constexpr uint32_t kOpenNews = 0xCA2AEDCC;          // button of the strip
 	constexpr uint32_t kNewsWindow = 0xAA231508;
 	// The message of a click in a menu of items, and the kinds of them. Its handler, 0x007F3E9A, calls 0x007E9FA0, which
@@ -133,7 +142,7 @@ void City::GameInterface::ShowOriginal()
 	view_->MinimizeUI(false);
 }
 
-void City::GameInterface::KeepHidden(const BarSpace& space)
+void City::GameInterface::KeepHidden(const BarSpace& space, bool hasNews)
 {
 	if (!window_) return;
 	BudgetLinks::Take(true);
@@ -160,7 +169,8 @@ void City::GameInterface::KeepHidden(const BarSpace& space)
 	if (!wantsDataViewMap_ && IsOnScreen(kDataViews)) window_->GetChildWindowFromID(kDataViews)->HideWindow();
 	if (space_ != space) PutBack();   // another theme or size of the screen: from the places of the game to the new ones
 	space_ = space;
-	MoveHeadlines();
+	if (hasNews) MoveHeadlines();
+	else HideHeadlines();
 	window_->EnumChildren(kWindowInterface, &MoveOutOfBars, this);
 }
 
@@ -173,19 +183,20 @@ void City::GameInterface::HideEverything()
 	for (const uint32_t id : kToolbars) if (IsOnScreen(id)) window_->GetChildWindowFromID(id)->HideWindow();
 }
 
+// As the game does for the modes without news (0x007E8C73).
+void City::GameInterface::HideHeadlines()
+{
+	// It needs both windows (0x00772A24).
+	if (IsOnScreen(kNewsStrip) && window_->GetChildWindowFromID(kNewsWindow)) CallNews(*view_, kNewsOffset, kHideNewsSlot);
+}
+
 // The strip with the headlines goes to the edge without the toolbar of MOSAIC, which would be over it.
 void City::GameInterface::MoveHeadlines()
 {
 	cIGZWin* const strip = window_->GetChildWindowFromID(kNewsStrip);
 	if (!strip) return;
-	if (!strip->IsVisible())
-	{
-		// As MinimizeUI(false) does (0x007E92C0): this also starts the clock that changes the headlines (0x00772920).
-		void* const news = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(view_) + kNewsOffset);
-		if (!news) return;
-		using Show = void(__thiscall*)(void*);
-		(*reinterpret_cast<Show**>(news))[kShowNewsSlot](news);
-	}
+	// As MinimizeUI(false) does (0x007E92C0): this also starts the clock that changes the headlines (0x00772920).
+	if (!strip->IsVisible()) CallNews(*view_, kNewsOffset, kShowNewsSlot);
 	const int32_t top = space_.isToolbarAtTop ? window_->GetH() - space_.bottom - strip->GetH() : space_.top;
 	const int32_t from = strip->GetT();
 	if (from == top) return;

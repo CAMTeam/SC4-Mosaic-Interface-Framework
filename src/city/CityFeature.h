@@ -30,6 +30,8 @@ namespace City
 		void Work();
 		// True while the bars are on the screen.
 		bool IsShown() const { return ready_ && !original_; }
+		// True before the city is founded, when the player is god.
+		bool IsNewCity() const { return ready_ && !status_.founded; }
 		// True while a dialog waits for the player.
 		bool IsDialogOpen() const { return dialogs_.IsDialogOpen(); }
 		const City::Places& Places() const { return places_; }
