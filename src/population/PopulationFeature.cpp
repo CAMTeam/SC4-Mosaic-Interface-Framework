@@ -19,13 +19,14 @@ void Population::Feature::SetCity(cISC4City* city)
 	if (city) texts_ = LoadTexts();
 }
 
-void Population::Feature::Render()
+void Population::Feature::Render(std::optional<float> top)
 {
 	if (!city_) return;
 	Refresh(*city_);
 	if (!ready_) return;
 	const FontScope font(ui_);
-	panel_.Draw(view_, texts_, ui_.Scale(), ownButton_);
+	const float scale = ui_.Scale();
+	panel_.Draw(view_, texts_, scale, ownButton_, Theme::layout.population, top.value_or(Panel::StandardTop(scale)));
 }
 
 void Population::Feature::Refresh(cISC4City& city)

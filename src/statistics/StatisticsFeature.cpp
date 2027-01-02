@@ -37,10 +37,10 @@ void Statistics::Feature::ToggleGraphs()
 	else panel_.Show(Panel::kPollsPage);
 }
 
-void Statistics::Feature::Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
+void Statistics::Feature::Render(const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale)
 {
 	if (!isLoaded_) return;
-	panel_.Draw(data_, texts, style, reserved, bottom, scale);
+	panel_.Draw(data_, texts, style, room, scale);
 	if (panel_.Page() != Panel::kPollsPage) lastGraph_ = panel_.Page();
 }
 

@@ -1,6 +1,7 @@
 // Draws the window of the buildings, networks and plants with ImGui. It knows nothing of the game: tests/preview.cpp draws it without one.
 #pragma once
 #include "catalogue/CatalogueModel.h"
+#include "city/Places.h"
 #include "icons/IconSet.h"
 #include "population/PopulationModel.h"
 
@@ -29,7 +30,7 @@ namespace Catalogue
 
 		// `reserved`: what the small map takes at the right. `bottom`: the window ends above it. `complete`: false while the content is still being read.
 		std::optional<Choice> Draw(const Content& content, bool complete, const City::Texts& texts, const IconSet& icons,
-			const PictureOf& pictureOf, Population::NumberStyle style, float reserved, float bottom, float scale);
+			const PictureOf& pictureOf, Population::NumberStyle style, const City::Room& room, float scale);
 		// Call when the content changes.
 		void Invalidate() { stale_ = true; }
 

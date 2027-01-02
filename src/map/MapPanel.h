@@ -22,10 +22,10 @@ namespace Map
 		void Toggle() { open_ = !open_; }
 		bool IsOpen() const { return open_; }
 
-		// What the map takes at the right of the screen, 0 while it is hidden.
-		float Reserved(float scale) const;
-		// `bottom`: the map ends above it. Returns where on the city the player wants to look, from 0 to 1.
-		std::optional<Point> Draw(const View& view, float bottom, float scale);
+		// Its width and height.
+		static float Size(float scale);
+		// Returns where on the city the player wants to look, from 0 to 1.
+		std::optional<Point> Draw(const View& view, ImVec2 at, float scale);
 
 	private:
 		bool open_ = true;

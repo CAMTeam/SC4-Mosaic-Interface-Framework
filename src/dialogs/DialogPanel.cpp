@@ -105,14 +105,16 @@ namespace
 	}
 }
 
-Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, float wantedScale, float bottom, bool isBehind)
+Dialogs::Action Dialogs::Panel::Draw(const Dialog& dialog, const PictureOf& pictureOf, float wantedScale, float top, float bottom, bool isBehind)
 {
 	const ImVec2 screen = ImGui::GetIO().DisplaySize;
 	const float scale = ScaleOf(dialog.place, wantedScale, screen.x, screen.y);
 	const float width = static_cast<float>(dialog.place.Width()), height = static_cast<float>(dialog.place.Height());
 	const ImVec2 size(width * scale, height * scale);
+	// What the game leaves over `top` must be covered too.
+	const float highest = static_cast<float>(dialog.place.top) >= top ? top : 0.0f;
 	const ImVec2 at(std::floor(Position(static_cast<float>(dialog.place.left), width, size.x, screen.x)),
-		std::floor(Position(static_cast<float>(dialog.place.top), height, size.y, bottom)));
+		std::floor(highest + Position(static_cast<float>(dialog.place.top) - highest, height, size.y, bottom - highest)));
 
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(ImVec2(size.x + 1.0f, size.y + 1.0f));   // nothing of the original may be seen at the edge

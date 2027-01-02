@@ -77,7 +77,7 @@ namespace
 	std::optional<float> LastOf(const std::vector<std::optional<float>>& values) { return values.empty() ? std::nullopt : values.back(); }
 }
 
-void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
+void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale)
 {
 	if (!open_) return;
 	ImGui::PushFont(nullptr, Size::kText * scale);
@@ -88,9 +88,8 @@ void Statistics::Panel::Draw(const Data& data, const City::Texts& texts, Populat
 	ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
 	const Theme::ImGuiColours colours;
 
-	const ImVec2 screen = ImGui::GetIO().DisplaySize;
-	const ImVec2 size(std::min(Size::kWidth * scale, screen.x - reserved * 2.0f), std::min(Size::kHeight * scale, bottom));
-	const ImVec2 at((screen.x - size.x) * 0.5f, bottom - size.y);
+	const City::Box place = room.Place(Size::kWidth * scale, Size::kHeight * scale);
+	const ImVec2 at(place.left, place.top), size(place.width, place.height);
 	Frame frame{ data, texts, style, scale, nullptr };
 	ImGui::SetNextWindowPos(at);
 	ImGui::SetNextWindowSize(size);

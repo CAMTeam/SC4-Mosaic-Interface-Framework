@@ -1,6 +1,6 @@
 # How to make a theme
 
-This is about the colours and the font. [theme-icons.md](theme-icons.md) is about the icons.
+This is about the colours, the font and the layout. [theme-icons.md](theme-icons.md) is about the icons.
 
 A theme is one text in a `.dat`. No code and no tools other than a `.dat` editor such as *Reader* are needed.
 
@@ -47,6 +47,28 @@ Without them it stays as solid as in MOSAIC. A note needs a line of its own, and
 
 `font` is the name of a font file of Windows, from `C:\Windows\Fonts`, such as `verdana.ttf`. When the player does not have it,
 MOSAIC uses Segoe UI. Try it: a file that is there but is no usable font gives the plain font of ImGui. `name` is for the log.
+
+## The layout
+
+A theme can also say where things are. What it leaves out stays where MOSAIC has it, the first value of each row.
+
+| Name | What it moves | Values |
+|---|---|---|
+| `status-bar` | the bar with the date, the demand and the funds | `bottom`, `top` |
+| `toolbar` | the buttons of the tools | `bottom`, `bottom-left`, `bottom-right`, `top`, `top-left`, `top-right` |
+| `map` | the small map | `bottom-right`, `top-left`, `top-right` |
+| `population` | the population panel, until the player moves it. The data views are at the other side | `left`, `right` |
+
+```
+name = Everything at the top
+status-bar = top
+toolbar = top-left
+population = right
+```
+
+The rest follows by itself: the menu of a tool, the budget, the graphs and the buildings open beside the toolbar, and the headlines go
+to the edge without it. Windows of the game move out of the way of the bars. The map cannot be at the bottom left, because the game
+opens windows of its own there. The region view stays as it is.
 
 ## Good to know
 

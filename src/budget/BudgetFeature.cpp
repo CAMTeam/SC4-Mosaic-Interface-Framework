@@ -22,10 +22,10 @@ void Budget::Feature::SetCity(cISC4City*)
 	data_ = {};
 }
 
-void Budget::Feature::Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale)
+void Budget::Feature::Render(const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale)
 {
 	if (!isRead_) return;
-	Change change = panel_.Draw(data_, texts, style, reserved, bottom, scale);
+	Change change = panel_.Draw(data_, texts, style, room, scale);
 	if (change.kind != Change::Kind::None) change_ = std::move(change);
 }
 

@@ -13,9 +13,9 @@ void DataViews::Feature::Reset()
 	isMapOpen_ = togglesMap_ = false;
 }
 
-void DataViews::Feature::Render(const City::Texts& texts, float bottom, float scale)
+void DataViews::Feature::Render(const City::Texts& texts, const City::Column& column, float scale)
 {
-	if (isLoaded_ && panel_.Draw(data_, texts, isMapOpen_, bottom, scale)) togglesMap_ = true;
+	if (isLoaded_ && panel_.Draw(data_, texts, isMapOpen_, column, scale)) togglesMap_ = true;
 }
 
 void DataViews::Feature::Work(City::GameInterface& game)

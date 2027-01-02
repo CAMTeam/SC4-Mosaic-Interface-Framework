@@ -1,5 +1,5 @@
 // Draws the windows of MOSAIC into a picture without the game, to look at a change before trying it in SimCity 4.
-// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|queryheader|queryown|question|list|polls|graph|bars|dataviews> [theme.txt [folder with icons]]
+// Usage: preview <font.ttf> <scale> <out.ppm> <population|button|city|items|newcity|buildings|nothing|submenus|submenu|terrain|map|taxes|departments|ordinances|loans|neighbours|year|query|queryheader|queryown|question|list|polls|graph|bars|dataviews|layout|layoutwindow> [theme.txt [folder with icons]]
 // Build: see the "windows" job of .github/workflows/tests.yml.
 
 #include "budget/BudgetPanel.h"
@@ -329,12 +329,32 @@ namespace
 		}
 	}
 
+	DataViews::Data ExampleDataViews()
+	{
+		DataViews::Data data;
+		data.off = "All Off"; data.traffic = "Traffic"; data.desirability = "Desirability";
+		const std::vector<DataViews::LegendRow> legend = DataViews::LegendOf({ 0x99FF0000, 0x99BB4400, 0x99887700, 0x9955AA00, 0x9933CC00, 0x9900FF00 }, { "Low Rating", " ", " ", " ", " ", "High Rating" });
+		const std::pair<uint32_t, const char*> views[] = { { 0x05, "Fire Hazard" }, { 0x03, "Crime" }, { 0x1B, "Education" }, { 0x07, "Power" }, { 0x0A, "Water" }, { 0x1E, "Zones" }, { 0x01, "Mayor Rating" },
+			{ 0x08, "Air Pollution" }, { 0x4C, "Road Traffic" }, { 0x28, "R-\xC2\xA7 Desirability" }, { 0x0C, "Parks Aura" }, { 0xC0, "Deathcare" } };
+		for (const auto& [mode, title] : views) data.views.push_back({ mode, title, legend });
+		return data;
+	}
+
+	// A window that stands on the toolbar, which begins at `bottom`.
+	City::Room RoomOver(float bottom) { return { 0.0f, 0.0f, ImGui::GetIO().DisplaySize.x, bottom }; }
+
+	City::Places ExamplePlaces(const City::Status& status, float scale, bool isMapOpen)
+	{
+		const ImVec2 screen = ImGui::GetIO().DisplaySize;
+		return City::PlacesFor(Theme::layout, { screen.x, screen.y, scale }, City::Bar::ToolbarWidth(status.founded, scale), Map::Panel::Size(scale), isMapOpen);
+	}
+
 	// What to draw in every frame.
 	std::function<void(float)> Scene(const std::string& name, const std::string& iconFolder)
 	{
 		if (name == "population" || name == "button")
 			return [panel = Population::Panel(name == "population"), view = Population::BuildView(ExampleCity(), {})](float scale) mutable {
-				panel.Draw(view, Population::EnglishTexts(), scale); };
+				panel.Draw(view, Population::EnglishTexts(), scale, true, Theme::Side::Left, Population::Panel::StandardTop(scale)); };
 		const auto icons = std::make_shared<IconSet>();
 		if (!iconFolder.empty())
 			for (const auto& entry : std::filesystem::directory_iterator(iconFolder))
@@ -355,7 +375,7 @@ namespace
 					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 150.0f * scale, 90.0f * scale);
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
-				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, 0.0f, 480.0f * scale, scale); };
+				panel->Draw(*content, true, City::EnglishTexts(), *icons, [](uint32_t) { return ImTextureID(); }, {}, RoomOver(480.0f * scale), scale); };
 		const std::vector<std::string> pages = { "taxes", "departments", "ordinances", "loans", "neighbours", "year" };
 		const auto page = std::find(pages.begin(), pages.end(), name);
 		if (page != pages.end())
@@ -385,7 +405,7 @@ namespace
 					io.AddMousePosEvent(io.DisplaySize.x * 0.5f - 200.0f * scale, 215.0f * scale);
 					io.AddMouseButtonEvent(0, frame == 4);
 				}
-				panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
+				panel->Draw(data, City::EnglishTexts(), {}, RoomOver(590.0f * scale), scale); };
 		}
 		if (name == "list")
 		{
@@ -400,7 +420,7 @@ namespace
 			dialog.controls[0].area = { 20, 10, 380, 130 };
 			return [page, dialog, panel = std::make_shared<Dialogs::Panel>()](float scale) {
 				static const Texture texture{ reinterpret_cast<const unsigned char*>(page->data()), 360, 120 };
-				panel->Draw(dialog, [&](uint64_t control) { return control == dialog.controls[0].id ? Dialogs::Picture{ IdOf(texture), 360.0f, 120.0f } : Dialogs::Picture(); }, 1.5f * scale, ImGui::GetIO().DisplaySize.y); };
+				panel->Draw(dialog, [&](uint64_t control) { return control == dialog.controls[0].id ? Dialogs::Picture{ IdOf(texture), 360.0f, 120.0f } : Dialogs::Picture(); }, 1.5f * scale, 0.0f, ImGui::GetIO().DisplaySize.y); };
 		}
 		if (name == "queryheader" || name == "queryown")
 		{
@@ -430,26 +450,21 @@ namespace
 			return [frame, art, dialog, panel = std::make_shared<Dialogs::Panel>()](float scale) {
 				static const Texture frameTexture{ reinterpret_cast<const unsigned char*>(frame->data()), 48, 48 }, artTexture{ reinterpret_cast<const unsigned char*>(art->data()), 276, 268 };
 				panel->Draw(dialog, [](uint64_t control) { return control == 1000 ? Dialogs::Picture{ IdOf(frameTexture), 48.0f, 48.0f } : control == 1001 ? Dialogs::Picture{ IdOf(artTexture), 276.0f, 268.0f } : Dialogs::Picture(); },
-					1.5f * scale, ImGui::GetIO().DisplaySize.y); };
+					1.5f * scale, 0.0f, ImGui::GetIO().DisplaySize.y); };
 		}
 		if (name == "query" || name == "question")
 			return [panel = std::make_shared<Dialogs::Panel>(), dialog = name == "query" ? ExampleQuery() : ExampleQuestion()](float scale) {
-				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale, ImGui::GetIO().DisplaySize.y); };
+				panel->Draw(dialog, [](uint64_t) { return Dialogs::Picture(); }, 1.5f * scale, 0.0f, ImGui::GetIO().DisplaySize.y); };
 		if (name == "dataviews")
 		{
-			DataViews::Data data;
-			data.off = "All Off"; data.traffic = "Traffic"; data.desirability = "Desirability";
-			const std::vector<DataViews::LegendRow> legend = DataViews::LegendOf({ 0x99FF0000, 0x99BB4400, 0x99887700, 0x9955AA00, 0x9933CC00, 0x9900FF00 }, { "Low Rating", " ", " ", " ", " ", "High Rating" });
-			const std::pair<uint32_t, const char*> views[] = { { 0x05, "Fire Hazard" }, { 0x03, "Crime" }, { 0x1B, "Education" }, { 0x07, "Power" }, { 0x0A, "Water" }, { 0x1E, "Zones" }, { 0x01, "Mayor Rating" },
-				{ 0x08, "Air Pollution" }, { 0x4C, "Road Traffic" }, { 0x28, "R-\xC2\xA7 Desirability" }, { 0x0C, "Parks Aura" }, { 0xC0, "Deathcare" } };
-			for (const auto& [mode, title] : views) data.views.push_back({ mode, title, legend });
+			const DataViews::Data data = ExampleDataViews();
 			const auto panel = std::make_shared<DataViews::Panel>();
 			panel->Toggle();
 			return [panel, data, frame = 0](float scale) mutable {
 				// One click on a data view: the legend.
 				ImGuiIO& io = ImGui::GetIO();
 				if (++frame > 1) { io.AddMousePosEvent(io.DisplaySize.x - 200.0f * scale, 276.0f * scale); io.AddMouseButtonEvent(0, frame == 4); }
-				panel->Draw(data, City::EnglishTexts(), false, 590.0f * scale, scale); };
+				panel->Draw(data, City::EnglishTexts(), false, City::Column{ Theme::Side::Right, 48.0f * scale, 590.0f * scale }, scale); };
 		}
 		if (name == "polls" || name == "graph" || name == "bars")
 		{
@@ -458,21 +473,33 @@ namespace
 			panel->Show(page);
 			Statistics::Data data = ExampleStatistics();
 			if (page != Statistics::Panel::kPollsPage) FillExample(data, page);
-			return [panel, data](float scale) { panel->Draw(data, City::EnglishTexts(), {}, 0.0f, 590.0f * scale, scale); };
+			return [panel, data](float scale) { panel->Draw(data, City::EnglishTexts(), {}, RoomOver(590.0f * scale), scale); };
 		}
 		const auto bar = std::make_shared<City::Bar>(*icons);
 		if (name == "items" || name == "map") bar->Open(&City::Toolbar(true)[3]);
-		if (name == "map")
-			return [icons, bar, panel = Map::Panel(), status = City::BuildStatus(ExampleStatus(true), {})](float scale) mutable {
+		// With everything that a theme can move: "layout" with the items of a tool, "layoutwindow" with the budget.
+		const auto views = std::make_shared<DataViews::Panel>();
+		const auto budget = std::make_shared<Budget::Panel>();
+		if (name.starts_with("layout")) views->Toggle();
+		if (name == "layoutwindow") budget->Toggle();
+		if (name == "map" || name.starts_with("layout"))
+			return [icons, bar, views, budget, isWhole = name != "map", data = ExampleDataViews(), money = ExampleBudget(), population = Population::Panel(true), people = Population::BuildView(ExampleCity(), {}),
+				panel = Map::Panel(), status = City::BuildStatus(ExampleStatus(true), {}), opensMenu = name == "layout", frame = 0](float scale) mutable {
+				if (opensMenu && ++frame == 4) bar->Open(&City::Toolbar(true)[3]);
 				static const Texture texture{ reinterpret_cast<const unsigned char*>(ExampleMap().Pixels().data()), 128, 128 };
 				Map::View view;
 				view.picture = IdOf(texture);
 				view.turn = 1;
 				view.hasCorners = true;
 				view.corners = { Map::Point{ 0.45f, 0.3f }, Map::Point{ 0.8f, 0.45f }, Map::Point{ 0.7f, 0.7f }, Map::Point{ 0.4f, 0.55f } };
-				bar->Draw(status, City::EnglishTexts(), scale, panel.Reserved(scale));
-				panel.Draw(view, ImGui::GetIO().DisplaySize.y - City::Bar::StatusHeight(scale) - 6.0f * scale, scale); };
-		return [icons, bar, status = City::BuildStatus(ExampleStatus(name != "newcity"), {})](float scale) { bar->Draw(status, City::EnglishTexts(), scale, 0.0f); };
+				const City::Places places = ExamplePlaces(status, scale, true);
+				bar->Draw(status, City::EnglishTexts(), scale, places);
+				panel.Draw(view, ImVec2(places.map.left, places.map.top), scale);
+				if (!isWhole) return;
+				budget->Draw(money, City::EnglishTexts(), {}, places.windows, scale);
+				views->Draw(data, City::EnglishTexts(), false, places.dataViews, scale);
+				population.Draw(people, Population::EnglishTexts(), scale, false, Theme::layout.population, places.population.top); };
+		return [icons, bar, status = City::BuildStatus(ExampleStatus(name != "newcity"), {})](float scale) { bar->Draw(status, City::EnglishTexts(), scale, ExamplePlaces(status, scale, false)); };
 	}
 }
 
@@ -485,13 +512,14 @@ int main(int count, char** arguments)
 		const Theme::File theme = Theme::Parse(std::string(std::istreambuf_iterator<char>(file), {}));
 		if (theme.name.empty()) return 4;
 		Theme::palette = theme.palette;
+		Theme::layout = theme.layout;
 	}
 	const float scale = std::strtof(arguments[2], nullptr);
 	const std::string name = arguments[4];
 	const bool isWindow = name == "taxes" || name == "departments" || name == "ordinances" || name == "loans" || name == "neighbours" || name == "year" || name == "query" || name == "queryheader" || name == "queryown" || name == "question" || name == "list" ||
 		name == "polls" || name == "graph" || name == "bars" || name == "dataviews";
 	const bool wide = name != "population" && name != "button";
-	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
+	Picture picture{ int((wide ? 1920 : 440) * scale), int((name == "buildings" || name == "nothing" || name == "submenus" || name == "submenu" || name == "terrain" || name == "map" ? 500 : name.starts_with("layout") ? 1080 : isWindow ? 600 : wide ? 260 : 620) * scale), {} };
 	picture.rgb.resize(std::size_t(picture.width * picture.height) * 3);
 	for (int y = 0; y < picture.height; ++y)
 		for (int x = 0; x < picture.width; ++x)

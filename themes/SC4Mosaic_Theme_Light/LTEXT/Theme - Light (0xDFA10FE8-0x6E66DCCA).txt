@@ -6,6 +6,12 @@ name = Light
 ; A font file of Windows, from its folder Fonts.
 font = segoeui.ttf
 
+; Where the bars, the small map and the population panel are. These are the places of MOSAIC: docs/themes.md has the others.
+status-bar = bottom
+toolbar = bottom
+map = bottom-right
+population = left
+
 ; Windows and bars
 panel = #F5F6F8F4
 status = #E8EBF0F6

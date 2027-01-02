@@ -38,6 +38,16 @@ namespace
 		Check(both.open == IM_COL32(0, 255, 0, 128), "unless the theme has a colour for them");
 	}
 
+	void TestLayout()
+	{
+		const Layout standard = Parse("accent = #FF8000").layout;
+		Check(!standard.isStatusOnTop && !standard.toolbar.isTop && standard.toolbar.side == Side::Middle && !standard.map.isTop && standard.map.side == Side::Right && standard.population == Side::Left, "as in MOSAIC");
+		const File file = Parse("status-bar = Top\nTOOLBAR = top-left\nmap = top-right\npopulation = right");
+		Check(file.problems.empty() && file.layout.isStatusOnTop && file.layout.toolbar.isTop && file.layout.toolbar.side == Side::Left && file.layout.map.isTop && file.layout.map.side == Side::Right && file.layout.population == Side::Right, "all of them");
+		const File wrong = Parse("toolbar = left\nmap = bottom-left\ntoolbar =");
+		Check(wrong.problems.size() == 3 && wrong.problems[1].find("top-left, top-right") != std::string::npos && !wrong.layout.toolbar.isTop && wrong.layout.toolbar.side == Side::Middle, "the log says what is possible");
+	}
+
 	void TestMistakes()
 	{
 		const Palette standard;
@@ -79,6 +89,7 @@ namespace
 		for (const std::string& problem : file.problems) std::printf("%s\n", problem.c_str());
 		Check(!example.empty() && file.problems.empty() && !file.name.empty(), "the example has no mistakes");
 		for (const std::string_view name : ColourNames()) Check(example.find("\n" + std::string(name) + " = #") != std::string::npos, std::string(name).c_str());
+		for (const std::string_view name : LayoutNames()) Check(example.find("\n" + std::string(name) + " = ") != std::string::npos, std::string(name).c_str());
 	}
 }
 
@@ -87,6 +98,7 @@ int main(int count, char** arguments)
 	if (count < 2) return 2;
 	TestValues();
 	TestAccent();
+	TestLayout();
 	TestMistakes();
 	TestIcons();
 	TestGround();

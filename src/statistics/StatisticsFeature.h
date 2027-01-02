@@ -14,7 +14,7 @@ namespace Statistics
 		void ToggleGraphs();
 		void Close() { panel_.Close(); }
 		bool IsOpen() const { return panel_.IsOpen(); }
-		void Render(const City::Texts& texts, Population::NumberStyle style, float reserved, float bottom, float scale);
+		void Render(const City::Texts& texts, Population::NumberStyle style, const City::Room& room, float scale);
 		// Reads what the window shows. Call outside of drawing.
 		void Work(cISC4City& city);
 

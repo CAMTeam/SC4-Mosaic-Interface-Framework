@@ -5,7 +5,6 @@ namespace
 {
 	constexpr float kSize = 220.0f;      // at scale 1, for a game window 1080 pixels high
 	constexpr float kBorder = 4.0f;
-	constexpr float kMargin = 6.0f;
 
 	constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoFocusOnAppearing |
@@ -14,15 +13,13 @@ namespace
 	ImVec2 At(ImVec2 from, float size, Map::Point point) { return ImVec2(from.x + point.x * size, from.y + point.y * size); }
 }
 
-float Map::Panel::Reserved(float scale) const { return open_ ? (kSize + kBorder * 2.0f + kMargin * 2.0f) * scale : 0.0f; }
+float Map::Panel::Size(float scale) { return (kSize + kBorder * 2.0f) * scale; }
 
-std::optional<Map::Point> Map::Panel::Draw(const View& view, float bottom, float scale)
+std::optional<Map::Point> Map::Panel::Draw(const View& view, ImVec2 at, float scale)
 {
 	if (!open_) return std::nullopt;
 	std::optional<Point> target;
-	const float whole = (kSize + kBorder * 2.0f) * scale;
-	// On the right: the menus of the game open on the left.
-	const ImVec2 at(ImGui::GetIO().DisplaySize.x - kMargin * scale - whole, bottom - whole);
+	const float whole = Size(scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::SetNextWindowPos(at);

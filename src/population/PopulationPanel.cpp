@@ -25,7 +25,7 @@ namespace
 		constexpr float kRing = 24.0f;
 		constexpr float kSwatch = 14.0f;
 		constexpr float kOpenButton = 44.0f;
-		constexpr float kLeft = 16.0f;
+		constexpr float kBeside = 16.0f;   // to the edge of the screen
 		constexpr float kTop = 48.0f;
 	}
 
@@ -123,25 +123,33 @@ namespace
 		const float ages = Size::kRow + Size::kGap * 0.5f + (view.ages.empty() ? Size::kRow : Size::kChart);
 		return (Size::kHeader + Size::kGap + rows + Size::kGap * 2.0f + ages + Size::kGap) * scale;
 	}
+
+	float LeftOf(Theme::Side side, float width, float scale)
+	{
+		const float beside = Size::kBeside * scale;
+		return side == Theme::Side::Left ? beside : ImGui::GetIO().DisplaySize.x - width - beside;
+	}
 }
 
-void Population::Panel::Draw(const View& view, const Texts& texts, float scale, bool ownButton)
+float Population::Panel::StandardTop(float scale) { return Size::kTop * scale; }
+
+void Population::Panel::Draw(const View& view, const Texts& texts, float scale, bool ownButton, Theme::Side side, float top)
 {
 	if (!open_ && !ownButton) return;
 	ImGui::PushFont(nullptr, Size::kText * scale);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1.0f, 1.0f));
-	if (open_) DrawWindow(view, texts, scale);
-	else DrawOpenButton(scale);
+	if (open_) DrawWindow(view, texts, scale, side, top);
+	else DrawOpenButton(scale, side);
 	ImGui::PopStyleVar(3);
 	ImGui::PopFont();
 }
 
-void Population::Panel::DrawOpenButton(float scale)
+void Population::Panel::DrawOpenButton(float scale, Theme::Side side)
 {
 	const float size = Size::kOpenButton * scale;
-	ImGui::SetNextWindowPos(ImVec2(Size::kLeft * scale, Size::kTop * scale), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowPos(ImVec2(LeftOf(side, size, scale), StandardTop(scale)), ImGuiCond_FirstUseEver);
 	ImGui::SetNextWindowSize(ImVec2(size, size));
 	if (ImGui::Begin("##SC4MosaicPopulationButton", nullptr, kWindowFlags | ImGuiWindowFlags_NoMove))
 	{
@@ -157,11 +165,12 @@ void Population::Panel::DrawOpenButton(float scale)
 	ImGui::End();
 }
 
-void Population::Panel::DrawWindow(const View& view, const Texts& texts, float scale)
+void Population::Panel::DrawWindow(const View& view, const Texts& texts, float scale, Theme::Side side, float top)
 {
 	const ImVec2 size(Size::kWidth * scale, PanelHeight(view, scale));
 	const float header = Size::kHeader * scale;
-	ImGui::SetNextWindowPos(ImVec2(Size::kLeft * scale, Size::kTop * scale), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowPos(ImVec2(LeftOf(side, size.x, scale), top), top == top_ ? ImGuiCond_FirstUseEver : ImGuiCond_Always);
+	top_ = top;
 	ImGui::SetNextWindowSize(size);
 	if (ImGui::Begin("##SC4MosaicPopulation", nullptr, kWindowFlags))
 	{

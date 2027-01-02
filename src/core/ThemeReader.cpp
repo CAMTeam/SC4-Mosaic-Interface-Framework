@@ -21,6 +21,7 @@ std::string Theme::Use()
 	if (!StringResourceManager::GetString(StringResourceKey(kGroup, kInstance), text) || !text || text->Strlen() == 0) return {};
 	const File file = Parse({ text->ToChar(), text->Strlen() });
 	palette = file.palette;
+	layout = file.layout;
 	Log::Write(Log::Level::Info, "Theme: %s.", file.name.empty() ? "without a name" : file.name.c_str());
 	for (const std::string& problem : file.problems) Log::Write(Log::Level::Warning, "Theme, %s", problem.c_str());
 	return file.font;

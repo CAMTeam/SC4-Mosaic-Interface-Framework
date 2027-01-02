@@ -1,6 +1,7 @@
 // Draws the list of the data views and the legend with ImGui. It knows nothing of the game: tests/preview.cpp draws it
 // without one.
 #pragma once
+#include "city/Places.h"
 #include "city/CityTexts.h"
 #include "dataviews/DataViewModel.h"
 #include "imgui.h"
@@ -27,8 +28,8 @@ namespace DataViews
 		// The game chose another one, or turned it off: 0.
 		void Follow(uint32_t mode) { mode_ = mode; open_ = open_ || mode != 0; }
 
-		// `bottom`: the window ends above it. `isMapOpen`: the window with the map. True when the player wants to open or close it.
-		bool Draw(const Data& data, const City::Texts& texts, bool isMapOpen, float bottom, float scale);
+		// `isMapOpen`: the window with the map. True when the player wants to open or close it.
+		bool Draw(const Data& data, const City::Texts& texts, bool isMapOpen, const City::Column& column, float scale);
 
 	private:
 		struct Frame
