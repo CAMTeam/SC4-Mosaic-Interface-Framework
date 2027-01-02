@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <set>
 #include <tuple>
 #include <utility>
@@ -134,6 +135,33 @@ bool Catalogue::IsSecret(const Conditions& conditions)
 }
 
 std::span<const CategoryInfo> Catalogue::Categories() { return kCategories; }
+
+std::string Catalogue::FillValues(std::string_view text, const std::function<std::optional<std::string>(uint32_t property, bool isMoney)>& valueOf)
+{
+	constexpr std::size_t kMark = 12;   // #m:ea54d286#
+	std::string filled;
+	for (std::size_t at = 0; at < text.size();)
+	{
+		const std::string_view mark = text.substr(at, kMark);
+		const char kind = mark.size() == kMark && mark[0] == '#' && mark[2] == ':' && mark.back() == '#' ? mark[1] : ' ';
+		const bool isMoney = kind == 'm' || kind == 'M';
+		uint32_t property = 0;
+		if (isMoney || kind == 'd' || kind == 'D')
+		{
+			const char* const end = mark.data() + kMark - 1;
+			const auto [read, error] = std::from_chars(mark.data() + 3, end, property, 16);
+			if (error == std::errc() && read == end)
+				if (const auto value = valueOf(property, isMoney))
+				{
+					filled += *value;
+					at += kMark;
+					continue;
+				}
+		}
+		filled += text[at++];
+	}
+	return filled;
+}
 
 std::string Catalogue::OneLine(std::string_view text)
 {

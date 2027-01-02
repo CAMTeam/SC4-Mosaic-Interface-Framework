@@ -4,6 +4,7 @@
 #include "cRZAutoRefCount.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,9 @@ namespace Catalogue
 		std::vector<float> Decimals(uint32_t property) const;
 		// Only for a property that the exemplar has.
 		float Decimal(uint32_t property) const;
+		// A number of any kind, the first when there are several. Nothing for a text or a missing property.
+		struct Amount { double value = 0.0; bool hasDecimals = false; };
+		std::optional<Amount> AmountOf(uint32_t property) const;
 		bool Flag(uint32_t property) const;
 		// As the menus of the game: the localized text, then the plain one, then the name of the exemplar.
 		std::string Text(uint32_t keyProperty, uint32_t textProperty) const;

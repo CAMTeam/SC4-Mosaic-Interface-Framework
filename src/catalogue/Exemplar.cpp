@@ -12,6 +12,8 @@
 #include "StringResourceKey.h"
 #include "StringResourceManager.h"
 
+#include <type_traits>
+
 namespace
 {
 	constexpr uint32_t kExemplarName = 0x00000020;
@@ -20,6 +22,12 @@ namespace
 	{
 		const cISCProperty* const property = properties.GetProperty(id);
 		return property ? property->GetPropertyValue() : nullptr;
+	}
+
+	template<class Number> std::optional<Catalogue::Exemplar::Amount> First(const Number* numbers, uint32_t count)
+	{
+		if (!numbers || count == 0) return {};
+		return Catalogue::Exemplar::Amount{ static_cast<double>(*numbers), std::is_floating_point_v<Number> };
 	}
 }
 
@@ -76,6 +84,44 @@ float Catalogue::Exemplar::Decimal(uint32_t property) const
 {
 	const std::vector<float> list = Decimals(property);
 	return list.empty() ? 0.0f : list.front();
+}
+
+std::optional<Catalogue::Exemplar::Amount> Catalogue::Exemplar::AmountOf(uint32_t property) const
+{
+	const cIGZVariant* const value = ValueOf(*properties_, property);
+	if (!value) return {};
+	const uint32_t count = value->GetCount();
+	switch (value->GetType())
+	{
+	case cIGZVariant::Uint8: case cIGZVariant::Sint8: case cIGZVariant::Uint16: case cIGZVariant::Sint16: case cIGZVariant::Uint32:
+	case cIGZVariant::Sint32: case cIGZVariant::Uint64: case cIGZVariant::Sint64:
+	{
+		int32_t number = 0;   // as the game (0x0078D9C6)
+		return value->GetValSint32(number) ? std::optional<Amount>({ static_cast<double>(number), false }) : std::nullopt;
+	}
+	case cIGZVariant::Float32:
+	{
+		float number = 0.0f;
+		return value->GetValFloat32(number) ? std::optional<Amount>({ number, true }) : std::nullopt;
+	}
+	case cIGZVariant::Float64:
+	{
+		double number = 0.0;
+		return value->GetValFloat64(number) ? std::optional<Amount>({ number, true }) : std::nullopt;
+	}
+	case cIGZVariant::BoolArray: return First(value->RefBool(), count);
+	case cIGZVariant::Uint8Array: return First(value->RefUint8(), count);
+	case cIGZVariant::Sint8Array: return First(value->RefSint8(), count);
+	case cIGZVariant::Uint16Array: return First(value->RefUint16(), count);
+	case cIGZVariant::Sint16Array: return First(value->RefSint16(), count);
+	case cIGZVariant::Uint32Array: return First(value->RefUint32(), count);
+	case cIGZVariant::Sint32Array: return First(value->RefSint32(), count);
+	case cIGZVariant::Uint64Array: return First(value->RefUint64(), count);
+	case cIGZVariant::Sint64Array: return First(value->RefSint64(), count);
+	case cIGZVariant::Float32Array: return First(value->RefFloat32(), count);
+	case cIGZVariant::Float64Array: return First(value->RefFloat64(), count);
+	default: return {};
+	}
 }
 
 bool Catalogue::Exemplar::Flag(uint32_t property) const

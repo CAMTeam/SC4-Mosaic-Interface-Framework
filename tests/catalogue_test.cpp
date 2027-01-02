@@ -224,6 +224,18 @@ namespace
 		Check(ToUtf8("\x80 \x92") == "\xE2\x82\xAC \xE2\x80\x99", "the signs that only Windows-1252 has");
 	}
 
+	void TestValues()
+	{
+		const auto valueOf = [](uint32_t property, bool isMoney) -> std::optional<std::string> {
+			if (property == 0xEA54D286) return isMoney ? "$250" : "250";
+			if (property == 0x27812852) return "3,000";
+			return {}; };
+		Check(FillValues("Monthly Cost: #m:ea54d286#\n#d:27812852# MWh", valueOf) == "Monthly Cost: $250\n3,000 MWh", "money and a number");
+		Check(FillValues("#D:EA54D286#", valueOf) == "250", "capital letters");
+		Check(FillValues("#m:11111111# #City# #1 #m:ea54d28# #m:ea54d28x# 50#", valueOf) == "#m:11111111# #City# #1 #m:ea54d28# #m:ea54d28x# 50#", "everything else stays");
+		Check(FillValues("#", valueOf) == "#" && FillValues("", valueOf).empty(), "short texts");
+	}
+
 	void TestAvailability()
 	{
 		Conditions reward;
@@ -299,6 +311,7 @@ int main()
 	TestWaste();
 	TestMenuItems();
 	TestTexts();
+	TestValues();
 	TestAvailability();
 	TestFind();
 	std::printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
