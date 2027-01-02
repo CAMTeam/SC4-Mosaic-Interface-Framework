@@ -2,6 +2,7 @@
 #include "core/Log.h"
 #include "icons/IconSet.h"
 
+#include "cGZPersistResourceKey.h"
 #include "cIGZPersistResourceKeyFilter.h"
 #include "cIGZPersistResourceKeyList.h"
 #include "cIGZPersistResourceManager.h"
